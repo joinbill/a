@@ -1,0 +1,13 @@
+{
+  "name": "zhongjie-recruit-demo",
+  "version": "0.9.0",
+  "private": true,
+  "description": "中介招聘平台 · 第五版测试站",
+  "scripts": {
+    "build": "node tools/build.js",
+    "dev": "node tools/dev.js"
+  },
+  "engines": {
+    "node": "22.x"
+  }
+}

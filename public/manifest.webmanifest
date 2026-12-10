@@ -1,0 +1,16 @@
+{
+  "name": "中介招聘平台",
+  "short_name": "招聘平台",
+  "description": "面向中介的招聘平台 · 第五版测试站",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#EDEDED",
+  "theme_color": "#06AE56",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
