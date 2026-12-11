@@ -1,42 +1,69 @@
 /* =====================================================================
-   第十四批（12-10）：消息管理
-   消息列表：左滑 → 置顶 / 隐藏；右上“管理”多选，批量置顶 / 隐藏。
-     隐藏只是不在列表里显示；对方再发新消息，它会自己回来。聊天记录不会被删。
-   对话里：长按一条消息 → 删除（只删我这边）/ 多选 / 复制。
-     订单卡、必看卡、通知单、改价记录等“订单记录”不能删。
+   第十四批（12-10）+ 第十六批（12-11）：消息列表管理
+   消息列表：左滑（或长按）一行 → 置顶 / 隐藏 / 更多（标为未读、免打扰、删除对话）；右上“管理”多选，批量置顶 / 隐藏 / 删除。
+     隐藏：先收起来，对方再发新消息，它会自己回来。
+     删除对话：这段聊天在我这边清空，以后只显示新消息；对方那边不受影响，平台仍留存；随时能在“找回”里恢复。
    这些偏好存在服务器上（meta/cv-角色-id），换手机、换电脑也一样。
+   对话里的删除、引用、置顶、收藏等在 v16.js。
    ===================================================================== */
-const CVW = 144;                                    // 左滑露出的两个按钮的总宽度
+const CVW = 192;                                    // 左滑露出的三个按钮的总宽度
 const cvDoc = () => { const id = myId(); return id ? 'cv-' + sess.role + '-' + id : null; };
 const cvPrefs = () => { const k = cvDoc(); return (k && D.meta[k]) || {}; };
 async function cvSave(upd) { const k = cvDoc(); if (!k) return; await put('meta', k, Object.assign({}, D.meta[k] || {}, upd)); }
 const cvKey = c => c.oid + '|' + (c.aid || '');
+function cvInfo() { }
 const cvKeyOf = (act, arg) => act === 'openChat' ? arg + '|' : (sess.role === 'ent' ? arg : arg + '|' + myId());
 
 /* ---------- 一、消息列表 ---------- */
+let convsRaw = null;
 (function () {
-  const cv0 = convs;
+  const cv0 = convs; convsRaw = cv0;
+  /* 把我删掉的、清空的消息去掉以后，这个会话现在该显示什么 */
+  cvInfo = function (c, P) {
+    P = P || cvPrefs();
+    const k = cvKey(c), del = P.del || {}, clr = (P.clr || {})[k] || 0;
+    const ms = convMsgs(c.oid, c.aid).filter(m => !del[m.id] && !(clr && m.createdAt <= clr));
+    const r = rdGet(c.oid, c.aid);
+    const un = ms.filter(m => m.kind !== 'sys' && !m.recalled && !isMine(m) && m.createdAt > r).length;
+    return { k, last: ms.length ? ms[ms.length - 1] : null, un, had: !!c.last };
+  };
   convs = function () {
-    const P = cvPrefs(), pin = P.pin || {}, hide = P.hide || {};
-    return cv0.apply(this, arguments)
-      .filter(c => { const h = hide[cvKey(c)]; return !(h && (!c.last || c.last.createdAt <= h)); })     // 隐藏的：有新消息才回来
-      .sort((x, y) => ((pin[cvKey(y)] ? 1 : 0) - (pin[cvKey(x)] ? 1 : 0)) || ((y.last ? y.last.createdAt : 0) - (x.last ? x.last.createdAt : 0)));
+    const P = cvPrefs(), pin = P.pin || {}, hide = P.hide || {}, mute = P.mute || {}, mu = P.mu || {}, out = [];
+    cv0.apply(this, arguments).forEach(c => {
+      const f = cvInfo(c, P);
+      if (f.had && !f.last) return;                                                     // 整段聊天都被我删掉了：有新消息才回来
+      const h = hide[f.k]; if (h && (!f.last || f.last.createdAt <= h)) return;          // 隐藏的：有新消息才回来
+      const muted = !!mute[f.k], dot = !!mu[f.k] && !f.un && !muted;
+      out.push(Object.assign({}, c, { last: f.last, un: muted ? 0 : (dot ? 1 : f.un), unm: muted ? f.un : 0, muted, dot }));
+    });
+    return out.sort((x, y) => ((pin[cvKey(y)] ? 1 : 0) - (pin[cvKey(x)] ? 1 : 0)) || ((y.last ? y.last.createdAt : 0) - (x.last ? x.last.createdAt : 0)));
   };
   const cp0 = chatsPage;
   chatsPage = function () {
     let h = cp0.apply(this, arguments);
-    const P = cvPrefs(), pin = P.pin || {}, sel = ui.cvSel, vis = convs();
+    const P = cvPrefs(), pin = P.pin || {}, sel = ui.cvSel, vis = convs(), byK = {};
+    vis.forEach(c => { byK[cvKey(c)] = c; });
     h = h.replace(/<button class="cv" data-a="(openDm|openChat)" data-arg="([^"]*)">([\s\S]*?)<\/button>/g, (m, act, arg, inner) => {
-      const k = cvKeyOf(act, arg), pinned = !!pin[k], on = sel && sel[k];
-      const inner2 = pinned ? inner.replace('<b><span>', '<b><span>' + ic('pin', 13) + ' ') : inner;
+      const k = cvKeyOf(act, arg), pinned = !!pin[k], on = sel && sel[k], c = byK[k] || {};
+      let inner2 = inner;
+      if (pinned) inner2 = inner2.replace('<b><span>', '<b><span>' + ic('pin', 13) + ' ');
+      if (c.muted) inner2 = inner2.replace('<small>', '<small>' + ic('bellOff', 12) + ' ') + (c.unm ? `<span class="n mute">${c.unm > 99 ? '99+' : c.unm}</span>` : '');
+      if (c.dot) inner2 = inner2.replace(/<span class="n">1<\/span>/, '<span class="n dot"></span>');
       const row = sel
         ? `<button class="cv" data-a="cvPick" data-arg="${esc(k)}">${inner2}</button>`
-        : `<button class="cv" data-a="${act}" data-arg="${arg}">${inner2}</button>`;
-      return `<div class="cvw ${ui.cvOpen === k && !sel ? 'open' : ''} ${pinned ? 'pin' : ''} ${on ? 'picked' : ''}" data-ck="${esc(k)}">${sel ? `<button class="ckb" data-a="cvPick" data-arg="${esc(k)}" aria-label="选择"><span class="ck ${on ? 'on' : ''}">${on ? ic('check', 14, 3) : ''}</span></button>` : `<div class="cvact"><button class="cvb p" data-a="cvPin" data-arg="${esc(k)}">${pinned ? '取消置顶' : '置顶'}</button><button class="cvb h" data-a="cvHide" data-arg="${esc(k)}">隐藏</button></div>`}${row}</div>`;
+        : `<button class="cv" data-a="${act}" data-arg="${arg}" data-lp="cvMore" data-lpa="${esc(k)}">${inner2}</button>`;
+      const acts = `<div class="cvact"><button class="cvb p" data-a="cvPin" data-arg="${esc(k)}">${pinned ? '取消置顶' : '置顶'}</button><button class="cvb h" data-a="cvHide" data-arg="${esc(k)}">隐藏</button><button class="cvb m" data-a="cvMore" data-arg="${esc(k)}">更多</button></div>`;
+      return `<div class="cvw ${ui.cvOpen === k && !sel ? 'open' : ''} ${pinned ? 'pin' : ''} ${on ? 'picked' : ''}" data-ck="${esc(k)}">${sel ? `<button class="ckb" data-a="cvPick" data-arg="${esc(k)}" aria-label="选择"><span class="ck ${on ? 'on' : ''}">${on ? ic('check', 14, 3) : ''}</span></button>` : acts}${row}</div>`;
     });
     const mg = vis.length ? `<button class="lnk" data-a="${sel ? 'cvDone' : 'cvManage'}">${sel ? '完成' : '管理'}</button>` : '';
     h = h.replace(/(<button class="bell"[\s\S]*?<\/button>)/, '<div class="rowx" style="gap:0;flex:none">' + mg + '$1</div>');
-    if (vis.length && !sel) h = h.replace(/(<div class="grp">)(<div class="cvw)/, '<div class="hint" style="margin:-4px 2px 0">左滑一行：置顶或隐藏</div>$1$2');
+    /* 搜索框 + 找回入口：放在提示和列表之间；有搜索词时列表换成搜索结果 */
+    const q = String(F('cvq', '') || '').trim();
+    const idx = h.search(/<div class="(?:grp|empty)\b/);
+    if (idx >= 0 && !sel) {
+      const bar = `${searchBox('cvq', '搜索聊天：人名、订单、消息内容')}<div class="rowx hrow"><span class="hint">${vis.length ? '左滑或长按一行：置顶、隐藏、更多' : ''}</span><button class="lnk" data-a="openCvBox">找回 / 收藏</button></div>`;
+      h = h.slice(0, idx) + bar + (q ? cvSearchHTML(q) : h.slice(idx));
+    }
     return h;
   };
   /* 选择模式的底栏：替换底部的标签栏 */
@@ -47,7 +74,7 @@ const cvKeyOf = (act, arg) => act === 'openChat' ? arg + '|' : (sess.role === 'e
     if (!ui.cvSel || ui.tab[sess.role] !== 'chats' || (ui.nav[sess.role] || []).length) return r;
     const vis = convs(), keys = vis.map(cvKey), n = keys.filter(k => ui.cvSel[k]).length, all = keys.length > 0 && n === keys.length, pin = cvPrefs().pin || {};
     const allPinned = n > 0 && keys.filter(k => ui.cvSel[k]).every(k => pin[k]);
-    return [r[0], `<div class="selbar"><button class="btn sec sm" data-a="cvAll" ${keys.length ? '' : 'disabled'}>${all ? '取消全选' : '全选 ' + keys.length}</button><span class="n">已选 <b>${n}</b></span><button class="btn sec sm" data-a="cvPinSel" ${n ? '' : 'disabled'}>${allPinned ? '取消置顶' : '置顶'}</button><button class="btn sm" data-a="cvHideSel" ${n ? '' : 'disabled'}>隐藏</button></div>`];
+    return [r[0], `<div class="selbar"><button class="btn sec sm" data-a="cvAll" ${keys.length ? '' : 'disabled'}>${all ? '取消全选' : '全选 ' + keys.length}</button><span class="n">已选 <b>${n}</b></span><button class="btn sec sm" data-a="cvPinSel" ${n ? '' : 'disabled'}>${allPinned ? '取消置顶' : '置顶'}</button><button class="btn sec sm" data-a="cvHideSel" ${n ? '' : 'disabled'}>隐藏</button><button class="btn bad sm" data-a="cvDelAskSel" ${n ? '' : 'disabled'}>删除</button></div>`];
   }
   /* 离开消息页就退出选择模式 */
   const tab0 = ACT.tab, back0 = ACT.back;
@@ -97,53 +124,4 @@ Object.assign(ACT, {
   }, true);
 })();
 
-/* ---------- 二、对话里：长按 → 删除我这边 / 多选 / 复制 ---------- */
-const msgDelSet = () => cvPrefs().del || {};
-const msgDeletable = m => !!m && m.kind !== 'card' && m.kind !== 'sys';
-(function () {
-  const b0 = bubbles;
-  bubbles = function (list, first) {
-    const del = msgDelSet(), sel = ui.msgSel;
-    const keep = m => !(m && m.id && del[m.id]);
-    const L2 = list.filter(keep), F2 = first && keep(first) ? first : null;
-    let h = b0.call(this, L2, F2);
-    const all = F2 ? [F2].concat(L2) : L2, vis = all.filter(m => m.kind !== 'sys' && !m.recalled);
-    const parts = h.split('<div class="cm ');
-    for (let i = 1; i < parts.length; i++) {
-      const m = vis[i - 1]; if (!m || !m.id) continue;
-      if (sel) {
-        parts[i] = msgDeletable(m)
-          ? `<div data-a="msgPick" data-arg="${esc(m.id)}" class="cm selm ${sel.ids[m.id] ? 'on' : ''} ` + parts[i]
-          : '<div class="cm selm nosel ' + parts[i];
-      } else {
-        if (!isMine(m) && msgDeletable(m)) parts[i] = parts[i].replace('<div class="lpw" >', `<div class="lpw" data-lp="msgMenu" data-lpa="${esc(m.id)}">`);
-        parts[i] = '<div class="cm ' + parts[i];
-      }
-    }
-    return parts.join('');
-  };
-  const mm0 = SHEETS.msgMenu;
-  SHEETS.msgMenu = s => {
-    let h = mm0(s); const m = D.msgs[s.id]; if (!m) return h;
-    const ex = msgDeletable(m)
-      ? btn('删除（只删我这边）', 'msgDelMine', m.id, 'sec block') + '<div class="hint">只是你这边看不到了，对方那边还在。平台仍会留存记录。</div>' + (m.text ? btn('复制', 'msgCopy', m.id, 'sec block') : '') + btn('多选', 'msgSelStart', m.id, 'sec block')
-      : (m.kind === 'card' ? '<div class="hint">订单卡、通知单、必看卡、改价记录是订单的记录，不能删除。</div>' : '');
-    return h.replace(/(<button[^>]*data-a="closeSheet"[^>]*>关闭<\/button>)/, ex + '$1');
-  };
-  /* 多选时，底部输入框换成操作栏 */
-  const sel = () => { const n = Object.keys((ui.msgSel || {}).ids || {}).length; return `<div class="selbar"><button class="btn sec sm" data-a="msgSelDone">取消</button><span class="n">已选 <b>${n}</b> 条</span><button class="btn bad sm" data-a="msgDelSel" ${n ? '' : 'disabled'}>删除（只删我这边）</button></div>`; };
-  const dc0 = dmComposer, cc0 = chatComposer;
-  dmComposer = function () { return ui.msgSel ? sel() : dc0.apply(this, arguments); };
-  chatComposer = function () { return ui.msgSel ? sel() : cc0.apply(this, arguments); };
-})();
-Object.assign(ACT, {
-  msgDelMine: async id => { const m = D.msgs[id]; if (!msgDeletable(m)) return toast('这类消息不能删除'); const del = Object.assign({}, msgDelSet()); del[id] = 1; if (ui.sheet) closeSheet(); await cvSave({ del }); toast('已删除（只在你这边）'); },
-  msgCopy: async id => { const m = D.msgs[id]; if (!m || !m.text) return; if (ui.sheet) closeSheet(); try { await navigator.clipboard.writeText(m.text); toast('已复制'); } catch (e) { toast('复制失败，请手动选中文字复制'); } },
-  msgSelStart: id => { ui.msgSel = { ids: {} }; if (id && msgDeletable(D.msgs[id])) ui.msgSel.ids[id] = 1; if (ui.sheet) closeSheet(); else render(); },
-  msgSelDone: () => { ui.msgSel = null; render(); },
-  msgPick: id => { if (!ui.msgSel || !msgDeletable(D.msgs[id])) return; if (ui.msgSel.ids[id]) delete ui.msgSel.ids[id]; else ui.msgSel.ids[id] = 1; render(); },
-  msgDelSel: async () => {
-    const ids = Object.keys((ui.msgSel || {}).ids || {}).filter(id => msgDeletable(D.msgs[id])); if (!ids.length) return;
-    const del = Object.assign({}, msgDelSet()); ids.forEach(id => { del[id] = 1; }); ui.msgSel = null; await cvSave({ del }); toast('已删除 ' + ids.length + ' 条（只在你这边）');
-  }
-});
+/* 对话里的长按菜单、删除、引用、置顶、收藏、搜索等，见 v16.js */

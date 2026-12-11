@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 const S = f => fs.readFileSync(path.join(root, 'src', f), 'utf8');
-const FILES = ['app.js', 'v5.js', 'v6.js', 'v7.js', 'v8.js', 'v9.js', 'v10.js', 'v11.js', 'v12.js', 'v13.js', 'v14.js', 'v15.js', 'boot.js'];
+const FILES = ['app.js', 'v5.js', 'v6.js', 'v7.js', 'v8.js', 'v9.js', 'v10.js', 'v11.js', 'v12.js', 'v13.js', 'v14.js', 'v15.js', 'v16.js', 'v17.js', 'boot.js'];
 
 let head = S('head.html');
 const m = head.match(/<title>([\s\S]*?)<\/title>/);
