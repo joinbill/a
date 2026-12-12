@@ -590,7 +590,7 @@ function agentPool(a) {
   const seg = ui.seg.pool || 'new';
   const mineN = myClaims(a).filter(c => c.status === 'active' && D.orders[c.orderId] && D.orders[c.orderId].status === 'open').length;
   return `${hdr('单子', seg === 'new' ? '企业直接发的单，没有中间商' : seg === 'deck' ? '一张一张刷，看中的点“接这单”' : '你接的单、报名的人、对账都在这里', bellBtn())}
-  ${seg === 'deck' ? '' : tip('agent-pool', '点一张单看详情，接几个人就报几个，24 小时内把人报满。不想接的单不用管。')}
+  ${seg === 'deck' ? '' : tip('agent-pool', '点一张单进去看看：可以问企业，也可以点“盯着这单”等变化，想做就接，接几个人就报几个，24 小时内报满。')}
   <div class="segc"><button class="${seg === 'new' ? 'on' : ''}" data-a="seg" data-arg="pool|new">找单子</button><button class="${seg === 'deck' ? 'on' : ''}" data-a="seg" data-arg="pool|deck">刷卡</button><button class="${seg === 'mine' ? 'on' : ''}" data-a="seg" data-arg="pool|mine">我接的${mineN ? ' ' + mineN : ''}</button></div>
   ${seg === 'mine' ? claimsBody(a) : seg === 'deck' ? deckAgent(a) : poolBody(a)}`;
 }

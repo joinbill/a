@@ -1,4 +1,4 @@
-<title>中介招聘平台 第五版</title>
+<title>中介招聘平台 第六版</title>
 <style>
 /* Layout: desktop = left rail (roles + test route) | phone-width app column; phone = role switch on top, app fills screen. Ops console widens the column. Look: flat, WeChat-like (grey ground, white cells, hairlines, one green). */
 :root{
@@ -769,4 +769,41 @@ html.big{--fs:1.22}
 .bootw b{color:var(--ink);font-size:calc(17px*var(--fs));font-weight:500}
 .bootw .spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:spin 0.9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+
+/* ===== 十九批：订单群预览 · 盯着这单 · 实时动态 ===== */
+.peekrep{display:flex;align-items:center;gap:6px;padding:0 4px;margin:-2px 0 2px}
+.live{padding:12px 14px}
+.live .lh{display:flex;align-items:center;gap:8px}
+.live .lh b{font-size:calc(15px*var(--fs))}
+.live .lh .meta{margin-left:auto;font-size:calc(12.5px*var(--fs))}
+.pulse{flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pls 1.8s infinite}
+@keyframes pls{0%{box-shadow:0 0 0 0 rgba(6,174,86,.45)}70%{box-shadow:0 0 0 8px rgba(6,174,86,0)}100%{box-shadow:0 0 0 0 rgba(6,174,86,0)}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+.live .lq{display:flex;align-items:baseline;gap:6px;margin:10px 0 8px;color:var(--ink2);font-size:calc(14px*var(--fs))}
+.live .lq .num{font-size:calc(28px*var(--fs));font-weight:600;color:var(--mint-ink);line-height:1.1}
+.live .lq.full b{color:var(--bad-ink);font-size:calc(16px*var(--fs))}
+.live .lf{margin-top:8px}
+.lr{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:calc(14px*var(--fs));line-height:1.45}
+.lr .t{flex:none;width:72px;color:var(--ink2);font-size:calc(12.5px*var(--fs))}
+.lr .up{color:var(--mint-ink);font-weight:600}
+.lr .dn{color:var(--bad-ink);font-weight:600}
+.lr.none{color:var(--ink2);font-size:calc(13px*var(--fs))}
+.firstpost{display:flex;flex-direction:column;gap:12px}
+.lockc{display:flex;gap:10px;align-items:flex-start;border:1px dashed var(--seg2);background:var(--fill);color:var(--ink2)}
+.lockc>svg{flex:none;margin-top:2px}
+.lockc b{color:var(--ink);font-size:calc(14.5px*var(--fs))}
+.lockc ul{margin:6px 0 0;padding-left:18px;font-size:calc(13.5px*var(--fs));line-height:1.75}
+.pbar{gap:8px}
+.pbar .btn{white-space:nowrap;padding-left:12px;padding-right:12px;min-width:0}
+.pbar .btn:last-child{white-space:normal;line-height:1.25;min-height:44px}
+.lr .fr,.lr .to{white-space:nowrap}
+.pbar .btn.pw.on{background:var(--mint);color:var(--mint-ink)}
+.joinbar{flex:none;display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--mint);color:var(--mint-ink);border-top:1px solid var(--line)}
+.joinbar .sp{min-width:0}
+.joinbar .sp b{display:block;font-size:calc(14px*var(--fs));font-weight:600}
+.joinbar .sp span{display:block;font-size:calc(12.5px*var(--fs))}
+.watchrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left}
+.watchrow .sp{flex:1;min-width:0}
+.watchrow .sp b{display:block;font-size:calc(14.5px*var(--fs))}
+.attn .sp b{font-size:calc(14.5px*var(--fs))}
 </style>
