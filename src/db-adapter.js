@@ -94,6 +94,8 @@
   async function startRemote() {
     let gv = -1, vers = {}, inflight = 0, ackSeq = 0, fails = 0, pfails = 0, ft = 0, pt = 0, maxN = 100, lastAct = Date.now();
     const pend = [];                                      // 还没被服务器确认的修改（含正在上传的）
+    window.__isPending = (c, id) => pend.some(o => o.c === c && o.id === id);   // 给界面用：这条还没传到服务器（显示“发送中…”）
+    window.__pendingCount = () => pend.length;
 
     function applyServerCol(c, obj) {
       const old = colMap(c), nm = new Map();
@@ -139,7 +141,7 @@
       let r = null;
       try { r = await fetch('/api/db', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ops: batch.map(o => ({ c: o.c, id: o.id, op: o.op, data: o.data })) }) }); } catch (e) { r = null; }
       inflight = 0;
-      if (r && r.ok) { pend.splice(0, n); ackSeq++; fails = 0; kick(); return; }
+      if (r && r.ok) { pend.splice(0, n); ackSeq++; fails = 0; if (!pend.length) { try { dispatchEvent(new Event('pendclear')); } catch (e) { } } kick(); return; }
       if (r && r.status === 413 && n > 1) { maxN = Math.ceil(n / 2); ft = setTimeout(flush, 0); return; }
       if (r && r.status >= 400 && r.status < 500 && r.status !== 429) {
         console.warn('有一批修改被服务器拒绝，已放弃', r.status);   // 重试也没用，丢掉免得卡死
@@ -160,7 +162,7 @@
     }
     ['pointerdown', 'keydown', 'touchstart'].forEach(e => addEventListener(e, () => { lastAct = Date.now(); }, { passive: true, capture: true }));
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sched(0); });
-    addEventListener('online', () => sched(0));
+    addEventListener('online', () => { sched(0); if (pend.length && !inflight) { clearTimeout(ft); fails = 0; ft = setTimeout(flush, 0); } });   // 网络一恢复，马上补传，不等退避计时
     sched(2500);
 
     mode = 'cloud'; window.__storeMode = mode;

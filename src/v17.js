@@ -137,7 +137,7 @@ function opsTwo() {
     if (cs.length) durs.push(Math.min.apply(null, cs.map(c => c.createdAt)) - o.createdAt); else if (o.status === 'open') none.push(o);
   });
   const sg = vals('signups'), arr = sg.filter(g => g.status === 'arrived').length, no = sg.filter(g => g.status === 'noshow').length, rate = arr + no ? Math.round(100 * arr / (arr + no)) : null;
-  return `<div class="two">
+  return `<div class="opstwo">
   <div class="tw1"><div class="l">发单后首个中介接单</div><div class="n num">${durs.length ? fmtDur(medianOf(durs)) : '—'}</div><div class="d">${durs.length ? `中位数 · 共 ${durs.length} 张订单有人接` : '还没有订单被接'}${none.length ? ` · ${none.length} 张还没人接` : ''}</div></div>
   <div class="tw1"><div class="l">报名后的到岗率</div><div class="n num">${rate == null ? '—' : rate + '%'}</div><div class="d">${arr + no ? `已到岗 ${arr} · 没来 ${no}（只算企业已标记的）` : '企业标记到岗 / 没来之后开始统计'}</div></div></div>`;
 }
