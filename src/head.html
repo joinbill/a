@@ -770,34 +770,32 @@ html.big{--fs:1.22}
 .bootw .spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:spin 0.9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 
-/* ===== 十九批：订单群预览 · 盯着这单 · 实时动态 ===== */
-.peekrep{display:flex;align-items:center;gap:6px;padding:0 4px;margin:-2px 0 2px}
-.live{padding:12px 14px}
-.live .lh{display:flex;align-items:center;gap:8px}
-.live .lh b{font-size:calc(15px*var(--fs))}
-.live .lh .meta{margin-left:auto;font-size:calc(12.5px*var(--fs))}
-.pulse{flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pls 1.8s infinite}
-@keyframes pls{0%{box-shadow:0 0 0 0 rgba(6,174,86,.45)}70%{box-shadow:0 0 0 8px rgba(6,174,86,0)}100%{box-shadow:0 0 0 0 rgba(6,174,86,0)}}
-@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
-.live .lq{display:flex;align-items:baseline;gap:6px;margin:10px 0 8px;color:var(--ink2);font-size:calc(14px*var(--fs))}
-.live .lq .num{font-size:calc(28px*var(--fs));font-weight:600;color:var(--mint-ink);line-height:1.1}
-.live .lq.full b{color:var(--bad-ink);font-size:calc(16px*var(--fs))}
-.live .lf{margin-top:8px}
-.lr{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:calc(14px*var(--fs));line-height:1.45}
-.lr .t{flex:none;width:72px;color:var(--ink2);font-size:calc(12.5px*var(--fs))}
-.lr .up{color:var(--mint-ink);font-weight:600}
-.lr .dn{color:var(--bad-ink);font-weight:600}
-.lr.none{color:var(--ink2);font-size:calc(13px*var(--fs))}
+/* ===== 十九批：订单群页（预览态 / 接单后同一个版式） ===== */
+.nt.two{display:flex;flex-direction:column;align-items:center;line-height:1.2;min-width:0}
+.nt.two b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.nsub{border:0;background:none;padding:3px 0 0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(11.5px*var(--fs));font-weight:400;color:var(--ink2)}
+.pill{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 11px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:calc(13px*var(--fs));font-weight:500;white-space:nowrap}
+.pill.on{background:var(--mint);color:var(--mint-ink);border-color:transparent}
+.nbr:has(.pill){min-width:0}
+.pin{background:var(--card);border-radius:8px;padding:9px 14px;border-left:3px solid var(--accent);font-size:calc(14px*var(--fs));line-height:1.5}
+.pin .pl1 b{color:var(--mint-ink);font-size:calc(15px*var(--fs))}
+.pin .pl1 b.full{color:var(--bad-ink)}
+.pin .pl2{margin-top:2px;font-size:calc(13px*var(--fs));color:var(--ink2)}
+.pin .pl2 .t{margin-right:2px}
+.pin .pl2 b{color:var(--ink)}
+.pin .fr,.pin .to{white-space:nowrap}
+.pin .up{color:var(--mint-ink);font-weight:600}
+.pin .dn{color:var(--bad-ink);font-weight:600}
 .firstpost{display:flex;flex-direction:column;gap:12px}
-.lockc{display:flex;gap:10px;align-items:flex-start;border:1px dashed var(--seg2);background:var(--fill);color:var(--ink2)}
-.lockc>svg{flex:none;margin-top:2px}
-.lockc b{color:var(--ink);font-size:calc(14.5px*var(--fs))}
-.lockc ul{margin:6px 0 0;padding-left:18px;font-size:calc(13.5px*var(--fs));line-height:1.75}
+.lockr{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border:1px dashed var(--seg2);border-radius:8px;color:var(--ink2);font-size:calc(13px*var(--fs));line-height:1.55}
+.lockr>svg{flex:none;margin-top:3px}
+.fitl{display:flex;gap:8px;align-items:flex-start;padding:9px 12px;border-radius:10px;background:var(--mint);color:var(--mint-ink);font-size:calc(13.5px*var(--fs))}
+.fitl>svg{flex:none;margin-top:3px}
 .pbar{gap:8px}
-.pbar .btn{white-space:nowrap;padding-left:12px;padding-right:12px;min-width:0}
-.pbar .btn:last-child{white-space:normal;line-height:1.25;min-height:44px}
-.lr .fr,.lr .to{white-space:nowrap}
-.pbar .btn.pw.on{background:var(--mint);color:var(--mint-ink)}
+.pbar .btn{padding-left:14px;padding-right:14px;min-width:0;min-height:46px}
+.pbar .btn:last-child{white-space:normal;line-height:1.25}
+.askb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;white-space:nowrap}
+.askb .two2{font-size:calc(11px*var(--fs));font-weight:400;color:var(--ink2)}
 .joinbar{flex:none;display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--mint);color:var(--mint-ink);border-top:1px solid var(--line)}
 .joinbar .sp{min-width:0}
 .joinbar .sp b{display:block;font-size:calc(14px*var(--fs));font-weight:600}

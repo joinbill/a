@@ -1,10 +1,10 @@
 /* =====================================================================
-   第六版：订单群预览（围观）· 盯着这单 · 实时动态
+   第六版：订单群预览（围观）· 提醒我 · 同一个页面原位解锁
    一、中介点开没接的单：进“订单群预览”，只看到企业发的第一条招聘信息
-   二、顶上有“实时动态”：还剩几个名额、几家看过、企业刚改了什么（自动生成，企业不用写）
-   三、“盯着这单”：不占名额、不进群，只在大事发生时通知（改价、改时间、快满、满了、有空位、撤单）
+   二、顶栏一行字写清企业；细提示条：还剩几个名额、企业刚改了什么（自动生成）；人少时不显示“几家看过”
+   三、“提醒我”（右上角）：不占名额、不进群，只在大事发生时通知（改价、改时间、快满、满了、有空位、撤单）
    四、接单后原地解锁：直接进订单群，进群前企业发的全部能看，必看卡自动弹出
-   五、企业端：几家看过 / 几家盯着 / 几家已接；改单时可选“再通知今天看过的人”
+   五、企业端：几家看过 / 几家开了提醒 / 几家已接；改单时可选“再通知今天看过的人”
    ===================================================================== */
 COLS.push('looks', 'watches'); D.looks = {}; D.watches = {};
 
@@ -95,63 +95,87 @@ function pkFeed(oid) {
 }
 const pkDir = r => { if (r.k !== '工资' && r.k !== '返费') return ''; const f = parseFloat(r.from), t = parseFloat(r.to); return isFinite(f) && isFinite(t) && t !== f ? (t > f ? 'up' : 'dn') : ''; };
 
-function peekPage(oid) {
+/* ---------- 订单群页（中介）：没接单是“预览态”，接单后原地解锁，同一个版式 ----------
+   顶栏：订单名 + 企业一行字 + “提醒我”；一条细提示；第一条消息 = 完整招聘信息；锁行；底部两个按钮 */
+const gwMine = (oid, a) => vals('claims').some(c => c.orderId === oid && c.agentId === a.id);
+function gwNav(o, claimed, live) {
+  const e = D.ents[o.entId] || {}, a = A(), on = pkWatching(o.id, a.id);
+  const sub = `${esc(o.entName)} · ${e.verify === 'verified' ? '已核验' : '未核验'} · 守信 ${entStats(e).honor}%`;
+  const right = !live ? chip('已结束') : claimed ? '' : `<button class="pill ${on ? 'on' : ''}" data-a="watchToggle" data-arg="${esc(o.id)}" aria-pressed="${on}" aria-label="这单有变化时通知我">${ic('bell', 16)}${on ? '已提醒' : '提醒我'}</button>`;
+  return `<div class="nb stick"><button class="back" data-a="back">${ic('chevL', 22)}返回</button><div class="nt two"><b>${esc(o.title)}</b><button class="nsub" data-a="openProfile" data-arg="${esc(['ent', o.entId, o.id, 0].join('|'))}">${sub}</button></div><span class="nbr">${right}</span></div>`;
+}
+/* 细提示：还剩几个名额 + 企业刚改了什么。人少的时候不显示“几家看过”，免得显得没人要 */
+function gwPin(o, live) {
+  if (!live) return `<div class="pin"><b>这张单已经结束</b></div>`;
+  const left = orderLeft(o), nL = pkLookers(o.id).length, f = pkFeed(o.id)[0];
+  const l1 = (left ? `还剩 <b>${left}</b> 个名额` : '<b class="full">名额已经接满</b>') + (nL >= 3 ? ` · 今天 ${nL} 家看过` : '');
+  const l2 = f ? `<div class="pl2"><span class="t">${ago(f.at)}</span> <b>${esc(f.k)}</b> ${f.from != null ? '<span class="fr">' + esc(f.from) + '</span> → ' : ''}<span class="to ${pkDir(f)}">${esc(f.to)}</span></div>` : '';
+  return `<div class="pin"><div class="pl1">${l1}</div>${l2}</div>`;
+}
+/* 第一条消息：完整招聘信息。接单前地址只到区域，接单后多一行详细地址 */
+function gwFirst(o, a, claimed) {
+  return `<div class="sysm">${esc(o.entName)} 发布了订单 · ${tlabel(o.createdAt)}</div>
+  <div class="card firstpost">
+    <div class="rowx" style="gap:10px"><div class="oi sm">${ic(orderIcon(o.title), 20)}</div><div class="sp"><b>${esc(o.area)} · 招 ${o.qty} 人</b></div><span class="chips">${chip('一手单', 'g')}${o.urgent ? chip('加急', 'w') : ''}</span></div>
+    ${photoStrip(o)}
+    ${moneyBlock(o, 'agent')}
+    <div class="grp">${needShort(o) ? li('对中介的要求', needTxt(o)) : ''}${o.when ? li('到岗 / 面试', esc(o.when) + whenTag(o)) : ''}${tagRow(o)}${li('对账', esc(feeSettle(o.fee)))}${o.desc ? li('说明', esc(o.desc)) : ''}${gateRow(o, a)}${expRow(o)}</div>
+  </div>`;
+}
+function gwLock(oid) {
+  const n = pubMsgs(oid).filter(m => m.kind !== 'sys').length;
+  return `<div class="lockr">${ic('lock', 16)}<span>接单后可以看：企业后面发的消息${n ? `（已有 ${n} 条）` : ''}、详细地址和联系人、要你确认的改价卡</span></div>`;
+}
+function agentGroup(oid, peek) {
   const o = D.orders[oid], a = A();
   if (!o || !a) return navbar('订单') + empty('这张单已经不在了');
   if (isBlocked(oid, a.id)) return navbar('订单') + empty('你已被企业移出这张订单', '其他订单不受影响') + rejoinBox(oid, a.id);
-  const e = D.ents[o.entId] || {}, left = orderLeft(o), live = orderLive(o) && !isExpired(o);
-  const nL = pkLookers(oid).length, nC = pkClaimants(oid).length, feed = pkFeed(oid), rep = pkReply(o.entId);
-  const nMsg = pubMsgs(oid).filter(m => m.kind !== 'sys').length;
-  const st = !live ? chip('已结束') : left > 0 ? chip('招聘中', 'g') : chip('已接满', 'w');
-  return `<div class="nb stick"><button class="back" data-a="back">${ic('chevL', 22)}返回</button><div class="nt">${esc(o.title)}</div><span class="nbr">${st}</span></div>
-  ${groupStrip(oid)}
-  ${rep ? `<div class="hint peekrep">${ic('clock', 14)}这家企业一般 ${rep} 内回复私聊</div>` : ''}
-  <div class="card live"><div class="lh"><i class="pulse"></i><b>实时动态</b><span class="meta">今天 ${nL} 家看过 · ${nC} 家已接</span></div>
-    ${live ? `<div class="lq ${left ? '' : 'full'}">${left ? `<b class="num">${left}</b><span>个名额还没被接</span>` : `<b>名额已经接满</b>`}</div>${prog(o.qty - left, o.qty)}` : `<div class="lq full"><b>这张单已经结束</b></div>`}
-    <div class="lf">${feed.length ? feed.map(r => `<div class="lr"><span class="t">${ago(r.at)}</span><span><b>${esc(r.k)}</b> ${r.from != null ? '<span class="fr">' + esc(r.from) + '</span> → ' : ''}<span class="to ${pkDir(r)}">${esc(r.to)}</span></span></div>`).join('') : `<div class="lr none">企业一改工资、返费、到岗时间，这里马上显示。点下面的“盯着这单”，改动会通知你。</div>`}</div>
-  </div>
-  <div class="sysm">${esc(o.entName)} 发布了订单 · ${tlabel(o.createdAt)}</div>
-  <div class="card firstpost">
-    <div class="rowx"><div class="oi">${ic(orderIcon(o.title), 24)}</div><div class="sp"><div class="rowx" style="gap:6px;flex-wrap:wrap"><span class="ot">${esc(o.title)}</span>${chip('一手单', 'g')}${o.urgent ? chip('加急', 'w') : ''}</div><div class="meta">${esc(o.area)} · 招 ${o.qty} 人</div></div></div>
-    ${photoStrip(o)}
-    ${moneyBlock(o, 'agent')}
-    <div class="grp">${needShort(o) ? li('对中介的要求', needTxt(o)) : ''}${li('返费方式', esc(feeTxt(o.fee)))}${li('对账', esc(feeSettle(o.fee)))}${o.when ? li('到岗 / 面试', esc(o.when) + whenTag(o)) : ''}${tagRow(o)}${o.desc ? li('说明', esc(o.desc)) : ''}${gateRow(o, a)}${expRow(o)}</div>
-  </div>
-  <div class="card lockc">${ic('lock', 20)}<div class="sp"><b>接单后才能看</b><ul><li>企业在订单群里发的消息和通知${nMsg ? `（已有 ${nMsg} 条）` : ''}</li><li>详细上班地址和联系人</li><li>改价、改到岗时间要你确认的卡</li></ul></div></div>
-  <div class="hint" style="text-align:center">不确定？先“问企业”，私聊只有企业看得到</div>`;
+  const live = orderLive(o) && !isExpired(o), claimed = gwMine(oid, a), msgs = pubMsgs(oid);
+  /* 接单前：细提示 + 锁行；接单后：原来的订单群看板（我接了几个、必看、最新通知）+ 群里的消息，其余版式不变 */
+  const nav = gwNav(o, claimed, live) + '\n';
+  if (!claimed) return nav + gwPin(o, live) + gwFirst(o, a, false) + gwLock(oid);
+  const body = `${groupBoard(oid)}${gwFirst(o, a, true)}${bubbles(msgs)}${msgs.some(m => m.kind !== 'sys') ? '' : '<div class="hint" style="text-align:center">企业还没有在群里发过消息。</div>'}`;
+  return chatHead(nav + body, oid, null);
 }
+function peekPage(oid) { return agentGroup(oid, true); }
+(function () {
+  const cp0 = chatPage;
+  chatPage = function (oid) { return sess.role === 'agent' && A() && D.orders[oid] ? agentGroup(oid, false) : cp0.apply(this, arguments); };
+})();
 
+/* 底部：只有两个按钮。手里有合适的人，主按钮直接写“带 N 人” */
 function peekBar(oid) {
   const a = A(), o = D.orders[oid]; if (!a || !o || isBlocked(oid, a.id)) return '';
   if (!orderLive(o) || isExpired(o)) return `<div class="cmp"><div class="hint" style="flex:1;text-align:center">这张单已经结束了</div></div>`;
-  const left = orderLeft(o), on = pkWatching(oid, a.id);
-  const watch = btn(on ? '已盯着 ✓' : '盯着这单', 'watchToggle', oid, 'sec pw' + (on ? ' on' : ''), 'style="flex:none"');
-  const ask = btn('问企业', 'openDm', oid, 'sec', 'style="flex:none"');
-  const main = left > 0 ? btn('接这单 · 剩 ' + left + ' 个', 'peekClaim', oid, '', 'style="flex:1"')
+  const left = orderLeft(o), on = pkWatching(oid, a.id), rep = pkReply(o.entId);
+  const nFit = left > 0 ? Math.min(left, matchFor(a, o, null).length) : 0;
+  const ask = btn(`<span class="two1">问企业</span>${rep ? `<span class="two2">一般 ${rep}回复</span>` : ''}`, 'openDm', oid, 'sec askb', 'style="flex:none"');
+  const main = left > 0 ? btn(nFit ? `接这单 · 带 ${nFit} 人` : `接这单 · 剩 ${left} 个`, 'peekClaim', oid, '', 'style="flex:1"')
     : on ? btn('满了，有空位会通知你', 'noop', null, 'sec', 'disabled style="flex:1"') : btn('满了，有空位提醒我', 'watchToggle', oid, '', 'style="flex:1"');
-  return `<div class="cmp pbar">${watch}${ask}${main}</div>`;
+  return `<div class="cmp pbar">${ask}${main}</div>`;
 }
 
 /* 接这单：只问接几个人，确认后原地进群 */
 SHEETS.peekClaim = s => {
   const o = D.orders[s.id], a = A(); if (!o || !a) return '<h2>订单已下架</h2>';
   const left = orderLeft(o), mx = maxQty(a, left), tb = tierBlock(a, o), ok = a.cert === 'verified';
-  const q = Math.max(1, Math.min(mx || 1, +F('qty', Math.min(5, mx) || 1)));
+  const fit = matchFor(a, o, null), q = Math.max(1, Math.min(mx || 1, +F('qty', Math.min(fit.length || 5, mx) || 1)));
   return `<h2>接这单</h2><div class="hint">接几个人就报几个，24 小时内把人报满。接单后价格就定下了，企业想改价要你同意。</div>
+  ${fit.length ? `<div class="fitl">${ic("users", 16)}<span>你手里 <b>${fit.length}</b> 人合适：${matchNames(fit)}</span></div>` : ''}
   ${ok ? '' : alertBox('需要先通过中介认证才能接单。', '', 'lock')}${ok && tb ? alertBox(tb, '', 'lock') : ''}
   ${left > 0 ? `<div class="card flat rowx"><div class="sp"><b>接几个人</b><div class="meta">一次最多 ${maxQty(a, 99)} 个${relNote(a)}，还剩 ${left} 个</div></div><div class="stp"><button data-a="qtyStep" data-arg="-1|${mx}" aria-label="减少">−</button><b class="num">${q}</b><button data-a="qtyStep" data-arg="1|${mx}" aria-label="增加">+</button></div></div>` : ''}
   <div class="btns">${btn('再看看', 'closeSheet', null, 'sec')}${left > 0 ? (ok && tb ? btn('补交证件', 'openCert') : btn(ok ? `接单 ${q} 人` : '先去认证', ok ? 'claimGo' : 'openCert', o.id)) : btn('已接完', 'noop', null, '', 'disabled')}</div>`;
 };
 
-/* ---------- 二、盯着这单 ---------- */
+/* ---------- 二、提醒我（以前叫“盯着这单”） ---------- */
 Object.assign(ACT, {
   peekClaim: oid => openSheet('peekClaim', { id: oid }),
   watchToggle: async oid => {
     const a = A(), o = D.orders[oid]; if (!a || !o) return;
     const id = pkId(oid, a.id);
-    if (D.watches[id]) { await del('watches', id); return toast('不盯了'); }
+    if (D.watches[id]) { await del('watches', id); return toast('不提醒了'); }
     await put('watches', id, { oid, aid: a.id, at: T() });
-    toast('已盯着。改价、改到岗时间、快满了、有空位时，会在“消息”里通知你');
+    toast('好，这单改价、改到岗时间、快满了、有空位时，会在“消息”里通知你');
   },
   openWatchList: () => openSheet('watchList'),
   openWatchers: oid => openSheet('watchers', { id: oid }),
@@ -159,8 +183,8 @@ Object.assign(ACT, {
 SHEETS.watchList = s => {
   const a = A(); if (!a) return '';
   const L = vals('watches').filter(w => w.aid === a.id && D.orders[w.oid]).sort((x, y) => y.at - x.at);
-  return `<h2>盯着的单</h2><div class="hint">这些单有大变化时会通知你，不占名额，也不进群。</div>
-  ${L.length ? `<div class="grp">${L.map(w => { const o = D.orders[w.oid], left = orderLeft(o); return `<button class="li" data-a="openOrder" data-arg="${esc(o.id)}"><span class="t"><b>${esc(o.title)}</b><span>${esc(o.entName)} · ${esc(o.area)} · ${orderLive(o) ? (left ? '还剩 ' + left + ' 个名额' : '已接满') : '已结束'}</span></span>${ic('chevR', 18)}</button>`; }).join('')}</div>` : empty('还没有盯着的单', '点开一张单，点“盯着这单”')}`;
+  return `<h2>提醒我的单</h2><div class="hint">这些单有大变化时会通知你，不占名额，也不进群。</div>
+  ${L.length ? `<div class="grp">${L.map(w => { const o = D.orders[w.oid], left = orderLeft(o); return `<button class="li" data-a="openOrder" data-arg="${esc(o.id)}"><span class="t"><b>${esc(o.title)}</b><span>${esc(o.entName)} · ${esc(o.area)} · ${orderLive(o) ? (left ? '还剩 ' + left + ' 个名额' : '已接满') : '已结束'}</span></span>${ic('chevR', 18)}</button>`; }).join('')}</div>` : empty('还没有开提醒的单', '点开一张单，点右上角“提醒我”')}`;
 };
 (function () {
   const ap0 = agentPool;
@@ -169,12 +193,12 @@ SHEETS.watchList = s => {
     if ((ui.seg.pool || 'new') !== 'new') return h;
     const n = vals('watches').filter(w => w.aid === a.id && D.orders[w.oid] && orderLive(D.orders[w.oid])).length;
     if (!n) return h;
-    const row = `<button class="card sumb watchrow" data-a="openWatchList">${ic('star', 18)}<span class="sp"><b>盯着的单 ${n} 张</b><span class="meta">有大变化会通知你</span></span>${ic('chevR', 18)}</button>`;
+    const row = `<button class="card sumb watchrow" data-a="openWatchList">${ic('star', 18)}<span class="sp"><b>提醒我的单 ${n} 张</b><span class="meta">有大变化会通知你</span></span>${ic('chevR', 18)}</button>`;
     return h.replace(/(<div class="segc">[\s\S]*?<\/div>)/, '$1' + row);
   };
 })();
 
-/* ---------- 三、分级通知：只在大事发生时，通知盯着的人 ---------- */
+/* ---------- 三、分级通知：只在大事发生时，通知开了提醒的人 ---------- */
 function pkRecipients(oid, scope) {
   const have = new Set(pkClaimants(oid)), s = new Set(pkWatchers(oid).map(w => w.aid));
   if (scope === 'all') pkLookers(oid, 2 * DAY).forEach(l => s.add(l.aid));
@@ -199,7 +223,7 @@ const pkTell = (oid, title, body, scope) => Promise.all(pkRecipients(oid, scope)
       if ((n.when || '') !== b.when) parts.push(`到岗 / 面试：${n.when || '已清空'}`);
       if (n.qty !== b.qty) parts.push(`招聘人数 ${b.qty} → ${n.qty}`);
       if (!!n.urgent && !b.urgent) parts.push('标成了加急');
-      if (parts.length) await pkTell(oid, '盯着的单有变化', `${n.entName}「${n.title}」${parts.join('；')}。`, scope);
+      if (parts.length) await pkTell(oid, '这单有变化', `${n.entName}「${n.title}」${parts.join('；')}。`, scope);
     })().catch(() => { });
     return r;
   };
@@ -240,7 +264,7 @@ const pkTell = (oid, title, body, scope) => Promise.all(pkRecipients(oid, scope)
     const r = await cx0.apply(this, arguments);
     if (live) (async () => {
       const n = await pkUntil(() => D.orders[id] && D.orders[id].status === 'cancelled' ? D.orders[id] : null);
-      if (n) await pkTell(id, '盯着的单被企业撤了', `${n.entName}「${n.title}」已被企业撤销。`, 'all');
+      if (n) await pkTell(id, '这单被企业撤了', `${n.entName}「${n.title}」已被企业撤销。`, 'all');
     })().catch(() => { });
     return r;
   };
@@ -250,7 +274,7 @@ const pkTell = (oid, title, body, scope) => Promise.all(pkRecipients(oid, scope)
     const h = se0.apply(this, arguments), o = D.orders[s.id]; if (!o) return h;
     const nAll = pkRecipients(o.id, 'all').length, nW = pkRecipients(o.id, 'watch').length;
     if (!nAll) return h;
-    const blk = `<div class="fld"><label>除了已接单的中介，还通知谁</label>${opts('escope', [['watch', `盯着这单的（${nW} 家）`], ['all', `再加上今天看过的（共 ${nAll} 家）`]], 'watch')}<div class="hint">改工资、返费、到岗时间这类大事再选“再加上”，免得打扰太多人。</div></div>`;
+    const blk = `<div class="fld"><label>除了已接单的中介，还通知谁</label>${opts('escope', [['watch', `开了提醒的（${nW} 家）`], ['all', `再加上今天看过的（共 ${nAll} 家）`]], 'watch')}<div class="hint">改工资、返费、到岗时间这类大事再选“再加上”，免得打扰太多人。</div></div>`;
     return h.replace(/(<button[^>]*data-a="editGo")/, blk + '$1');
   };
 })();
@@ -278,12 +302,12 @@ const pkTell = (oid, title, body, scope) => Promise.all(pkRecipients(oid, scope)
   };
 })();
 
-/* ---------- 五、企业端：几家看过 / 盯着 / 已接 ---------- */
+/* ---------- 五、企业端：几家看过 / 开了提醒 / 已接 ---------- */
 const pkAttn = id => {
   const o = D.orders[id]; if (!o || !orderLive(o)) return '';
   const nL = pkLookers(id).length, nW = pkWatchers(id).length, nC = pkClaimants(id).length;
   if (!nL && !nW && !nC) return '';
-  return `<button class="card sumb attn" data-a="openWatchers" data-arg="${esc(id)}"><div class="rowx">${ic('users', 20)}<div class="sp"><b>今天 ${nL} 家看过 · ${nW} 家盯着 · ${nC} 家已接</b><div class="meta">${nW ? '点开看盯着你这单的中介' : '中介点开你的单，就会算进来'}</div></div>${ic('chevR', 18)}</div></button>`;
+  return `<button class="card sumb attn" data-a="openWatchers" data-arg="${esc(id)}"><div class="rowx">${ic('users', 20)}<div class="sp"><b>今天 ${nL} 家看过 · ${nW} 家开了提醒 · ${nC} 家已接</b><div class="meta">${nW ? '点开看开了提醒的中介' : '中介点开你的单，就会算进来'}</div></div>${ic('chevR', 18)}</div></button>`;
 };
 (function () {
   const e0 = entOrderPage;
@@ -295,7 +319,7 @@ const pkAttn = id => {
 SHEETS.watchers = s => {
   const o = D.orders[s.id]; if (!o) return '<h2>订单不存在</h2>';
   const ws = pkWatchers(s.id).sort((x, y) => y.at - x.at), nL = pkLookers(s.id).length, cl = new Set(pkClaimants(s.id));
-  return `<h2>谁在关注这单</h2><div class="hint">今天 ${nL} 家中介看过。看过但没盯着的只显示人数；盯着的是他们自己选的，你改工资、返费、到岗时间会通知到他们。</div>
-  ${ws.length ? `<div class="grp">${ws.map(w => { const ag = D.agents[w.aid]; return `<div class="wk">${avatar(ag.name)}<div class="t"><b>${esc(ag.name)}${cl.has(w.aid) ? ' ' + chip('已接单', 'g') : ''}</b><span>${ago(w.at)}开始盯着</span></div></div>`; }).join('')}</div>` : empty('还没有中介盯着', '中介在单子里点“盯着这单”后会出现在这里')}
+  return `<h2>谁在关注这单</h2><div class="hint">今天 ${nL} 家中介看过。看过但没开提醒的只显示人数；开了提醒的是他们自己选的，你改工资、返费、到岗时间会通知到他们。</div>
+  ${ws.length ? `<div class="grp">${ws.map(w => { const ag = D.agents[w.aid]; return `<div class="wk">${avatar(ag.name)}<div class="t"><b>${esc(ag.name)}${cl.has(w.aid) ? ' ' + chip('已接单', 'g') : ''}</b><span>${ago(w.at)}开了提醒</span></div></div>`; }).join('')}</div>` : empty('还没有中介开提醒', '中介点单子右上角“提醒我”后会出现在这里')}
   <div class="hint">这份名单只有你看得到，中介之间互相看不到。</div>`;
 };
