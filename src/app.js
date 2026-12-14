@@ -247,7 +247,7 @@ const acctName = r => r === 'agent' ? (A() ? A().name : '未登录') : r === 'en
 const ROUTE = [
   ['ent', '企业一句话发布', '选「东莞鑫达电子厂」，进“发布”，把招聘话术整段贴进去，点“直接发布”。想发同样的单，在订单里点“再发一单”。'],
   ['agent', '中介先录人选', '另开窗口选「老周劳务」，底部点“人选”，点“粘贴一段话”，贴进“张三 13800000011，李四 13800000012”，识别后加入。录一次，以后每张单都能直接用。'],
-  ['agent', '接单，从人选里勾人', '“单子”里点“看看并接单”，进入后点底部“从人选里加人”，勾选，一键报名。没填名字的人，报给企业前会提醒补上。'],
+  ['agent', '接单，从人选里勾人', '“单子”里点“接这单”，勾好你手里合适的人，一键接单并报给企业。没填名字的人，报给企业前会提醒补上。'],
   ['ent', '改价格或到岗时间 → 群里点同意', '企业窗口：订单里点“修改订单”，改工资、返费或到岗时间保存。已接单的中介会在订单群里看到一张卡，各自点“同意 / 不同意 / 不接这单了”，互相看不到。企业能看到汇总和名单，还能“催一下”。'],
   ['ent', '群里发“要回复的通知”', '企业窗口：订单里点“要回复的通知”，选“急需人”或“其他”，发到群里。中介点“我来报人”会直接弹出人选。'],
   ['agent', '私聊里发名片和图片', '中介在私聊里点输入框左边的“＋”，选“发人选名片”（发出就等于报给企业）或“图片”。企业在私聊里点“＋”可以发“订单卡”。'],
@@ -433,18 +433,18 @@ const myClaims = (a, all) => vals('claims').filter(c => c.agentId === a.id && (a
 
 function todos(a) {
   const L = [], t = T();
-  vals('orders').forEach(o => { const n = members(o.id).includes(a.id) ? pendingAsks(o.id, a.id) : 0; if (n) L.push({ p: 0, k: 'w', i: 'alert', t: `${o.title}：企业有 ${n} 件事等你回复`, s: '在订单群里点按钮回复，只有企业看得到', a: 'openChat', arg: o.id, u: 1 }); });
-  unreadThreads().forEach(c => { const o = D.orders[c.oid]; if (o) L.push({ p: 1, k: 'i', i: 'msg', t: c.aid ? `${o.entName}：${c.un} 条新消息` : `${o.title} 订单群：${c.un} 条新消息`, s: c.aid ? `「${o.title}」私聊，点开回复` : '企业在群里发了消息或改了订单，点开看看', a: c.aid ? 'openDm' : 'openChat', arg: c.oid, u: 1 }); });
+  vals('orders').forEach(o => { const n = members(o.id).includes(a.id) ? pendingAsks(o.id, a.id) : 0; if (n) L.push({ p: 0, k: 'w', i: 'alert', t: `${o.title}：企业有 ${n} 件事等你回复`, s: '在订单群里点按钮回复，只有企业看得到', a: 'openChat', arg: o.id, u: 1, o: o.id, lab: `企业等你回复 ${n} 件` }); });
+  unreadThreads().forEach(c => { const o = D.orders[c.oid]; if (o) L.push({ p: 1, k: 'i', i: 'msg', t: c.aid ? `${o.entName}：${c.un} 条新消息` : `${o.title} 订单群：${c.un} 条新消息`, s: c.aid ? `「${o.title}」私聊，点开回复` : '企业在群里发了消息或改了订单，点开看看', a: c.aid ? 'openDm' : 'openChat', arg: c.oid, u: 1, o: c.oid, lab: (c.aid ? '私聊 ' : '订单群 ') + c.un + ' 条新消息' }); });
   myClaims(a).forEach(c => {
     const o = D.orders[c.orderId]; if (!o) return;
     const s = cstat(c.id), sts = vals('statements').filter(x => x.claimId === c.id);
-    if (s.signup) L.push({ p: 1, k: '', i: 'send', t: `${o.title}：${s.signup} 位求职者待报给企业`, s: '报给企业后才会留痕，企业才能确认到岗', a: 'goClaim', arg: c.id, u: 1 });
-    if (c.status === 'active') { const rest = c.deadline - t; if (s.filled < c.qty && rest > 0 && rest < 8 * H) L.push({ p: 2, k: 'w', i: 'clock', t: `${o.title}：还差 ${c.qty - s.filled} 人报满`, s: `还剩 ${fmtLeft(rest)}，超时没报满的名额会自动释放`, a: 'goClaim', arg: c.id, u: 1 }); }
+    if (s.signup) L.push({ p: 1, k: '', i: 'send', t: `${o.title}：${s.signup} 位求职者待报给企业`, s: '报给企业后才会留痕，企业才能确认到岗', a: 'goClaim', arg: c.id, u: 1, o: o.id, lab: `${s.signup} 人待报给企业` });
+    if (c.status === 'active') { const rest = c.deadline - t; if (s.filled < c.qty && rest > 0 && rest < 8 * H) L.push({ p: 2, k: 'w', i: 'clock', t: `${o.title}：还差 ${c.qty - s.filled} 人报满`, s: `还剩 ${fmtLeft(rest)}，超时没报满的名额会自动释放`, a: 'goClaim', arg: c.id, u: 1, o: o.id, lab: `还差 ${c.qty - s.filled} 人报满` }); }
     const dsp = sts.find(x => x.status === 'dispute'), drf = sts.find(x => x.status === 'draft');
-    if (dsp) L.push({ p: 0, k: 'w', i: 'alert', t: `${o.title}：企业对账有异议`, s: '核对后重新发送', a: 'goStmt', arg: dsp.id, u: 1 });
-    else if (drf) L.push({ p: 2, k: '', i: 'file', t: `${o.title}：对账单草稿待发送`, s: '核对工时后发给企业确认', a: 'goStmt', arg: drf.id, u: 1 });
-    else if (s.arr && !sts.length) L.push({ p: 2, k: '', i: 'file', t: `${o.title}：${s.arr} 人已到岗，可以对账`, s: '生成对账单，填工时发给企业', a: 'goClaim', arg: c.id, u: 1 });
-    sts.filter(x => x.status === 'confirmed').forEach(x => L.push({ p: 1, k: '', i: 'coin', t: `${x.title}：待标记收款 ${money(x.total)}`, s: '企业已确认，收到款后在这里记一笔', a: 'goStmt', arg: x.id, u: 1 }));
+    if (dsp) L.push({ p: 0, k: 'w', i: 'alert', t: `${o.title}：企业对账有异议`, s: '核对后重新发送', a: 'goStmt', arg: dsp.id, u: 1, o: o.id, lab: '对账有异议' });
+    else if (drf) L.push({ p: 2, k: '', i: 'file', t: `${o.title}：对账单草稿待发送`, s: '核对工时后发给企业确认', a: 'goStmt', arg: drf.id, u: 1, o: o.id, lab: '对账单草稿待发送' });
+    else if (s.arr && !sts.length) L.push({ p: 2, k: '', i: 'file', t: `${o.title}：${s.arr} 人已到岗，可以对账`, s: '生成对账单，填工时发给企业', a: 'goClaim', arg: c.id, u: 1, o: o.id, lab: `${s.arr} 人已到岗，可以对账` });
+    sts.filter(x => x.status === 'confirmed').forEach(x => L.push({ p: 1, k: '', i: 'coin', t: `${x.title}：待标记收款 ${money(x.total)}`, s: '企业已确认，收到款后在这里记一笔', a: 'goStmt', arg: x.id, u: 1, o: o.id, lab: `待标记收款 ${money(x.total)}` }));
   });
   return L.sort((x, y) => x.p - y.p);
 }
@@ -458,7 +458,7 @@ function agentView() {
   if (top && top.p === 'stmt') return [stmtPage(top.id, 'agent'), ''];
   const tab = ui.tab.agent;
   const body = ({ home: agentHome, pool: agentPool, people: peoplePage, chats: chatsPage, me: agentMe })[tab](a);
-  const td = todos(a).length;
+  const td = (typeof homeTodos === 'function' ? homeTodos(a) : todos(a)).length;
   const sb = tab === 'people' && typeof pplBar === 'function' ? pplBar(a) : '';
   return [body, sb || tabbar('agent', TABS.agent, tab, { home: td || '', chats: unreadThreads().length || '' })];
 }
@@ -590,7 +590,7 @@ function agentPool(a) {
   const seg = ui.seg.pool || 'new';
   const mineN = myClaims(a).filter(c => c.status === 'active' && D.orders[c.orderId] && D.orders[c.orderId].status === 'open').length;
   return `${hdr('单子', seg === 'new' ? '企业直接发的单，没有中间商' : seg === 'deck' ? '一张一张刷，看中的点“接这单”' : '你接的单、报名的人、对账都在这里', bellBtn())}
-  ${seg === 'deck' ? '' : tip('agent-pool', '点一张单进去看看：可以问企业，也可以点“盯着这单”等变化，想做就接，接几个人就报几个，24 小时内报满。')}
+  ${seg === 'deck' ? '' : tip('agent-pool', '想做就点“接这单”，勾好人一次报给企业；想先看详情，点单子本身。变化想知道，点右上角“提醒我”。')}
   <div class="segc"><button class="${seg === 'new' ? 'on' : ''}" data-a="seg" data-arg="pool|new">找单子</button><button class="${seg === 'deck' ? 'on' : ''}" data-a="seg" data-arg="pool|deck">刷卡</button><button class="${seg === 'mine' ? 'on' : ''}" data-a="seg" data-arg="pool|mine">我接的${mineN ? ' ' + mineN : ''}</button></div>
   ${seg === 'mine' ? claimsBody(a) : seg === 'deck' ? deckAgent(a) : poolBody(a)}`;
 }

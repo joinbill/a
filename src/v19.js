@@ -155,21 +155,10 @@ function peekBar(oid) {
   return `<div class="cmp pbar">${ask}${main}</div>`;
 }
 
-/* 接这单：只问接几个人，确认后原地进群 */
-SHEETS.peekClaim = s => {
-  const o = D.orders[s.id], a = A(); if (!o || !a) return '<h2>订单已下架</h2>';
-  const left = orderLeft(o), mx = maxQty(a, left), tb = tierBlock(a, o), ok = a.cert === 'verified';
-  const fit = matchFor(a, o, null), q = Math.max(1, Math.min(mx || 1, +F('qty', Math.min(fit.length || 5, mx) || 1)));
-  return `<h2>接这单</h2><div class="hint">接几个人就报几个，24 小时内把人报满。接单后价格就定下了，企业想改价要你同意。</div>
-  ${fit.length ? `<div class="fitl">${ic("users", 16)}<span>你手里 <b>${fit.length}</b> 人合适：${matchNames(fit)}</span></div>` : ''}
-  ${ok ? '' : alertBox('需要先通过中介认证才能接单。', '', 'lock')}${ok && tb ? alertBox(tb, '', 'lock') : ''}
-  ${left > 0 ? `<div class="card flat rowx"><div class="sp"><b>接几个人</b><div class="meta">一次最多 ${maxQty(a, 99)} 个${relNote(a)}，还剩 ${left} 个</div></div><div class="stp"><button data-a="qtyStep" data-arg="-1|${mx}" aria-label="减少">−</button><b class="num">${q}</b><button data-a="qtyStep" data-arg="1|${mx}" aria-label="增加">+</button></div></div>` : ''}
-  <div class="btns">${btn('再看看', 'closeSheet', null, 'sec')}${left > 0 ? (ok && tb ? btn('补交证件', 'openCert') : btn(ok ? `接单 ${q} 人` : '先去认证', ok ? 'claimGo' : 'openCert', o.id)) : btn('已接完', 'noop', null, '', 'disabled')}</div>`;
-};
+/* 接这单的弹层在第七部分（接单并报给企业合成一步） */
 
 /* ---------- 二、提醒我（以前叫“盯着这单”） ---------- */
 Object.assign(ACT, {
-  peekClaim: oid => openSheet('peekClaim', { id: oid }),
   watchToggle: async oid => {
     const a = A(), o = D.orders[oid]; if (!a || !o) return;
     const id = pkId(oid, a.id);
@@ -300,7 +289,7 @@ const pkTell = (oid, title, body, scope) => Promise.all(pkRecipients(oid, scope)
     const c = pkMine(oid, a.id); if (!c) return h;
     const s = cstat(c.id), rep = s.rec + s.arr, wait = s.signup, done = rep >= c.qty && !wait;
     const l2 = done ? '人已报齐，等企业确认到岗' : `${wait ? wait + ' 人还没报给企业 · ' : ''}${c.deadline ? '还剩 ' + fmtLeft(c.deadline - T()) + ' 报满' : '24 小时内报满'}`;
-    return `<div class="joinbar"><button class="jb" data-a="goClaim" data-arg="${esc(c.id)}" aria-label="看这单的进度"><b>已报给企业 ${rep}/${c.qty} 人</b><span>${l2}</span></button>${done ? btn('看进度', 'goClaim', c.id, 'sm sec') : btn('报给企业', 'openSendCards', oid, 'sm')}</div>` + h;
+    return undoStrip(c.id) + `<div class="joinbar"><button class="jb" data-a="goClaim" data-arg="${esc(c.id)}" aria-label="看这单的进度"><b>已报给企业 ${rep}/${c.qty} 人</b><span>${l2}</span></button>${done ? btn('看进度', 'goClaim', c.id, 'sm sec') : btn('报给企业', 'openSendCards', oid, 'sm')}</div>` + h;
   };
 })();
 
@@ -368,5 +357,145 @@ function rpPre(oid) {
     if (!c || c.status !== 'active') return h;
     const s = cstat(cid);
     return s.filled < c.qty || s.signup > 0 ? h.replace(/<button class="btn [^"]*" data-a="openPick"[^>]*>[\s\S]*?<\/button>/, btn(ic('users', 18) + '报给企业', 'openSendCards', c.orderId, 'sm')) : h;
+  };
+})();
+
+
+/* =====================================================================
+   七、接单并报给企业：一个弹层，选人、接单、报人一次做完
+   · 主按钮“接这单 · 带 N 人”（列表卡片、详情页、订单卡上都一样）直接弹出这个弹层
+   · 手里有合适的人：默认勾好，一个按钮“接单并报给企业（N 人）”；也可以“先接单，晚点再报”
+   · 手里没人：直接在弹层里新增（名字 + 手机号），新增的人自动勾上
+   · 报出后 3 分钟内可撤回：企业还没点“收下 / 不合适”、求职者还没确认，才能撤
+   ===================================================================== */
+const PK_UNDO = 3 * 60 * 1000;
+
+function pkRows(a, o) {
+  const taken = p => vals('signups').some(g => g.agentId === a.id && g.entId === o.entId && g.phone === p.phone && LIVE.includes(g.status));
+  const fit = new Map(matchFor(a, o, null).map(m => [m.p.id, m]));
+  return myPeople(a).filter(p => p.name && String(p.name).trim() && !taken(p)).map(p => {
+    const inf = infoSnap(p) || {}, hard = hardNo(o, inf).slice(), ft = pplFit(a, p, o); if (!ft.ok) hard.push(ft.why);
+    const m = fit.get(p.id);
+    return { p, hard, fit: !!m, why: m ? m.why[0] : '', score: m ? m.score : -1, soft: mismatchOf(o, inf) };
+  }).sort((x, y) => (+y.fit - +x.fit) || (y.score - x.score));
+}
+function pkPre(oid) {
+  const a = A(), o = D.orders[oid]; if (!a || !o) return;
+  const mx = maxQty(a, orderLeft(o)) || 0, ok = pkRows(a, o).filter(r => !r.hard.length);
+  const pre = new Set(ok.filter(r => r.fit).slice(0, mx).map(r => r.p.id));
+  myPeople(a).forEach(p => { ui.form['cd_' + p.id] = pre.has(p.id); });
+  delete ui.form.qty;
+}
+SHEETS.peekClaim = s => {
+  const o = D.orders[s.id], a = A(); if (!o || !a) return '<h2>订单已下架</h2>';
+  const left = orderLeft(o), mx = maxQty(a, left), tb = tierBlock(a, o), ok = a.cert === 'verified';
+  const rows = pkRows(a, o), pick = rows.filter(r => !r.hard.length), off = rows.length - pick.length;
+  const sel = pick.filter(r => F('cd_' + r.p.id, false)), n = sel.length, over = n > mx;
+  const q = Math.max(1, Math.min(mx || 1, +F('qty', Math.min(5, mx) || 1)));
+  const row = r => ckBtn('cd_' + r.p.id, F('cd_' + r.p.id, false), `<span class="t"><b>${esc(pname(r.p))}</b><span>${esc(r.p.phone)}${r.fit ? ' · ' + esc(r.why) : r.p.want ? ' · 想做：' + esc(r.p.want) : ''}</span>${r.soft.length ? `<span class="why">${r.soft.map(x => chip(esc('可能不符：' + x), 'w')).join('')}</span>` : ''}</span>`, 'li');
+  const sum = `<div class="osum"><span class="sp"><b>${esc(o.title)}</b><span>${esc(o.entName)} · ${esc(o.area)}</span></span><span class="osf">返费 ${esc(feeTxt(o.fee))}</span></div>`;
+  const can = ok && !tb && left > 0;
+  const main = !ok ? btn('先去认证', 'openCert', o.id, '', 'style="flex:2"') : tb ? btn('补交证件', 'openCert', null, '', 'style="flex:2"')
+    : left <= 0 ? btn('已接完', 'noop', null, '', 'disabled style="flex:2"') : over ? btn('名额不够，先少选几个', 'noop', null, '', 'disabled style="flex:2"')
+    : n ? btn(`接单并报给企业（${n} 人）`, 'peekGo', o.id + '|1', '', 'style="flex:2"') : btn(`先接单 ${q} 人`, 'peekGo', o.id + '|0', '', 'style="flex:2"');
+  return `<h2>接这单</h2>${sum}
+  <div class="hint">${n ? `点下面的按钮，接下 ${n} 个名额，并把这 ${n} 个人报给企业。企业会看到名字和电话，3 分钟内可以撤回。` : can ? '勾上你手里合适的人，一次接单并报给企业；人还没找好，也可以先接单，24 小时内再报。' : '接单后价格就定下了，企业想改价要你同意。'}</div>
+  ${ok ? '' : alertBox('需要先通过中介认证才能接单。', '', 'lock')}${ok && tb ? alertBox(tb, '', 'lock') : ''}
+  ${can ? addRowHTML('cdAdd', o.id) : ''}
+  ${can && pick.length ? `<div class="rowx" style="justify-content:space-between;margin:4px 2px 6px"><span class="meta">已选 ${n} 人${over ? `，这单你一次最多接 ${mx} 个` : ''}</span>${pick.length > 1 ? `<button class="lnk" data-a="pkAll" data-arg="${esc(o.id)}">${n >= Math.min(pick.length, mx) ? '全不选' : '全选'}</button>` : ''}</div><div class="grp">${pick.map(row).join('')}</div>` : ''}
+  ${can && off ? `<div class="hint">另有 ${off} 位暂时报不了（没有证件或时间撞了），接单后在“报给企业”里能看到原因。</div>` : ''}
+  ${can && !n ? `<div class="card flat rowx"><div class="sp"><b>先接几个名额</b><div class="meta">一次最多 ${maxQty(a, 99)} 个${relNote(a)}，还剩 ${left} 个</div></div><div class="stp"><button data-a="qtyStep" data-arg="-1|${mx}" aria-label="减少">−</button><b class="num">${q}</b><button data-a="qtyStep" data-arg="1|${mx}" aria-label="增加">+</button></div></div>` : ''}
+  <div class="btns">${btn('再看看', 'closeSheet', null, 'sec')}${main}</div>
+  ${can && n && !over ? `<button class="lnk later" data-a="peekGo" data-arg="${esc(o.id)}|0">先接单，晚点再报（接 ${n} 个名额）</button>` : ''}`;
+};
+Object.assign(ACT, {
+  peekClaim: oid => {
+    const o = D.orders[oid], a = A(); if (!o || !a) return;
+    if (o.needCands && a.cert === 'verified') return ACT.claimGo(oid);     /* 企业要求“先带人再接单”的单，走原来的带人弹层 */
+    openSheet('peekClaim', { id: oid }); pkPre(oid); render();
+  },
+  pkAll: oid => {
+    const a = A(), o = D.orders[oid]; if (!a || !o) return;
+    const mx = maxQty(a, orderLeft(o)), pick = pkRows(a, o).filter(r => !r.hard.length), target = pick.slice(0, mx);
+    const on = !target.every(r => F('cd_' + r.p.id, false));
+    pick.forEach(r => { ui.form['cd_' + r.p.id] = on && target.includes(r); }); render();
+  },
+  peekGo: async arg => {
+    const [oid, rep] = String(arg).split('|'), a = A(), o = D.orders[oid]; if (!a || !o) return;
+    const picked = pkRows(a, o).filter(r => !r.hard.length && F('cd_' + r.p.id, false)), n = picked.length, t0 = T();
+    ui.form.qty = String(n || Math.max(1, +F('qty', 1) || 1));
+    await ACT.claimGo(oid);
+    const c = await pkUntil(() => vals('claims').find(x => x.orderId === oid && x.agentId === a.id && x.status === 'active' && x.createdAt >= t0 - 50), 4000);
+    if (!c) return;                                     /* 没接成：claimGo 已经把原因说了 */
+    ui.nav.agent = [{ p: 'chat', id: oid }]; ui.tab.agent = 'pool';
+    if (rep === '1' && n) {
+      myPeople(a).forEach(p => { ui.form['cd_' + p.id] = picked.some(r => r.p.id === p.id); });
+      await ACT.sendCardsGo(oid);
+      const cnt = () => sigsOf(c.id).filter(g => g.status === 'recommended' && (g.recAt || 0) >= t0 - 50).length;
+      await pkUntil(() => cnt() >= n, 2500);               /* 等数据回来再数，免得提示里的人数不对 */
+      const got = cnt();
+      toast(got === n ? `已接 ${c.qty} 个名额，报给企业 ${got} 人 · 3 分钟内可撤回` : got ? `已接 ${c.qty} 个名额，报给企业 ${got} 人（有人 30 天内已被别家报过，没报）` : `已接 ${c.qty} 个名额。这些人 30 天内已被别家中介报给这家企业了，没有报出`, 5000);
+    }
+    render();
+  },
+  recUndo: async cid => {
+    const c = D.claims[cid], a = A(); if (!c || !a || c.agentId !== a.id) return;
+    const L = pkRecent(cid); if (!L.length) { render(); return toast('已经超过 3 分钟，或企业已经处理了，不能撤回了', 4000); }
+    const ids = new Set(L.map(g => g.id));
+    for (const g of L) await patch('signups', g.id, { status: 'signup', recAt: null });
+    const cards = vals('msgs').filter(m => m.oid === c.orderId && m.ch === 'dm' && m.aid === a.id && !m.recalled && m.card && m.card.t === 'person' && T() - m.createdAt <= PK_UNDO && (m.card.snap || []).length && (m.card.snap || []).every(x => ids.has(x.sid)));
+    for (const m of cards) await patch('msgs', m.id, { recalled: true, recalledAt: T(), recBy: myId() });
+    say(c.orderId, `${a.name} 撤回了刚报的 ${L.length} 位人选`, null, a.id);
+    toast(`已撤回，${L.length} 人回到“还没报给企业”`); render();
+  }
+});
+/* 3 分钟内、企业没点“收下 / 不合适”、求职者没确认的，才能撤回 */
+function pkRecent(cid) {
+  return D.claims[cid] ? sigsOf(cid).filter(g => g.status === 'recommended' && g.recAt && T() - g.recAt <= PK_UNDO && !g.accepted && !g.confirm) : [];
+}
+function undoStrip(cid) {
+  const L = pkRecent(cid); if (!L.length) return '';
+  return `<div class="undo"><span>刚报了 ${L.length} 人给企业，报错了？</span><button class="lnk" data-a="recUndo" data-arg="${esc(cid)}">撤回</button></div>`;
+}
+(function () {
+  /* 接单页底部也放撤回条 */
+  const cb1 = claimBar;
+  claimBar = function (cid) { return undoStrip(cid) + cb1.apply(this, arguments); };
+  /* 列表卡片、聊天里的订单卡：主按钮直接是“接这单”，点开就是上面的弹层；点卡片本身仍是看详情 */
+  const rb = (h, o, a, big) => {
+    if (!h.includes('看看并接单') || !a) return h;
+    const nFit = Math.min(orderLeft(o), matchFor(a, o, null).length), lab = nFit ? `接这单 · 带 ${nFit} 人` : '接这单';
+    return h.replace(/<button class="btn ([^"]*)" data-a="openOrder" data-arg="[^"]*"([^>]*)>看看并接单<\/button>/, (m, cls, rest) => `<button class="btn ${cls}" data-a="peekClaim" data-arg="${esc(o.id)}"${rest}>${lab}</button>`);
+  };
+  const pc2 = poolCard;
+  poolCard = function (o, a) { return rb(pc2.apply(this, arguments), o, a); };
+  const oc2 = orderCardHTML;
+  orderCardHTML = function (m) { const h = oc2.apply(this, arguments), c = m.card || {}, o = D.orders[c.oid2]; return o ? rb(h, o, A()) : h; };
+})();
+
+/* =====================================================================
+   八、首页：一单一条待办；新中介没有数据时，顶部换成“下一步”
+   ===================================================================== */
+(function () {
+  const ht0 = homeTodos;
+  homeTodos = function (a) {
+    const L = ht0.apply(this, arguments), by = {}, out = [];
+    L.forEach(x => { if (x.o && x.lab && D.orders[x.o]) (by[x.o] = by[x.o] || []).push(x); else out.push(x); });
+    Object.keys(by).forEach(oid => {
+      const g = by[oid].sort((x, y) => x.p - y.p), f = g[0];
+      if (g.length === 1) return out.push(f);
+      out.push({ p: f.p, k: g.some(x => x.k === 'w') ? 'w' : f.k, i: f.i, t: `${D.orders[oid].title}：${g.length} 件事`, s: g.map(x => x.lab).join(' · '), a: f.a, arg: f.arg, u: 1 });
+    });
+    return out.sort((x, y) => x.p - y.p);
+  };
+  const ah0 = agentHome;
+  agentHome = function (a) {
+    const h = ah0.apply(this, arguments), M = agentMoney(a);
+    if (M.paidM || M.wait || M.arr || myClaims(a, true).length) return h;        /* 有过接单或返费，就显示数字 */
+    const none = !myPeople(a).length;
+    const card = `<button class="nextstep" data-a="tab" data-arg="${none ? 'people' : 'pool'}"><span class="ti">${ic(none ? 'users' : 'list', 20)}</span><span class="sp"><b>${none ? '第一步：把你手里的人录进“人选”' : '第一步：挑一张单，一键接单并报给企业'}</b><span class="s">${none ? '名字加手机号就行，之后接单时一点就能报给企业' : '点“接这单”，勾上合适的人，一次做完'}</span></span>${ic('chevR', 18)}</button>`;
+    const money0 = /<button class="money slim"[\s\S]*?<\/button>/;
+    /* 没认证的，上面已经有“去认证”；没待办也没推荐的，空状态里已经有“看新单 / 录入人选”：这两种情况只去掉三个零，不再多放一张卡 */
+    return a.cert !== 'verified' || (!homeTodos(a).length && !h.includes('为你推荐')) ? h.replace(money0, '') : h.replace(money0, card);
   };
 })();
