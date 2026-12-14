@@ -279,7 +279,7 @@ const pkTell = (oid, title, body, scope) => Promise.all(pkRecipients(oid, scope)
   };
 })();
 
-/* ---------- 四、接单后：订单群里“你从这里加入”，底部“去报人” ---------- */
+/* ---------- 四、接单后：订单群里“你从这里加入”，底部是“已报给企业 N/总数”和“报给企业” ---------- */
 (function () {
   const b0 = bubbles;
   bubbles = function (list, first) {
@@ -287,6 +287,7 @@ const pkTell = (oid, title, body, scope) => Promise.all(pkRecipients(oid, scope)
       const a = A();
       if (sess.role === 'agent' && a && list && list.length && list.every(m => m.ch !== 'dm') && !(first && first.ch === 'dm')) {
         const oid = list[0].oid, c = vals('claims').filter(x => x.orderId === oid && x.agentId === a.id).sort((x, y) => x.createdAt - y.createdAt)[0];
+        if (c) list = list.map(m => (m.kind === 'sys' && Math.abs(m.createdAt - c.createdAt) < 5000 && m.text === `有中介接了 ${c.qty} 个名额`) ? Object.assign({}, m, { text: `你接了 ${c.qty} 个名额` }) : m);
         if (c && list.some(m => m.createdAt < c.createdAt)) list = list.concat([{ kind: 'sys', text: '你从这里加入订单群', createdAt: c.createdAt, oid, ch: 'pub', id: '__join' }]).sort((x, y) => x.createdAt - y.createdAt);
       }
     } catch (e) { }
@@ -297,8 +298,9 @@ const pkTell = (oid, title, body, scope) => Promise.all(pkRecipients(oid, scope)
     const h = cc0.apply(this, arguments), a = A();
     if (sess.role !== 'agent' || !a) return h;
     const c = pkMine(oid, a.id); if (!c) return h;
-    const s = cstat(c.id), need = Math.max(0, c.qty - s.filled);
-    return `<div class="joinbar"><div class="sp"><b>你接了 ${c.qty} 个名额</b><span>${need ? '还要报 ' + need + ' 个人，24 小时内' : '人已报满'}</span></div>${btn(need ? '去报人' : '看报名', 'goClaim', c.id, 'sm')}</div>` + h;
+    const s = cstat(c.id), rep = s.rec + s.arr, wait = s.signup, done = rep >= c.qty && !wait;
+    const l2 = done ? '人已报齐，等企业确认到岗' : `${wait ? wait + ' 人还没报给企业 · ' : ''}${c.deadline ? '还剩 ' + fmtLeft(c.deadline - T()) + ' 报满' : '24 小时内报满'}`;
+    return `<div class="joinbar"><button class="jb" data-a="goClaim" data-arg="${esc(c.id)}" aria-label="看这单的进度"><b>已报给企业 ${rep}/${c.qty} 人</b><span>${l2}</span></button>${done ? btn('看进度', 'goClaim', c.id, 'sm sec') : btn('报给企业', 'openSendCards', oid, 'sm')}</div>` + h;
   };
 })();
 
@@ -323,3 +325,48 @@ SHEETS.watchers = s => {
   ${ws.length ? `<div class="grp">${ws.map(w => { const ag = D.agents[w.aid]; return `<div class="wk">${avatar(ag.name)}<div class="t"><b>${esc(ag.name)}${cl.has(w.aid) ? ' ' + chip('已接单', 'g') : ''}</b><span>${ago(w.at)}开了提醒</span></div></div>`; }).join('')}</div>` : empty('还没有中介开提醒', '中介点单子右上角“提醒我”后会出现在这里')}
   <div class="hint">这份名单只有你看得到，中介之间互相看不到。</div>`;
 };
+
+
+/* =====================================================================
+   六、报人：群里和私聊用同一个“报给企业”半屏弹层（复用原来的发名片弹层）
+   · 合适的人默认勾好：已经报名找你但还没报给企业的人 + 合适的新人（新人最多勾到剩余名额）
+   · 全站只用一个说法：报给企业
+   ===================================================================== */
+function rpPre(oid) {
+  const a = A(), o = D.orders[oid], c = a && myClaims(a).find(x => x.orderId === oid && x.status === 'active'); if (!c || !o) return;
+  const st = cdState(a, c, o), pk = st.rows.filter(r => r.kind === 'pick');
+  const fit = new Set(matchFor(a, o, c).map(m => m.p.id));
+  const ex = pk.filter(r => r.g && r.g.status === 'signup'), nw = pk.filter(r => !r.g && fit.has(r.p.id)).slice(0, st.left);
+  ex.concat(nw).forEach(r => { if (ui.form['cd_' + r.p.id] === undefined) ui.form['cd_' + r.p.id] = true; });
+}
+(function () {
+  const os0 = ACT.openSendCards;
+  ACT.openSendCards = function (oid) { const r = os0.apply(this, arguments); try { rpPre(oid); render(); } catch (e) { } return r; };
+  const sc0 = SHEETS.sendCards;
+  SHEETS.sendCards = function (s) {
+    return sc0.apply(this, arguments)
+      .replace('<h2>发人选名片</h2>', '<h2>报给企业</h2>')
+      .replace('点圆圈选人，选好点下面的绿色按钮。发出就是把人报给企业，时间会留痕。', '合适的人已经帮你选好，点下面的按钮就报给企业，时间会留痕，名片也会发到私聊里。')
+      .replace(/发出 (\d+) 张名片/, '报给企业（$1 人）')
+      .replace('先选要发的人', '先选要报的人');
+  };
+  const t0 = toast;
+  toast = function (m, ms) {
+    if (typeof m === 'string') m = m.replace(/^已发出 (\d+) 张名片，也算报给了企业$/, '已报给企业 $1 人，名片也发到私聊了').replace(/^已发出 (\d+) 张名片$/, '已把 $1 张名片发到私聊');
+    return t0.call(this, m, ms);
+  };
+  /* 接单页：“已报名”配上“待报给企业”读起来是矛盾的 */
+  const sr0 = sigRow;
+  sigRow = function (g, c) {
+    const h = sr0.apply(this, arguments);
+    return g.status === 'signup' && !g.spare ? h.replace('<span class="chip ">已报名</span>', '<span class="chip w">还没报给企业</span>') : h;
+  };
+  /* 接单页底部：有空位或有人没报，主按钮直接是“报给企业”（同一个弹层）；名额满了才留“从人选里加人”（超报） */
+  const cb0 = claimBar;
+  claimBar = function (cid) {
+    const h = cb0.apply(this, arguments), c = D.claims[cid];
+    if (!c || c.status !== 'active') return h;
+    const s = cstat(cid);
+    return s.filled < c.qty || s.signup > 0 ? h.replace(/<button class="btn [^"]*" data-a="openPick"[^>]*>[\s\S]*?<\/button>/, btn(ic('users', 18) + '报给企业', 'openSendCards', c.orderId, 'sm')) : h;
+  };
+})();

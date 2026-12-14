@@ -340,7 +340,7 @@ SHEETS.plus = s => {
   const isE = sess.role === 'ent', ctx = s.id + '|' + (s.aid || ''), it = [];
   const row = (i, t, sub, a, arg) => `<button class="li" data-a="${a}" data-arg="${esc(arg)}"><span class="oi sm">${ic(i, 20)}</span><span class="t"><b>${t}</b><span>${sub}</span></span>${ic('chevR', 18)}</button>`;
   if (!s.aid && isE) it.push(row('alert', '要回复的通知', '改价、改到岗时间、急需人：中介各自点回复', 'openGask', s.id));
-  if (s.aid && !isE) it.push(row('users', '人选名片', '选人一点就发，发出就是报给企业', 'openSendCards', s.id));
+  if (s.aid && !isE) it.push(row('users', '报给企业', '从“我的人选”里选人，一点就报，名片也会发到这里', 'openSendCards', s.id));
   if (isE) it.push(row('briefcase', '订单卡', s.aid ? '发一张订单给这位中介' : '把另一张订单发进群里', 'openSendOrder', ctx));
   if (isE) it.push(row('file', '通知单', '面试、入职、取消……先建好，点一下就发', 'openNotices', ctx));
   if (s.aid && isE) it.push(row('users', '转回名片', '把他报给你的人转回来，说清楚在聊谁', 'openBackCards', ctx));
@@ -352,7 +352,7 @@ SHEETS.plus = s => {
 };
 const quickActs = (oid, aid) => {
   const L = [];
-  if (sess.role === 'agent') { L.push(['openSendCards', oid, '＋ 发名片']); L.push(['openSendLoc', oid + '|' + aid, '位置']); }
+  if (sess.role === 'agent') { L.push(['openSendCards', oid, '＋ 报给企业']); L.push(['openSendLoc', oid + '|' + aid, '位置']); }
   else if (aid) { L.push(['openNotices', oid + '|' + aid, '通知单']); L.push(['openBackCards', oid + '|' + aid, '转回名片']); L.push(['openSendLoc', oid + '|' + aid, '位置']); }
   else { L.push(['openNotices', oid + '|', '通知单']); L.push(['openSendLoc', oid + '|', '位置']); L.push(['openSendOrder', oid + '|', '订单卡']); }
   return L.map(([a, arg, t]) => `<button class="qc act" data-a="${a}" data-arg="${esc(arg)}">${t}</button>`).join('');
