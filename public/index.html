@@ -832,6 +832,16 @@ html.big{--fs:1.22}
 .nextstep .sp{flex:1;min-width:0}
 .nextstep .sp b{display:block;font-size:calc(15px*var(--fs))}
 .nextstep .s{display:block;font-size:calc(12.5px*var(--fs))}
+.stepbar{background:var(--card);border-radius:10px;padding:12px 8px 10px;margin:0 0 8px}
+.stepbar .sr{display:flex}
+.stepbar .sg{flex:1;min-width:0;text-align:center;position:relative;font-size:calc(12px*var(--fs));color:var(--ink3)}
+.stepbar .sg i{display:block;width:14px;height:14px;border-radius:50%;background:var(--line);margin:0 auto 5px;position:relative;z-index:1}
+.stepbar .sg+.sg::before{content:"";position:absolute;top:6px;left:-50%;width:100%;height:2px;background:var(--line)}
+.stepbar .sg.done i,.stepbar .sg.done+.sg::before,.stepbar .sg.cur::before{background:var(--accent)}
+.stepbar .sg.done{color:var(--ink2)}
+.stepbar .sg.cur i{background:var(--card);box-shadow:0 0 0 3px var(--accent) inset}
+.stepbar .sg.cur{color:var(--mint-ink);font-weight:600}
+.stepbar .nx{margin:10px 6px 0;font-size:calc(13.5px*var(--fs));color:var(--ink)}
 </style>
 
 <div id="root"></div>
@@ -8592,7 +8602,12 @@ function pkRecipients(oid, scope) {
   if (scope === 'all') pkLookers(oid, 2 * DAY).forEach(l => s.add(l.aid));
   return [...s].filter(id => D.agents[id] && !have.has(id) && !isBlocked(oid, id));
 }
-const pkTell = (oid, title, body, scope) => Promise.all(pkRecipients(oid, scope).map(aid => notify('agent', aid, title, body, 'n-new-' + oid + '-w' + uid())));
+/* 同一张单 10 分钟内连续改几次，合并成一条通知（改了几次、都改了什么），不让人被刷屏 */
+const pkTell = (oid, title, body, scope, parts, head) => Promise.all(pkRecipients(oid, scope).map(aid => {
+  const prev = parts ? vals('notices').filter(n => n.toRole === 'agent' && n.toId === aid && n.title === title && !n.read && n.chgOid === oid && T() - n.createdAt < 10 * 60e3).sort(byNew)[0] : null;
+  if (prev) { const all = (prev.chgParts || []).concat(parts); return patch('notices', prev.id, { chgParts: all, chgN: (prev.chgN || 1) + 1, createdAt: T(), body: `${head}10 分钟内改了 ${(prev.chgN || 1) + 1} 次：${all.join('；')}。` }); }
+  return notify('agent', aid, title, body, 'n-new-' + oid + '-w' + uid(), false, parts ? { chgOid: oid, chgParts: parts, chgN: 1 } : null);
+}));
 (function () {
   /* 企业改单：钱、人数、到岗时间、加急 */
   const eg0 = ACT.editGo;
@@ -8611,7 +8626,7 @@ const pkTell = (oid, title, body, scope) => Promise.all(pkRecipients(oid, scope)
       if ((n.when || '') !== b.when) parts.push(`到岗 / 面试：${n.when || '已清空'}`);
       if (n.qty !== b.qty) parts.push(`招聘人数 ${b.qty} → ${n.qty}`);
       if (!!n.urgent && !b.urgent) parts.push('标成了加急');
-      if (parts.length) await pkTell(oid, '这单有变化', `${n.entName}「${n.title}」${parts.join('；')}。`, scope);
+      if (parts.length) await pkTell(oid, '这单有变化', `${n.entName}「${n.title}」${parts.join('；')}。`, scope, parts, `${n.entName}「${n.title}」`);
     })().catch(() => { });
     return r;
   };
@@ -8729,7 +8744,12 @@ function rpPre(oid) {
 }
 (function () {
   const os0 = ACT.openSendCards;
-  ACT.openSendCards = function (oid) { const r = os0.apply(this, arguments); try { rpPre(oid); render(); } catch (e) { } return r; };
+  ACT.openSendCards = function (oid) {
+    const a = A();
+    /* 还没接这单就点“报给企业”（比如在私聊里）：报给企业就等于接单，直接弹“接单并报给企业”，不再叫人先去接单 */
+    if (a && D.orders[oid] && !myClaims(a).some(x => x.orderId === oid && x.status === 'active')) return ACT.peekClaim(oid);
+    const r = os0.apply(this, arguments); try { rpPre(oid); render(); } catch (e) { } return r;
+  };
   const sc0 = SHEETS.sendCards;
   SHEETS.sendCards = function (s) {
     return sc0.apply(this, arguments)
@@ -8822,11 +8842,12 @@ Object.assign(ACT, {
   peekGo: async arg => {
     const [oid, rep] = String(arg).split('|'), a = A(), o = D.orders[oid]; if (!a || !o) return;
     const picked = pkRows(a, o).filter(r => !r.hard.length && F('cd_' + r.p.id, false)), n = picked.length, t0 = T();
+    const nav0 = JSON.parse(JSON.stringify(ui.nav.agent || [])), tab0 = ui.tab.agent, top0 = nav0[nav0.length - 1], fromDm = !!(top0 && top0.p === 'dm');
     ui.form.qty = String(n || Math.max(1, +F('qty', 1) || 1));
     await ACT.claimGo(oid);
     const c = await pkUntil(() => vals('claims').find(x => x.orderId === oid && x.agentId === a.id && x.status === 'active' && x.createdAt >= t0 - 50), 4000);
     if (!c) return;                                     /* 没接成：claimGo 已经把原因说了 */
-    ui.nav.agent = [{ p: 'chat', id: oid }]; ui.tab.agent = 'pool';
+    if (fromDm) { ui.nav.agent = nav0; ui.tab.agent = tab0; } else { ui.nav.agent = [{ p: 'chat', id: oid }]; ui.tab.agent = 'pool'; }   /* 从私聊来的，接完还留在私聊里 */
     if (rep === '1' && n) {
       myPeople(a).forEach(p => { ui.form['cd_' + p.id] = picked.some(r => r.p.id === p.id); });
       await ACT.sendCardsGo(oid);
@@ -8845,6 +8866,9 @@ Object.assign(ACT, {
     const cards = vals('msgs').filter(m => m.oid === c.orderId && m.ch === 'dm' && m.aid === a.id && !m.recalled && m.card && m.card.t === 'person' && T() - m.createdAt <= PK_UNDO && (m.card.snap || []).length && (m.card.snap || []).every(x => ids.has(x.sid)));
     for (const m of cards) await patch('msgs', m.id, { recalled: true, recalledAt: T(), recBy: myId() });
     say(c.orderId, `${a.name} 撤回了刚报的 ${L.length} 位人选`, null, a.id);
+    const first = Math.min(...L.map(g => g.recAt)), oo = D.orders[c.orderId] || {};
+    vals('notices').filter(n => n.toRole === 'ent' && n.toId === c.entId && n.oid === c.orderId && n.aid === a.id && /人选名片|新报来的人待确认/.test(n.title) && n.createdAt >= first - 10000)
+      .forEach(n => n.read ? patch('notices', n.id, { title: '人选名片已撤回', body: `${a.name} 撤回了刚发的人选名片（${oo.title || ''}）。` }) : del('notices', n.id));
     toast(`已撤回，${L.length} 人回到“还没报给企业”`); render();
   }
 });
@@ -8897,6 +8921,77 @@ function undoStrip(cid) {
     /* 没认证的，上面已经有“去认证”；没待办也没推荐的，空状态里已经有“看新单 / 录入人选”：这两种情况只去掉三个零，不再多放一张卡 */
     return a.cert !== 'verified' || (!homeTodos(a).length && !h.includes('为你推荐')) ? h.replace(money0, '') : h.replace(money0, card);
   };
+})();
+
+
+/* =====================================================================
+   九、补做：订单进度条 + 下一步、企业已看、中介问了企业久没回复时提醒企业
+   ===================================================================== */
+/* 这单走到哪一步了：接单 → 报给企业 → 企业确认到岗 → 对账 → 收款 */
+function stepBar(c) {
+  const o = D.orders[c.orderId]; if (!o) return '';
+  const s = cstat(c.id), sts = vals('statements').filter(x => x.claimId === c.id), rep = s.rec + s.arr, t = T();
+  const allRep = s.signup === 0 && rep >= c.qty && rep > 0, arrDone = allRep && s.rec === 0 && s.arr > 0;
+  const stmtOk = sts.some(x => x.status === 'confirmed' || x.status === 'paid'), paid = sts.length > 0 && sts.every(x => x.status === 'paid');
+  const done = [true, allRep, arrDone, stmtOk, paid], cur = done.indexOf(false), names = ['接单', '报给企业', '企业确认', '对账', '收款'];
+  const next = ['',
+    s.signup ? `把 ${s.signup} 个人报给企业` : c.status === 'active' ? `再报 ${Math.max(0, c.qty - rep)} 人，还剩 ${fmtLeft(c.deadline - t)}` : '报名期已结束',
+    s.rec ? `等企业确认到岗（${s.rec} 人待确认）` : '等企业确认到岗',
+    s.arr ? (sts.some(x => x.status === 'draft') ? '对账单草稿，核对后发给企业' : `${s.arr} 人已到岗，生成对账单`) : '人到岗后，生成对账单',
+    sts.some(x => x.status === 'dispute') ? '企业对账有异议，核对后重发' : sts.some(x => x.status === 'sent') ? '等企业确认对账单' : sts.some(x => x.status === 'confirmed') ? '企业已确认，收到款后记一笔' : '发出对账单'][cur];
+  return `<div class="stepbar" aria-label="这单的进度"><div class="sr">${names.map((nm, i) => `<div class="sg ${done[i] ? 'done' : i === cur ? 'cur' : ''}"><i></i><span>${nm}</span></div>`).join('')}</div><div class="nx">${cur < 0 ? '这单已经全部完成。' : '下一步：' + esc(next)}</div></div>`;
+}
+(function () {
+  const cp1 = claimPage;
+  claimPage = function (cid) { const h = cp1.apply(this, arguments), c = D.claims[cid]; return c && D.orders[c.orderId] ? h.replace('<div class="card stack">', stepBar(c) + '<div class="card stack">') : h; };
+
+  /* 私聊底部也放撤回条（从私聊报给企业的，就在私聊里撤） */
+  const dc1 = dmComposer;
+  dmComposer = function (oid, aid) {
+    const h = dc1.apply(this, arguments), a = A(), c = sess.role === 'agent' && a && myClaims(a).find(x => x.orderId === oid && x.status === 'active');
+    return c ? undoStrip(c.id) + h : h;
+  };
+
+  /* 企业已看：企业打开这家中介的私聊时，记一笔“看到几点”；中介在自己发出的名片下面能看到“企业已看 / 企业还没看” */
+  const mr0 = markChatRead;
+  markChatRead = function (ctx) {
+    const r = mr0.apply(this, arguments);
+    try {
+      if (sess.role === 'ent' && ctx && ctx.aid) {
+        const ms = convMsgs(ctx.oid, ctx.aid), last = ms.length ? ms[ms.length - 1].createdAt : 0, id = 'seen-' + ctx.oid + '-' + ctx.aid, ex = (D.meta || {})[id];
+        if (last && (!ex || last > (ex.at || 0))) put('meta', id, { kind: 'seen', oid: ctx.oid, aid: ctx.aid, at: last });
+      }
+    } catch (e) { }
+    return r;
+  };
+  const pcH = personCardHTML;
+  personCardHTML = function (m) {
+    const h = pcH.apply(this, arguments);
+    if (sess.role !== 'agent' || m.recalled) return h;
+    const sn = (D.meta || {})['seen-' + m.oid + '-' + m.aid], seen = !!(sn && (sn.at || 0) >= m.createdAt);
+    return h.replace('已报给企业，时间已留痕。', `已报给企业，时间已留痕。<b style="color:${seen ? 'var(--mint-ink)' : 'var(--ink2)'}"> · ${seen ? '企业已看' : '企业还没看'}</b>`);
+  };
+
+  /* 中介在私聊里问了企业，30 分钟还没回复：提醒企业一次（只管这个功能上线以后的新消息） */
+  const SLOW = 30 * 60e3;
+  async function sweepSlow() {
+    if (!ready || !db || !D.meta || !D.meta.inited) return;
+    let since = D.meta['slow-since'];
+    if (!since) { await put('meta', 'slow-since', { kind: 'slow', at: T() }); return; }
+    const t = T(), asked = {};
+    vals('msgs').filter(m => m.ch === 'dm' && m.kind !== 'sys' && !m.recalled && m.createdAt >= since.at && m.createdAt > t - DAY).forEach(m => {
+      const k = m.oid + '|' + m.aid, lastM = asked[k];
+      if (!lastM || m.createdAt > lastM.createdAt) asked[k] = m;
+    });
+    Object.keys(asked).forEach(k => {
+      const m = asked[k]; if (m.role !== 'agent' || t - m.createdAt < SLOW) return;      /* 最后一句是中介说的、并且已经等了 30 分钟 */
+      const o = D.orders[m.oid], a = D.agents[m.aid]; if (!o || !a || !orderLive(o)) return;
+      const id = 'n-slow-' + m.id; if (D.notices[id]) return;
+      notify('ent', o.entId, '有中介在等你回复', `${a.name} 在「${o.title}」私聊里问了你，已经等了 ${Math.round((t - m.createdAt) / 60000)} 分钟。`, id, false, { oid: o.id, chat: 'dm', aid: a.id });
+    });
+  }
+  const sw1 = sweep; sweep = function () { sw1.apply(this, arguments); sweepSlow().catch(() => { }); };
+  setTimeout(() => sweepSlow().catch(() => { }), 3000);
 })();
 
 /* ================= 启动 ================= */
