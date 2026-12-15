@@ -273,7 +273,7 @@ Object.assign(ACT, {
 })();
 
 /* ---------- 六、订单群“进群必看” ---------- */
-const mustCard = src => ({ t: 'notice', title: '订单要求，请先看完', ntype: 'other', must: true, src: String(src || '').slice(0, 300) });
+const mustCard = src => ({ t: 'notice', title: '订单要求，请先看完', ntype: 'other', must: true, src: String(src || '').slice(0, 1500) });
 function mustRows(o) {
   const r = [['岗位', `${o.title} · 招 ${o.qty} 人`], ['地区', o.area || '—'], ['工资', payTxt(o.pay) + '（企业直接发给求职者）'], ['返费', feeTxt(o.fee)]];
   if (o.when) r.push(['到岗时间', o.when]);
@@ -290,7 +290,7 @@ function rowLi(r) { return r[0] === '企业发布的原文' ? `<div class="li" s
 const rowsOf = m => { const c = m.card || {}; if (c.must && D.orders[m.oid]) { const r = mustRows(D.orders[m.oid]); if (c.src) r.push(['企业发布的原文', c.src]); return r; } return c.rows || []; };
 const mustMsg = oid => vals('msgs').filter(m => m.oid === oid && m.ch === 'pub' && m.kind === 'card' && m.card && m.card.must && !m.recalled).sort(byNew)[0] || null;
 const hash36 = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.codePointAt(0)) >>> 0; return h.toString(36); };
-const mustVer = o => hash36(JSON.stringify(mustRows(o)));
+const mustVer = o => { const m = mustMsg(o.id), r = m && m.card && m.card.rev; return hash36(JSON.stringify(mustRows(o))) + (r ? '.' + r : ''); };
 const mustUnread = (m, aid) => { const r = D.replies[ackId(m.id, aid)], o = D.orders[m.oid]; return !r || (o && r.ver !== mustVer(o)); };
 function mustBar(oid) {
   const m = mustMsg(oid), o = D.orders[oid]; if (!o) return '';
@@ -323,7 +323,7 @@ SHEETS.mustRead = s => {
   const o = D.orders[m.oid]; if (!o) return '';
   const un = mustUnread(m, a.id), r = D.replies[ackId(m.id, a.id)];
   return `<h2>进群必看</h2><div class="hint">${esc(o.entName)} 的「${esc(o.title)}」。${r && un ? '订单有更新，请再看一遍。' : '接单、报人之前，先把下面的要求看完。'}看完点最下面的按钮，企业能看到你已经看过。</div>
-  <div class="grp">${rowsOf(m).map(rowLi).join('')}</div>
+  <div class="mc fpc flat">${postInner(o)}</div>
   ${un ? sbtn('我已看完，知道了', 'mustAck', m.id, 'block', '稍等…') : `<div class="ntok">${ic('check', 16, 3)}你已经看过了</div>`}`;
 };
 Object.assign(ACT, {

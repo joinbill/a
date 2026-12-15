@@ -787,6 +787,26 @@ html.big{--fs:1.22}
 .pin .up{color:var(--mint-ink);font-weight:600}
 .pin .dn{color:var(--bad-ink);font-weight:600}
 .firstpost{display:flex;flex-direction:column;gap:12px}
+/* 订单群第一条：企业写的原文，原汁原味 */
+.mc.fpc{padding:0;overflow:hidden;min-width:min(290px,100%);max-width:100%}
+.mc.fpc.flat{border:0;background:transparent}
+.fpc .fpb{display:flex;flex-direction:column;gap:10px;padding:12px}
+.fpc .fph{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fpc .fph b{font-size:calc(15px*var(--fs))}
+.fpc .fpx{white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;font-size:calc(15px*var(--fs));line-height:1.65;color:var(--ink)}
+.fpc .fpe{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:10px;font-size:calc(13.5px*var(--fs));color:var(--ink2)}
+.fpc .fpe div{display:flex;justify-content:space-between;gap:12px}
+.fpc .fpe b{font-weight:500;color:var(--ink);text-align:right}
+.fpc .fpe span{white-space:nowrap}
+/* 长按消息的小菜单（微信式） */
+.mpbk{position:absolute;inset:0;z-index:40;background:transparent}
+.mpop{position:absolute;display:grid;gap:0;padding:8px;background:#4c4c4c;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.28)}
+.mpop::after{content:"";position:absolute;left:var(--ax,50%);bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#4c4c4c}
+.mpop.dn::after{bottom:auto;top:-6px;border-top:0;border-bottom:6px solid #4c4c4c}
+.mpi{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:50px;padding:4px 2px;border:0;background:transparent;color:#fff;font:inherit;font-size:calc(12px*var(--fs));white-space:nowrap}
+.mpi:active{background:rgba(255,255,255,.14);border-radius:6px}
+.mpi.bad{color:#ff8a80}
+.fpc .mny{margin:0}
 .lockr{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border:1px dashed var(--seg2);border-radius:8px;color:var(--ink2);font-size:calc(13px*var(--fs));line-height:1.55}
 .lockr>svg{flex:none;margin-top:3px}
 .fitl{display:flex;gap:8px;align-items:flex-start;padding:9px 12px;border-radius:10px;background:var(--mint);color:var(--mint-ink);font-size:calc(13.5px*var(--fs))}

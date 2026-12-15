@@ -115,12 +115,7 @@ function gwPin(o, live) {
 /* 第一条消息：完整招聘信息。接单前地址只到区域，接单后多一行详细地址 */
 function gwFirst(o, a, claimed) {
   return `<div class="sysm">${esc(o.entName)} 发布了订单 · ${tlabel(o.createdAt)}</div>
-  <div class="card firstpost">
-    <div class="rowx" style="gap:10px"><div class="oi sm">${ic(orderIcon(o.title), 20)}</div><div class="sp"><b>${esc(o.area)} · 招 ${o.qty} 人</b></div><span class="chips">${chip('一手单', 'g')}${o.urgent ? chip('加急', 'w') : ''}</span></div>
-    ${photoStrip(o)}
-    ${moneyBlock(o, 'agent')}
-    <div class="grp">${needShort(o) ? li('对中介的要求', needTxt(o)) : ''}${o.when ? li('到岗 / 面试', esc(o.when) + whenTag(o)) : ''}${tagRow(o)}${li('对账', esc(feeSettle(o.fee)))}${o.desc ? li('说明', esc(o.desc)) : ''}${gateRow(o, a)}${expRow(o)}</div>
-  </div>`;
+  <div class="mc fpc">${postInner(o, { maskPhone: !claimed })}</div>`;
 }
 function gwLock(oid) {
   const n = pubMsgs(oid).filter(m => m.kind !== 'sys').length;
@@ -134,7 +129,7 @@ function agentGroup(oid, peek) {
   /* 接单前：细提示 + 锁行；接单后：原来的订单群看板（我接了几个、必看、最新通知）+ 群里的消息，其余版式不变 */
   const nav = gwNav(o, claimed, live) + '\n';
   if (!claimed) return nav + gwPin(o, live) + gwFirst(o, a, false) + gwLock(oid);
-  const body = `${groupBoard(oid)}${gwFirst(o, a, true)}${bubbles(msgs)}${msgs.some(m => m.kind !== 'sys') ? '' : '<div class="hint" style="text-align:center">企业还没有在群里发过消息。</div>'}`;
+  const body = `${groupBoard(oid)}${mustMsg(oid) ? '' : gwFirst(o, a, true)}${bubbles(msgs)}${msgs.some(m => m.kind !== 'sys') ? '' : '<div class="hint" style="text-align:center">企业还没有在群里发过消息。</div>'}`;
   return chatHead(nav + body, oid, null);
 }
 function peekPage(oid) { return agentGroup(oid, true); }
@@ -584,3 +579,118 @@ function stepBar(c) {
   const sw1 = sweep; sweep = function () { sw1.apply(this, arguments); sweepSlow().catch(() => { }); };
   setTimeout(() => sweepSlow().catch(() => { }), 3000);
 })();
+
+/* =====================================================================
+   十、订单群第一条：企业怎么写的，群里就怎么显示（原汁原味）
+   - 第一条不再是“一行行解析出来的表格”，而是企业写的原文（保留换行），上面只放两条平台才有的事实：返费、工资
+   - 没粘贴原文（手动填表）的订单，按填的内容生成一段文字
+   - 企业改订单时，原文可以直接改；改了以后中介再进群会重新弹“必看”
+   - 没接单的中介看原文时，原文里的手机号先遮住，接单后才看得到
+   ===================================================================== */
+const PHONE_RE = /(?<!\d)(?:1[3-9]\d{9}|0\d{2,3}[- ]?\d{7,8}|400[- ]?\d{3}[- ]?\d{4})(?!\d)/g;
+function composePost(o) {
+  const L = [`招 ${o.qty} 个${o.title}`, `地区：${o.area}`, `工资：${payTxt(o.pay)}`];
+  if (o.when) L.push(`到岗 / 面试：${o.when}`);
+  const tg = tagList(o); if (tg.length) L.push(`福利 / 班次：${tg.join('、')}`);
+  const rp = reqParts(o.req); if (rp.length) L.push(`要求：${rp.join(' · ')}`);
+  if (o.desc) L.push(`说明：${o.desc}`);
+  return L.join('\n');
+}
+function postOf(o) { const m = mustMsg(o.id), s = m && m.card && m.card.src; return s ? String(s) : composePost(o); }
+function postInner(o, opt) {
+  opt = opt || {};
+  const role = sess.role === 'agent' ? 'agent' : 'ent';
+  const txt = opt.maskPhone ? postOf(o).replace(PHONE_RE, '（接单后可见）') : postOf(o);
+  const ex = [], tg = tagList(o);
+  if (tg.length) ex.push(['福利 / 班次', `<span class="chips">${tg.map(t => chip(esc(t))).join('')}</span>`]);
+  if (o.when) ex.push(['到岗 / 面试', esc(o.when) + (role === 'ent' ? whenTag(o) : '')]);
+  if (needShort(o)) ex.push(['对中介的要求', esc(needTxt(o))]);
+  const op = needOpen(o); if (op.length) ex.push(['报名要提供', esc(['姓名', '手机号'].concat(op).join('、'))]);
+  if (o.expireAt) ex.push(['招聘有效期', isExpired(o) ? '已到期' : '到 ' + esc(fmtDate(o.expireAt))]);
+  return `<div class="fpb"><div class="fph"><b>${esc(o.area)} · 招 ${o.qty} 人</b><span class="chips">${chip('一手单', 'g')}${o.urgent ? chip('加急', 'w') : ''}</span></div>
+    ${photoStrip(o)}${moneyBlock(o, role)}<div class="fpx">${esc(txt)}</div>
+    ${ex.length ? `<div class="fpe">${ex.map(r => `<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('')}</div>` : ''}</div>`;
+}
+function mustPostHTML(m) {
+  const o = D.orders[m.oid]; if (!o) return '';
+  const a = A(); let foot = '';
+  if (sess.role === 'ent') {
+    const n = noticeAcks(m).length, tot = members(m.oid).length;
+    foot = `<button type="button" class="ntf" data-a="openNoticeView" data-arg="${esc(m.id)}"><span>已看完 <b>${n}</b>/${tot}</span><span class="meta">${n >= tot && tot ? '都看完了' : '看谁没看、提醒 ›'}</span></button>`;
+  } else if (sess.role === 'agent' && a) {
+    const un = mustUnread(m, a.id);
+    foot = `<div class="ntf2">${un ? btn('我已看完，知道了', 'mustAck', m.id, 'block') : `<div class="ntok">${ic('check', 16, 3)}已看完</div>`}</div>`;
+  }
+  return `<div class="mc fpc">${postInner(o, { maskPhone: sess.role === 'agent' && a && !gwMine(o.id, a) })}${foot}</div>`;
+}
+const nch1 = noticeCardHTML;
+noticeCardHTML = function (m) { return m && m.card && m.card.must ? mustPostHTML(m) : nch1.apply(this, arguments); };
+
+/* 改订单：有原文的订单，“补充说明”换成“招聘信息”，直接改原文 */
+(function () {
+  const se1 = SHEETS.edit;
+  SHEETS.edit = function (s) {
+    const h = se1.apply(this, arguments), o = D.orders[s.id], m = o && mustMsg(o.id);
+    if (!m || !m.card || !m.card.src) return h;
+    const oldF = fld('补充说明', 'edesc', { area: 1, rows: 3, def: o.desc || '', ph: '班次、年龄、要求等' });
+    const newF = fld('招聘信息（群里第一条，怎么写就怎么显示）', 'epost', { area: 1, rows: 9, def: m.card.src, ph: '企业招聘信息原文' }) + '<div class="hint" style="margin:-6px 0 10px">改工资、返费、到岗时间请用下面的选项，原文里的数字不会自动跟着变。</div>';
+    return h.includes(oldF) ? h.replace(oldF, newF) : h;
+  };
+  const eg2 = ACT.editGo;
+  ACT.editGo = async function (oid) {
+    const o = D.orders[oid], e = E(), m = o && mustMsg(oid);
+    let changed = false; ui.feeCut = false;
+    if (o && e && o.entId === e.id && m && m.card && m.card.src && ui.form.epost !== undefined) {
+      const raw = String(ui.form.epost || '').replace(/\r/g, '').trim(), clean = stripFee(raw).slice(0, 1500);
+      if (!clean) return toast('招聘信息不能是空的');
+      if (clean !== m.card.src) {
+        await patch('msgs', m.id, { card: Object.assign({}, m.card, { src: clean, rev: (m.card.rev || 0) + 1 }) });
+        changed = true;
+        if (clean !== raw) ui.feeCut = true;
+      }
+    }
+    ui.toast = '';
+    const r = await eg2.apply(this, arguments);
+    if (changed) {
+      if (/没有改动/.test(ui.toast || '')) { closeSheet(); toast('招聘信息已更新' + (ui.feeCut ? '（收费内容已去掉）' : '')); }
+      say(oid, '企业更新了招聘信息');
+      pkTell(oid, '这单有变化', `${o.entName}「${o.title}」招聘信息已更新。`, F('escope', 'watch'), ['招聘信息已更新'], `${o.entName}「${o.title}」`).catch(() => { });
+    }
+    return r;
+  };
+})();
+
+/* =====================================================================
+   十一、长按消息：像微信一样，在消息旁边弹一个小菜单（不再占半屏）
+   - 一排小图标 + 两个字：引用、复制、收藏、置顶、多选、撤回、删除；用不了的不显示
+   - 解释性的长句全部去掉：删除、撤回做完后用一句提示告诉你去哪里找回
+   ===================================================================== */
+IC.undo = 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3';
+IC.quote = 'M5 9h5v6H6l-1 3M14 9h5v6h-4l-1 3';
+IC.sel = 'M4 5h16v14H4zM8 12l3 3 5-6';
+LP.msgMenu = function (id, el) {
+  const ph = document.querySelector('.phone'), pr = ph ? ph.getBoundingClientRect() : null;
+  if (!el || !pr) return openSheet('msgMenu', { id });
+  const r = el.getBoundingClientRect();
+  openSheet('msgMenu', { id, px: r.left - pr.left + Math.min(r.width, 260) / 2, top: r.top - pr.top, bot: r.bottom - pr.top, pw: pr.width, ph: pr.height });
+};
+SHEETS.msgPop = function (s) {
+  const m = D.msgs[s.id]; if (!m || m.recalled) return '';
+  const oid = m.oid, aid = m.ch === 'dm' ? m.aid : null, can = aid ? canPostDm(oid, aid) : canPostPub(oid);
+  const fav = !!(cvPrefs().fav || {})[m.id], pinned = (pinDoc(oid, aid) || {}).mid === m.id, rc = recallState(m);
+  const it = (icn, t, a, bad) => `<button type="button" class="mpi${bad ? ' bad' : ''}" data-a="${a}" data-arg="${esc(m.id)}">${ic(icn, 20, 1.7)}<span>${t}</span></button>`;
+  const L = [];
+  if (can) L.push(it('quote', '引用', 'msgQuote'));
+  if (m.text) L.push(it('copy', '复制', 'msgCopy'));
+  L.push(it('star', fav ? '取消收藏' : '收藏', 'msgFav'));
+  if (can) L.push(it('pushpin', pinned ? '取消置顶' : '置顶', 'msgPin'));
+  L.push(it('sel', '多选', 'msgSelStart'));
+  if (rc.ok) L.push(it('undo', '撤回', 'recall'));
+  if (msgDeletable(m)) L.push(it('trash', '删除', 'msgDelMine', true));
+  const pw = s.pw || 390, cols = Math.min(5, L.length), w = Math.min(pw - 16, cols * 58 + 16), h = Math.ceil(L.length / 5) * 58 + 16;
+  const below = s.top != null && s.top < h + 80;
+  const left = Math.max(8, Math.min(pw - w - 8, (s.px || pw / 2) - w / 2));
+  const top = s.top == null ? 120 : below ? Math.min((s.ph || 700) - h - 12, s.bot + 8) : s.top - h - 8;
+  const ax = Math.max(14, Math.min(w - 14, (s.px || pw / 2) - left));
+  return `<div class="mpbk" data-a="closeSheet" data-self="1"><div class="mpop${below ? ' dn' : ''}" role="menu" style="left:${left}px;top:${top}px;width:${w}px;grid-template-columns:repeat(${cols},1fr);--ax:${ax}px">${L.join('')}</div></div>`;
+};

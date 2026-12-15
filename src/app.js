@@ -280,7 +280,7 @@ function phoneHTML() {
   if (dbState === 'error') return `<div class="phone"><div class="scr"><div class="empty"><b>数据库连接中断</b>请刷新页面再试。</div></div></div>`;
   if (!ready) return `<div class="phone"><div class="scr"><div class="empty"><b>正在连接…</b>首次打开会自动准备演示数据</div></div></div>`;
   const v = ({ agent: agentView, ent: entView, worker: workerView, ops: opsView })[sess.role]();
-  const sheet = ui.sheet && SHEETS[ui.sheet.k] ? `<div class="sw" data-a="closeSheet" data-self="1"><div class="sh" role="dialog" aria-modal="true"><div class="gb"></div>${SHEETS[ui.sheet.k](ui.sheet)}</div></div>` : '';
+  const sheet = ui.sheet && ui.sheet.k === 'msgMenu' && SHEETS.msgPop ? SHEETS.msgPop(ui.sheet) : ui.sheet && SHEETS[ui.sheet.k] ? `<div class="sw" data-a="closeSheet" data-self="1"><div class="sh" role="dialog" aria-modal="true"><div class="gb"></div>${SHEETS[ui.sheet.k](ui.sheet)}</div></div>` : '';
   return `<div class="phone ${wide ? 'wide' : ''}"><div class="scr">${v[0]}</div>${v[1] || ''}${sheet}${ui.busy ? `<div class="busy">${esc(ui.busy)}</div>` : ''}${toastH}</div>`;
 }
 const SHEETS = {};
