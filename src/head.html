@@ -6,7 +6,7 @@
   --accent:#06AE56; --accent-ink:#FFFFFF; --mint:#E7F7EE; --mint-ink:#078A45;
   --warn:#FEF3E4; --warn-ink:#B5650A; --bad:#FEECEC; --bad-ink:#D63B3B; --info:#EEF2F8; --info-ink:#576B95;
   --gold:#FFC300; --gold-ink:#5C4400; --dark:#2E2E2E; --seg:#F0F0F0; --seg2:#DEDEDE; --fill:#F7F7F7; --btn2:#F2F2F2;
-  --stage:#E3E3E3; --scrim:rgba(0,0,0,.5); --shadow:none; --bub-me:#95EC69; --bub-me-ink:#191919; --bub-me-soft:rgba(255,255,255,.5); --bub-me-line:rgba(0,0,0,.12);
+  --stage:#E3E3E3; --scrim:rgba(0,0,0,.5); --shadow:none; --bub-me:#95EC69; --bub-me-ink:#191919; --bub-me-soft:rgba(255,255,255,.5); --bub-me-line:rgba(0,0,0,.12); --bub-me-btn:#FFFFFF; --bub-me-btn-ink:#0A7B3E;
   --font:-apple-system,BlinkMacSystemFont,'Helvetica Neue','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',sans-serif;
   --num:-apple-system,BlinkMacSystemFont,'Helvetica Neue','PingFang SC','Microsoft YaHei',sans-serif;
 }
@@ -16,7 +16,7 @@
     --accent:#06AE56; --accent-ink:#FFFFFF; --mint:#12291D; --mint-ink:#4BD08A;
     --warn:#2E2314; --warn-ink:#F0A94B; --bad:#321A1A; --bad-ink:#FF7B7B; --info:#1B2433; --info-ink:#8EA6D6;
     --gold:#FFC300; --gold-ink:#5C4400; --dark:#3A3A3A; --seg:#2A2A2A; --seg2:#333333; --fill:#262626; --btn2:#2A2A2A;
-    --stage:#0A0A0A; --scrim:rgba(0,0,0,.62); --bub-me:#2F7D4F; --bub-me-ink:#FFFFFF; --bub-me-soft:rgba(0,0,0,.22); --bub-me-line:rgba(255,255,255,.22); color-scheme:dark;
+    --stage:#0A0A0A; --scrim:rgba(0,0,0,.62); --bub-me:#2F7D4F; --bub-me-ink:#FFFFFF; --bub-me-soft:rgba(0,0,0,.22); --bub-me-line:rgba(255,255,255,.22); --bub-me-btn:rgba(255,255,255,.2); --bub-me-btn-ink:#FFFFFF; color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
@@ -24,7 +24,7 @@
   --accent:#06AE56; --accent-ink:#FFFFFF; --mint:#12291D; --mint-ink:#4BD08A;
   --warn:#2E2314; --warn-ink:#F0A94B; --bad:#321A1A; --bad-ink:#FF7B7B; --info:#1B2433; --info-ink:#8EA6D6;
   --gold:#FFC300; --gold-ink:#5C4400; --dark:#3A3A3A; --seg:#2A2A2A; --seg2:#333333; --fill:#262626; --btn2:#2A2A2A;
-  --stage:#0A0A0A; --scrim:rgba(0,0,0,.62); --bub-me:#2F7D4F; --bub-me-ink:#FFFFFF; --bub-me-soft:rgba(0,0,0,.22); --bub-me-line:rgba(255,255,255,.22); color-scheme:dark;
+  --stage:#0A0A0A; --scrim:rgba(0,0,0,.62); --bub-me:#2F7D4F; --bub-me-ink:#FFFFFF; --bub-me-soft:rgba(0,0,0,.22); --bub-me-line:rgba(255,255,255,.22); --bub-me-btn:rgba(255,255,255,.2); --bub-me-btn-ink:#FFFFFF; color-scheme:dark;
 }
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -799,6 +799,8 @@ html.big{--fs:1.22}
 .fpc .fpe b{font-weight:500;color:var(--ink);text-align:right}
 .fpc .fpe span{white-space:nowrap}
 .miss .in{border-color:var(--bad-ink)}
+@keyframes pubPulse{0%{box-shadow:0 0 0 0 rgba(250,81,81,.55)}100%{box-shadow:0 0 0 12px rgba(250,81,81,0)}}
+.pulse .in,.pulse input,.pulse textarea{animation:pubPulse .9s ease-out 2}
 .miss>.fld>label,.miss label{color:var(--bad-ink)}
 /* 长按消息的小菜单（微信式） */
 .mpbk{position:absolute;inset:0;z-index:40;background:transparent}
@@ -842,6 +844,25 @@ html.big{--fs:1.22}
 .cm.me .fpc .mny .v.g{color:var(--bub-me-ink)}
 .cm.me .fpc .ntf{background:transparent;color:var(--bub-me-ink);border-top-color:var(--bub-me-line)}
 .cm.me .fpc .ntf .meta{color:var(--bub-me-ink);opacity:.72}
+/* 自己发的卡片（名片、通知单、订单卡、位置、要回复…）：和自己的文字气泡一样，是微信绿 */
+.cm.me .mc:not(.fpc),.cm.me .ocd{background:var(--bub-me);border-color:transparent;color:var(--bub-me-ink)}
+.cm.me .ocd:active{background:var(--bub-me)}
+.cm.me .ocd::before{background:var(--bub-me-line)}
+.cm.me .mc:not(.fpc).ntc{border-top:0}
+.cm.me .mc.ask .mh{color:var(--bub-me-ink)}
+.cm.me .mc:not(.fpc) .meta,.cm.me .mc:not(.fpc) .hint,.cm.me .mc .cr .k,.cm.me .ocd .ot2 span,.cm.me .ocd .mny .k,.cm.me .ocd .mny .s,.cm.me .mc .ntr>svg,.cm.me .mc .ntr .v small,.cm.me .ocd .meta,.cm.me .ocd .hint{color:var(--bub-me-ink);opacity:.72}
+.cm.me .mc .cr,.cm.me .mc .nf,.cm.me .mc .wk,.cm.me .mc .pcd,.cm.me .mc .ntf,.cm.me .ocd .mny>div+div,.cm.me .ocd .ofoot{border-color:var(--bub-me-line)}
+.cm.me .mc .bub2,.cm.me .mc .ntw,.cm.me .ocd .mny{background:var(--bub-me-soft);color:var(--bub-me-ink)}
+.cm.me .mc .ntw svg,.cm.me .mc .ntr .tel,.cm.me .mc .ntr .v,.cm.me .ocd .mny .v,.cm.me .ocd .ot2 b,.cm.me .ocd .mny .u,.cm.me .ocd .mny .num{color:var(--bub-me-ink)}
+.cm.me .ocd .oi2{background:var(--bub-me-soft);color:var(--bub-me-ink)}
+.cm.me .mc .ntf{background:transparent;color:var(--bub-me-ink)}
+.cm.me .mc .ntf .meta{color:var(--bub-me-ink);opacity:.72}
+.cm.me .mc .btn,.cm.me .ocd .btn,.cm.me .mc .ntbtn{background:var(--bub-me-btn);color:var(--bub-me-btn-ink);border:0}
+.cm.me .mc .btn.sec,.cm.me .ocd .btn.sec{background:var(--bub-me-soft);color:var(--bub-me-ink)}
+.cm.me .mc .lnk,.cm.me .ocd .lnk{color:var(--bub-me-ink);text-decoration:underline}
+.cm.me .mc .chip,.cm.me .ocd .chip{background:var(--bub-me-soft);color:var(--bub-me-ink)}
+.cm.me .mc .pcd{color:var(--bub-me-ink)}
+.cm.me .mc .hint b{color:var(--bub-me-ink)!important;font-weight:600}
 
 .lockr{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border:1px dashed var(--seg2);border-radius:8px;color:var(--ink2);font-size:calc(13px*var(--fs));line-height:1.55}
 .lockr>svg{flex:none;margin-top:3px}

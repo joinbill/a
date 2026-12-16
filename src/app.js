@@ -243,7 +243,7 @@ function render() {
   ui.lastKey = key; ui.lastSk = sk;
   clearTimeout(rcTm); if (ui.rcExp) { rcTm = setTimeout(schedule, Math.max(800, ui.rcExp - T() + 400)); } ui.rcExp = 0;
   if (co) markChatRead(co);
-  if (fid) { const n = document.getElementById(fid); if (n) { try { n.focus({ preventScroll: true }); if (selr) n.setSelectionRange(selr[0], selr[1]); } catch (e) { } } }
+  if (fid) { const n = document.getElementById(fid); if (n) { try { n.focus({ preventScroll: true }); if (selr) n.setSelectionRange(selr[0], selr[1]); else if (n.tagName === 'INPUT' && n.value) { const v0 = n.value; n.value = ''; n.value = v0; } } catch (e) { } } }
 }
 const acctName = r => r === 'agent' ? (A() ? A().name : '未登录') : r === 'ent' ? (E() ? E().name : '未登录') : r === 'worker' ? (sess.worker ? sess.worker.name : '未登录') : '平台运营';
 const ROUTE = [
@@ -1181,11 +1181,11 @@ function entPublish(e) {
   /* 基本几项：识别缺了哪一项，哪一项就标出来；其余选填的收进“更多设置” */
   const miss = k => manual && (ui.form || {})._n != null && !f[k] ? ' miss' : '';
   const basic = `<div class="card stack"><div class="rowx"><b>基本信息</b><span class="meta">就这几项，其他都不用填</span></div>
-    <div class="${miss('title').trim()}">${fld('岗位', 'title', { ph: '例如：仓库分拣' })}</div><div class="${miss('area').trim()}">${fld('地区', 'area', { ph: '例如：东莞长安' })}</div>
-    <div class="two"><div class="${miss('qty').trim()}">${fld('招聘人数', 'qty', { type: 'number', im: 'numeric', ph: '人' })}</div><div class="${miss('pay').trim()}">${fld('工资', 'pay', { type: 'number', im: 'decimal', ph: '数字' })}</div></div>
+    <div class="${miss('title').trim()}">${fld('岗位', 'title', { ph: '例如：仓库分拣', r: 1 })}</div><div class="${miss('area').trim()}">${fld('地区', 'area', { ph: '例如：东莞长安', r: 1 })}</div>
+    <div class="two"><div class="${miss('qty').trim()}">${fld('招聘人数', 'qty', { type: 'number', im: 'numeric', ph: '人', r: 1 })}</div><div class="${miss('pay').trim()}">${fld('工资', 'pay', { type: 'number', im: 'decimal', ph: '数字', r: 1 })}</div></div>
     <div class="fld"><label>工资单位</label>${opts('payUnit', [['小时', '元/小时'], ['天', '元/天'], ['月', '元/月']], '天')}</div>
     <div class="fld"><label>中介返费方式</label>${opts('feeMode', [['hour', '按小时'], ['day', '按天'], ['month', '按月连返'], ['once', '一次性']], 'day')}</div>
-    <div class="two"><div class="${miss('fee').trim()}">${fld('返费金额（' + feeLab + '）', 'fee', { type: 'number', im: 'decimal', ph: '数字' })}</div>${mode === 'month' ? fld('连续几个月', 'months', { type: 'number', im: 'numeric', def: '6' }) : '<div></div>'}</div></div>`;
+    <div class="two"><div class="${miss('fee').trim()}">${fld('返费金额（' + feeLab + '）', 'fee', { type: 'number', im: 'decimal', ph: '数字', r: 1 })}</div>${mode === 'month' ? fld('连续几个月', 'months', { type: 'number', im: 'numeric', def: '6', r: 1 }) : '<div></div>'}</div>${lastFeeHint()}</div>`;
   const moreBox = `<button type="button" class="lnk" data-a="pubMore">${more ? '收起更多设置' : '更多设置（选填）：地址、福利、照片、要求、有效期…'} ›</button>` + (more ? `<div class="card stack">
     ${tagField('tag_')}
     ${photoField()}
@@ -1264,7 +1264,7 @@ async function doPublish(f, e, src) {
   ui.feeCut = !!src && stripFee(src) !== String(src).trim();
   await put('msgs', 'm-must-' + oid, { oid, ch: 'pub', kind: 'card', role: 'ent', fromId: e.id, name: e.name, text: '', card: mustCard(src ? first : ''), createdAt: T() + 1 });
   if (verified) broadcastNewOrder(Object.assign({ id: oid }, doc)); else notify('ops', 'ops', '待复核订单', `${e.name} 的首张订单「${f.title}」待复核。`);
-  ui.form = {}; ui.tab.ent = 'orders'; ui.nav.ent = [{ p: 'order', id: oid }]; render();
+  ui.form = {}; ui.tab.ent = 'orders'; ui.nav.ent = [{ p: 'order', id: oid }, { p: 'chat', id: oid }]; ui.forceBottom = true; render(); setTimeout(() => { const sc = document.querySelector('.scr'); if (sc) sc.scrollTop = 0; }, 40);   /* 发完直接进订单群（从招聘信息的开头看起），返回一次就是订单页 */
   toast((verified ? '已发布，中介马上能看到。发布后随时可以改' : '已提交审核，通过后上线') + (ui.feeCut ? '。原文里的收费内容已去掉，没有发进群里' : ''), ui.feeCut ? 4500 : undefined);
 }
 
@@ -1290,7 +1290,7 @@ Object.assign(ACT, {
   parseGo: () => {
     const t = F('ptext').trim(); if (!t) return toast('先贴一段招聘文字');
     const r = parseJob(t); const n = r._n; applyParsed(r);
-    if (!n) toast('没识别出内容，请手动填写'); else toast(`识别出 ${n} 项，请核对${r._guess.length ? '（有几项是猜的）' : ''}`); render();
+    if (!n) toast('没识别出内容，请手动填写'); else toast(`识别出 ${n} 项，请核对${r._guess.length ? '（有几项是猜的）' : ''}`); render(); pubLook(r._miss.concat(r._guess.map(x => x.split('（')[0])));
   },
   verifyGo: async () => {
     const e = E(); if (!(F('v_license', e.docs && e.docs.license) && F('v_realname', e.docs && e.docs.realname) && F('v_authz', e.docs && e.docs.authz))) return toast('三项材料都要提供');
@@ -1302,8 +1302,8 @@ Object.assign(ACT, {
     const e = E(), t = F('ptext').trim(); if (!t) return toast('先贴一段招聘文字');
     const r = parseJob(t), miss = r._miss.slice();
     applyParsed(r);
-    if (miss.length) { toast(`没认出：${miss.join('、')}。已把认出的填到下面，补一下再发布`); render(); return; }
-    if (r._guess.length) { toast(`有几项是猜的：${r._guess.map(x => x.split('（')[0]).join('、')}。请核对后再发布`); render(); return; }
+    if (miss.length) { toast(`没认出：${miss.join('、')}。已把认出的填到下面，补一下再发布`); render(); pubLook(miss); return; }
+    if (r._guess.length) { toast(`有几项是猜的：${r._guess.map(x => x.split('（')[0]).join('、')}。请核对后再发布`); render(); pubLook(r._guess.map(x => x.split('（')[0])); return; }
     const f = formOrder(), c = checkOrder(f, e); if (!c.ok) { toast(c.items.find(i => !i.ok).t); render(); return; }
     await doPublish(f, e, t);
   },
@@ -2411,7 +2411,7 @@ function parseJob(raw) {
   const al = pick('工作地点', '上班地点', '地点', '地址', '地区', '区域', '工作地址');
   const dm = t.match(new RegExp('(' + CITIES + ')?\\s*(' + DISTRICTS + ')'));
   const cm = t.match(new RegExp('(' + CITIES + ')([\\u4e00-\\u9fa5]{0,3}?(?:区|县|镇|街道|开发区|产业园|工业园|园区)?)(?=[^\\u4e00-\\u9fa5]|电子|服装|五金|玩具|食品|包装|招|薪|工资|急|普|保|仓|厂|做|需|缺|$)'));
-  const vm = (head || t).match(/([一-龥]{2,8}?(?:广场|商场|购物中心|大厦|中心|产业园|工业园|园区|医院|学校|大学|酒店|工厂|仓库|机场|车站|火车站|公园|小区|商业街|步行街|物流园|市场))/);
+  const vm = (head || t).replace(/\d+[.月]\d+\s*[号日]?|[号日]\s*(?=本?周|星期)|本?周[一二三四五六日天]|星期[一二三四五六日天]|今天|明天|后天|今晚|明晚|本周|下周|周末/g, ' ').match(/([一-龥]{2,8}?(?:广场|商场|购物中心|大厦|中心|产业园|工业园|园区|医院|学校|大学|酒店|工厂|仓库|机场|车站|火车站|公园|小区|商业街|步行街|物流园|市场))/);
   if (al) { r.area = one(al).replace(/[,。;].*$/, '').slice(0, 14); n++; }
   else if (dm) { r.area = (dm[1] || '') + dm[2]; n++; }
   else if (cm) { r.area = (cm[1] + cm[2]).slice(0, 8); n++; }
@@ -2425,7 +2425,11 @@ function parseJob(raw) {
   const ql = pick('人数', '招聘人数', '需求人数', '招聘数量');
   const qa = t.match(/(?:诚招|急招|招聘?)\s*(\d{1,3})\s*(?:个|人|名|位)?/), qb = t.match(/(?:需要|需|缺|要)\s*(\d{1,3})\s*(?:个|人|名|位)/), qd = ql && ql.match(/(\d{1,3})/);
   let qc = null; { const g = /(\d{1,3})\s*(?:个|人|名|位)/g; let m; while ((m = g.exec(t))) { const pre = t.slice(Math.max(0, m.index - 1), m.index); if (/[每\/第]/.test(pre)) continue; qc = m; break; } }
-  const q = qd || qa || qb || qc; if (q && +q[1] > 0 && +q[1] <= 500) { r.qty = q[1]; n++; }
+  /* 几个班次各写了人数（如“时间1：…（50男）/ 时间2：…（20人）”）：加起来 */
+  const qSh = []; t.split('\n').forEach(l => { if (!/时间|班|早|中|晚|夜/.test(l)) return; const m = l.match(/[（(]\s*(\d{1,3})\s*(?:个|人|名|位|男|女)[^）)]*[）)]/); if (m) qSh.push(+m[1]); });
+  const qSum = qSh.length >= 2 && !qd && !qa && !qb ? qSh.reduce((a, b) => a + b, 0) : 0;
+  if (qSum > 0 && qSum <= 500) { r.qty = String(qSum); n++; r._guess.push(`人数（几个班次加起来：${qSh.join('+')}=${qSum} 人，请核对）`); }
+  else { const q = qd || qa || qb || qc; if (q && +q[1] > 0 && +q[1] <= 500) { r.qty = q[1]; n++; } }
 
   /* 班次：白班 8:00-20:00 / 晚班 20:00-8:00 */
   const shifts = [];

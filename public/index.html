@@ -21,7 +21,7 @@
   --accent:#06AE56; --accent-ink:#FFFFFF; --mint:#E7F7EE; --mint-ink:#078A45;
   --warn:#FEF3E4; --warn-ink:#B5650A; --bad:#FEECEC; --bad-ink:#D63B3B; --info:#EEF2F8; --info-ink:#576B95;
   --gold:#FFC300; --gold-ink:#5C4400; --dark:#2E2E2E; --seg:#F0F0F0; --seg2:#DEDEDE; --fill:#F7F7F7; --btn2:#F2F2F2;
-  --stage:#E3E3E3; --scrim:rgba(0,0,0,.5); --shadow:none; --bub-me:#95EC69; --bub-me-ink:#191919; --bub-me-soft:rgba(255,255,255,.5); --bub-me-line:rgba(0,0,0,.12);
+  --stage:#E3E3E3; --scrim:rgba(0,0,0,.5); --shadow:none; --bub-me:#95EC69; --bub-me-ink:#191919; --bub-me-soft:rgba(255,255,255,.5); --bub-me-line:rgba(0,0,0,.12); --bub-me-btn:#FFFFFF; --bub-me-btn-ink:#0A7B3E;
   --font:-apple-system,BlinkMacSystemFont,'Helvetica Neue','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',sans-serif;
   --num:-apple-system,BlinkMacSystemFont,'Helvetica Neue','PingFang SC','Microsoft YaHei',sans-serif;
 }
@@ -31,7 +31,7 @@
     --accent:#06AE56; --accent-ink:#FFFFFF; --mint:#12291D; --mint-ink:#4BD08A;
     --warn:#2E2314; --warn-ink:#F0A94B; --bad:#321A1A; --bad-ink:#FF7B7B; --info:#1B2433; --info-ink:#8EA6D6;
     --gold:#FFC300; --gold-ink:#5C4400; --dark:#3A3A3A; --seg:#2A2A2A; --seg2:#333333; --fill:#262626; --btn2:#2A2A2A;
-    --stage:#0A0A0A; --scrim:rgba(0,0,0,.62); --bub-me:#2F7D4F; --bub-me-ink:#FFFFFF; --bub-me-soft:rgba(0,0,0,.22); --bub-me-line:rgba(255,255,255,.22); color-scheme:dark;
+    --stage:#0A0A0A; --scrim:rgba(0,0,0,.62); --bub-me:#2F7D4F; --bub-me-ink:#FFFFFF; --bub-me-soft:rgba(0,0,0,.22); --bub-me-line:rgba(255,255,255,.22); --bub-me-btn:rgba(255,255,255,.2); --bub-me-btn-ink:#FFFFFF; color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
@@ -39,7 +39,7 @@
   --accent:#06AE56; --accent-ink:#FFFFFF; --mint:#12291D; --mint-ink:#4BD08A;
   --warn:#2E2314; --warn-ink:#F0A94B; --bad:#321A1A; --bad-ink:#FF7B7B; --info:#1B2433; --info-ink:#8EA6D6;
   --gold:#FFC300; --gold-ink:#5C4400; --dark:#3A3A3A; --seg:#2A2A2A; --seg2:#333333; --fill:#262626; --btn2:#2A2A2A;
-  --stage:#0A0A0A; --scrim:rgba(0,0,0,.62); --bub-me:#2F7D4F; --bub-me-ink:#FFFFFF; --bub-me-soft:rgba(0,0,0,.22); --bub-me-line:rgba(255,255,255,.22); color-scheme:dark;
+  --stage:#0A0A0A; --scrim:rgba(0,0,0,.62); --bub-me:#2F7D4F; --bub-me-ink:#FFFFFF; --bub-me-soft:rgba(0,0,0,.22); --bub-me-line:rgba(255,255,255,.22); --bub-me-btn:rgba(255,255,255,.2); --bub-me-btn-ink:#FFFFFF; color-scheme:dark;
 }
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -814,6 +814,8 @@ html.big{--fs:1.22}
 .fpc .fpe b{font-weight:500;color:var(--ink);text-align:right}
 .fpc .fpe span{white-space:nowrap}
 .miss .in{border-color:var(--bad-ink)}
+@keyframes pubPulse{0%{box-shadow:0 0 0 0 rgba(250,81,81,.55)}100%{box-shadow:0 0 0 12px rgba(250,81,81,0)}}
+.pulse .in,.pulse input,.pulse textarea{animation:pubPulse .9s ease-out 2}
 .miss>.fld>label,.miss label{color:var(--bad-ink)}
 /* 长按消息的小菜单（微信式） */
 .mpbk{position:absolute;inset:0;z-index:40;background:transparent}
@@ -857,6 +859,25 @@ html.big{--fs:1.22}
 .cm.me .fpc .mny .v.g{color:var(--bub-me-ink)}
 .cm.me .fpc .ntf{background:transparent;color:var(--bub-me-ink);border-top-color:var(--bub-me-line)}
 .cm.me .fpc .ntf .meta{color:var(--bub-me-ink);opacity:.72}
+/* 自己发的卡片（名片、通知单、订单卡、位置、要回复…）：和自己的文字气泡一样，是微信绿 */
+.cm.me .mc:not(.fpc),.cm.me .ocd{background:var(--bub-me);border-color:transparent;color:var(--bub-me-ink)}
+.cm.me .ocd:active{background:var(--bub-me)}
+.cm.me .ocd::before{background:var(--bub-me-line)}
+.cm.me .mc:not(.fpc).ntc{border-top:0}
+.cm.me .mc.ask .mh{color:var(--bub-me-ink)}
+.cm.me .mc:not(.fpc) .meta,.cm.me .mc:not(.fpc) .hint,.cm.me .mc .cr .k,.cm.me .ocd .ot2 span,.cm.me .ocd .mny .k,.cm.me .ocd .mny .s,.cm.me .mc .ntr>svg,.cm.me .mc .ntr .v small,.cm.me .ocd .meta,.cm.me .ocd .hint{color:var(--bub-me-ink);opacity:.72}
+.cm.me .mc .cr,.cm.me .mc .nf,.cm.me .mc .wk,.cm.me .mc .pcd,.cm.me .mc .ntf,.cm.me .ocd .mny>div+div,.cm.me .ocd .ofoot{border-color:var(--bub-me-line)}
+.cm.me .mc .bub2,.cm.me .mc .ntw,.cm.me .ocd .mny{background:var(--bub-me-soft);color:var(--bub-me-ink)}
+.cm.me .mc .ntw svg,.cm.me .mc .ntr .tel,.cm.me .mc .ntr .v,.cm.me .ocd .mny .v,.cm.me .ocd .ot2 b,.cm.me .ocd .mny .u,.cm.me .ocd .mny .num{color:var(--bub-me-ink)}
+.cm.me .ocd .oi2{background:var(--bub-me-soft);color:var(--bub-me-ink)}
+.cm.me .mc .ntf{background:transparent;color:var(--bub-me-ink)}
+.cm.me .mc .ntf .meta{color:var(--bub-me-ink);opacity:.72}
+.cm.me .mc .btn,.cm.me .ocd .btn,.cm.me .mc .ntbtn{background:var(--bub-me-btn);color:var(--bub-me-btn-ink);border:0}
+.cm.me .mc .btn.sec,.cm.me .ocd .btn.sec{background:var(--bub-me-soft);color:var(--bub-me-ink)}
+.cm.me .mc .lnk,.cm.me .ocd .lnk{color:var(--bub-me-ink);text-decoration:underline}
+.cm.me .mc .chip,.cm.me .ocd .chip{background:var(--bub-me-soft);color:var(--bub-me-ink)}
+.cm.me .mc .pcd{color:var(--bub-me-ink)}
+.cm.me .mc .hint b{color:var(--bub-me-ink)!important;font-weight:600}
 
 .lockr{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border:1px dashed var(--seg2);border-radius:8px;color:var(--ink2);font-size:calc(13px*var(--fs));line-height:1.55}
 .lockr>svg{flex:none;margin-top:3px}
@@ -1339,7 +1360,7 @@ function render() {
   ui.lastKey = key; ui.lastSk = sk;
   clearTimeout(rcTm); if (ui.rcExp) { rcTm = setTimeout(schedule, Math.max(800, ui.rcExp - T() + 400)); } ui.rcExp = 0;
   if (co) markChatRead(co);
-  if (fid) { const n = document.getElementById(fid); if (n) { try { n.focus({ preventScroll: true }); if (selr) n.setSelectionRange(selr[0], selr[1]); } catch (e) { } } }
+  if (fid) { const n = document.getElementById(fid); if (n) { try { n.focus({ preventScroll: true }); if (selr) n.setSelectionRange(selr[0], selr[1]); else if (n.tagName === 'INPUT' && n.value) { const v0 = n.value; n.value = ''; n.value = v0; } } catch (e) { } } }
 }
 const acctName = r => r === 'agent' ? (A() ? A().name : '未登录') : r === 'ent' ? (E() ? E().name : '未登录') : r === 'worker' ? (sess.worker ? sess.worker.name : '未登录') : '平台运营';
 const ROUTE = [
@@ -2277,11 +2298,11 @@ function entPublish(e) {
   /* 基本几项：识别缺了哪一项，哪一项就标出来；其余选填的收进“更多设置” */
   const miss = k => manual && (ui.form || {})._n != null && !f[k] ? ' miss' : '';
   const basic = `<div class="card stack"><div class="rowx"><b>基本信息</b><span class="meta">就这几项，其他都不用填</span></div>
-    <div class="${miss('title').trim()}">${fld('岗位', 'title', { ph: '例如：仓库分拣' })}</div><div class="${miss('area').trim()}">${fld('地区', 'area', { ph: '例如：东莞长安' })}</div>
-    <div class="two"><div class="${miss('qty').trim()}">${fld('招聘人数', 'qty', { type: 'number', im: 'numeric', ph: '人' })}</div><div class="${miss('pay').trim()}">${fld('工资', 'pay', { type: 'number', im: 'decimal', ph: '数字' })}</div></div>
+    <div class="${miss('title').trim()}">${fld('岗位', 'title', { ph: '例如：仓库分拣', r: 1 })}</div><div class="${miss('area').trim()}">${fld('地区', 'area', { ph: '例如：东莞长安', r: 1 })}</div>
+    <div class="two"><div class="${miss('qty').trim()}">${fld('招聘人数', 'qty', { type: 'number', im: 'numeric', ph: '人', r: 1 })}</div><div class="${miss('pay').trim()}">${fld('工资', 'pay', { type: 'number', im: 'decimal', ph: '数字', r: 1 })}</div></div>
     <div class="fld"><label>工资单位</label>${opts('payUnit', [['小时', '元/小时'], ['天', '元/天'], ['月', '元/月']], '天')}</div>
     <div class="fld"><label>中介返费方式</label>${opts('feeMode', [['hour', '按小时'], ['day', '按天'], ['month', '按月连返'], ['once', '一次性']], 'day')}</div>
-    <div class="two"><div class="${miss('fee').trim()}">${fld('返费金额（' + feeLab + '）', 'fee', { type: 'number', im: 'decimal', ph: '数字' })}</div>${mode === 'month' ? fld('连续几个月', 'months', { type: 'number', im: 'numeric', def: '6' }) : '<div></div>'}</div></div>`;
+    <div class="two"><div class="${miss('fee').trim()}">${fld('返费金额（' + feeLab + '）', 'fee', { type: 'number', im: 'decimal', ph: '数字', r: 1 })}</div>${mode === 'month' ? fld('连续几个月', 'months', { type: 'number', im: 'numeric', def: '6', r: 1 }) : '<div></div>'}</div>${lastFeeHint()}</div>`;
   const moreBox = `<button type="button" class="lnk" data-a="pubMore">${more ? '收起更多设置' : '更多设置（选填）：地址、福利、照片、要求、有效期…'} ›</button>` + (more ? `<div class="card stack">
     ${tagField('tag_')}
     ${photoField()}
@@ -2360,7 +2381,7 @@ async function doPublish(f, e, src) {
   ui.feeCut = !!src && stripFee(src) !== String(src).trim();
   await put('msgs', 'm-must-' + oid, { oid, ch: 'pub', kind: 'card', role: 'ent', fromId: e.id, name: e.name, text: '', card: mustCard(src ? first : ''), createdAt: T() + 1 });
   if (verified) broadcastNewOrder(Object.assign({ id: oid }, doc)); else notify('ops', 'ops', '待复核订单', `${e.name} 的首张订单「${f.title}」待复核。`);
-  ui.form = {}; ui.tab.ent = 'orders'; ui.nav.ent = [{ p: 'order', id: oid }]; render();
+  ui.form = {}; ui.tab.ent = 'orders'; ui.nav.ent = [{ p: 'order', id: oid }, { p: 'chat', id: oid }]; ui.forceBottom = true; render(); setTimeout(() => { const sc = document.querySelector('.scr'); if (sc) sc.scrollTop = 0; }, 40);   /* 发完直接进订单群（从招聘信息的开头看起），返回一次就是订单页 */
   toast((verified ? '已发布，中介马上能看到。发布后随时可以改' : '已提交审核，通过后上线') + (ui.feeCut ? '。原文里的收费内容已去掉，没有发进群里' : ''), ui.feeCut ? 4500 : undefined);
 }
 
@@ -2386,7 +2407,7 @@ Object.assign(ACT, {
   parseGo: () => {
     const t = F('ptext').trim(); if (!t) return toast('先贴一段招聘文字');
     const r = parseJob(t); const n = r._n; applyParsed(r);
-    if (!n) toast('没识别出内容，请手动填写'); else toast(`识别出 ${n} 项，请核对${r._guess.length ? '（有几项是猜的）' : ''}`); render();
+    if (!n) toast('没识别出内容，请手动填写'); else toast(`识别出 ${n} 项，请核对${r._guess.length ? '（有几项是猜的）' : ''}`); render(); pubLook(r._miss.concat(r._guess.map(x => x.split('（')[0])));
   },
   verifyGo: async () => {
     const e = E(); if (!(F('v_license', e.docs && e.docs.license) && F('v_realname', e.docs && e.docs.realname) && F('v_authz', e.docs && e.docs.authz))) return toast('三项材料都要提供');
@@ -2398,8 +2419,8 @@ Object.assign(ACT, {
     const e = E(), t = F('ptext').trim(); if (!t) return toast('先贴一段招聘文字');
     const r = parseJob(t), miss = r._miss.slice();
     applyParsed(r);
-    if (miss.length) { toast(`没认出：${miss.join('、')}。已把认出的填到下面，补一下再发布`); render(); return; }
-    if (r._guess.length) { toast(`有几项是猜的：${r._guess.map(x => x.split('（')[0]).join('、')}。请核对后再发布`); render(); return; }
+    if (miss.length) { toast(`没认出：${miss.join('、')}。已把认出的填到下面，补一下再发布`); render(); pubLook(miss); return; }
+    if (r._guess.length) { toast(`有几项是猜的：${r._guess.map(x => x.split('（')[0]).join('、')}。请核对后再发布`); render(); pubLook(r._guess.map(x => x.split('（')[0])); return; }
     const f = formOrder(), c = checkOrder(f, e); if (!c.ok) { toast(c.items.find(i => !i.ok).t); render(); return; }
     await doPublish(f, e, t);
   },
@@ -3507,7 +3528,7 @@ function parseJob(raw) {
   const al = pick('工作地点', '上班地点', '地点', '地址', '地区', '区域', '工作地址');
   const dm = t.match(new RegExp('(' + CITIES + ')?\\s*(' + DISTRICTS + ')'));
   const cm = t.match(new RegExp('(' + CITIES + ')([\\u4e00-\\u9fa5]{0,3}?(?:区|县|镇|街道|开发区|产业园|工业园|园区)?)(?=[^\\u4e00-\\u9fa5]|电子|服装|五金|玩具|食品|包装|招|薪|工资|急|普|保|仓|厂|做|需|缺|$)'));
-  const vm = (head || t).match(/([一-龥]{2,8}?(?:广场|商场|购物中心|大厦|中心|产业园|工业园|园区|医院|学校|大学|酒店|工厂|仓库|机场|车站|火车站|公园|小区|商业街|步行街|物流园|市场))/);
+  const vm = (head || t).replace(/\d+[.月]\d+\s*[号日]?|[号日]\s*(?=本?周|星期)|本?周[一二三四五六日天]|星期[一二三四五六日天]|今天|明天|后天|今晚|明晚|本周|下周|周末/g, ' ').match(/([一-龥]{2,8}?(?:广场|商场|购物中心|大厦|中心|产业园|工业园|园区|医院|学校|大学|酒店|工厂|仓库|机场|车站|火车站|公园|小区|商业街|步行街|物流园|市场))/);
   if (al) { r.area = one(al).replace(/[,。;].*$/, '').slice(0, 14); n++; }
   else if (dm) { r.area = (dm[1] || '') + dm[2]; n++; }
   else if (cm) { r.area = (cm[1] + cm[2]).slice(0, 8); n++; }
@@ -3521,7 +3542,11 @@ function parseJob(raw) {
   const ql = pick('人数', '招聘人数', '需求人数', '招聘数量');
   const qa = t.match(/(?:诚招|急招|招聘?)\s*(\d{1,3})\s*(?:个|人|名|位)?/), qb = t.match(/(?:需要|需|缺|要)\s*(\d{1,3})\s*(?:个|人|名|位)/), qd = ql && ql.match(/(\d{1,3})/);
   let qc = null; { const g = /(\d{1,3})\s*(?:个|人|名|位)/g; let m; while ((m = g.exec(t))) { const pre = t.slice(Math.max(0, m.index - 1), m.index); if (/[每\/第]/.test(pre)) continue; qc = m; break; } }
-  const q = qd || qa || qb || qc; if (q && +q[1] > 0 && +q[1] <= 500) { r.qty = q[1]; n++; }
+  /* 几个班次各写了人数（如“时间1：…（50男）/ 时间2：…（20人）”）：加起来 */
+  const qSh = []; t.split('\n').forEach(l => { if (!/时间|班|早|中|晚|夜/.test(l)) return; const m = l.match(/[（(]\s*(\d{1,3})\s*(?:个|人|名|位|男|女)[^）)]*[）)]/); if (m) qSh.push(+m[1]); });
+  const qSum = qSh.length >= 2 && !qd && !qa && !qb ? qSh.reduce((a, b) => a + b, 0) : 0;
+  if (qSum > 0 && qSum <= 500) { r.qty = String(qSum); n++; r._guess.push(`人数（几个班次加起来：${qSh.join('+')}=${qSum} 人，请核对）`); }
+  else { const q = qd || qa || qb || qc; if (q && +q[1] > 0 && +q[1] <= 500) { r.qty = q[1]; n++; } }
 
   /* 班次：白班 8:00-20:00 / 晚班 20:00-8:00 */
   const shifts = [];
@@ -9065,8 +9090,7 @@ const PHONE_RE = /(?<!\d)(?:1[3-9]\d{9}|0\d{2,3}[- ]?\d{7,8}|400[- ]?\d{3}[- ]?\
 function composePost(o) {
   const L = [`招 ${o.qty} 个${o.title}`, `地区：${o.area}`, `工资：${payTxt(o.pay)}`];
   if (o.when) L.push(`到岗 / 面试：${o.when}`);
-  const tg = tagList(o); if (tg.length) L.push(`福利 / 班次：${tg.join('、')}`);
-  const rp = reqParts(o.req); if (rp.length) L.push(`要求：${rp.join(' · ')}`);
+  const rp = reqParts(o.req);   /* 福利 / 班次标签在卡片下面单独显示，正文里不重复写 */ if (rp.length) L.push(`要求：${rp.join(' · ')}`);
   if (o.desc) L.push(`说明：${o.desc}`);
   return L.join('\n');
 }
@@ -9277,6 +9301,31 @@ function todoStrip(oid, aid) {
   const dc0 = dmComposer;
   dmComposer = function (oid, aid) { return todoStrip(oid, aid) + dc0.apply(this, arguments); };
 })();
+
+/* ============ 十三、点“识别并发布”后要有看得见的反应 ============ */
+const PUB_FID = { 岗位: 'f-title', 地区: 'f-area', 人数: 'f-qty', 工资: 'f-pay', 返费: 'f-fee', 薪资: 'f-pay' };
+function pubLook(names) {
+  setTimeout(() => {
+    const root = document.getElementById('root'); if (!root) return;
+    let el = root.querySelector('.miss input, .miss textarea');
+    if (!el) for (const n of names || []) { const id = PUB_FID[String(n).replace(/[（(].*$/, '').trim()]; const x = id && document.getElementById(id); if (x) { el = x; break; } }
+    if (!el) { const c = root.querySelector('[data-a="publishGo"]'); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    const box = el.closest('.fld') || el.parentElement;
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (box) { box.classList.remove('pulse'); void box.offsetWidth; box.classList.add('pulse'); }
+    try { el.focus({ preventScroll: true }); } catch (e) { }
+  }, 80);
+}
+
+/* ============ 十四、返费一键沿用上次（微信群里贴来的招工话基本都不写返费，这是最常缺的一项） ============ */
+function lastFeeHint() {
+  const e = typeof E === 'function' ? E() : null; if (!e || F('fee', '')) return '';
+  const o = vals('orders').filter(x => x.entId === e.id && x.fee && +x.fee.amount > 0).sort(byNew)[0]; if (!o) return '';
+  return `<div class="qchips"><span class="meta" style="align-self:center">上次：</span><button type="button" class="qch" data-a="useLastFee" data-arg="${esc(o.id)}">沿用「${esc(o.title)}」返 ${esc(feeTxt({ mode: o.fee.mode, amount: o.fee.amount, months: o.fee.months }))}</button></div>`;
+}
+Object.assign(ACT, {
+  useLastFee: id => { const o = D.orders[id]; if (!o || !o.fee) return; ui.form.feeMode = o.fee.mode; ui.form.fee = String(o.fee.amount); if (o.fee.mode === 'month') ui.form.months = String(o.fee.months || 6); render(); }
+});
 
 /* ================= 启动 ================= */
 render();

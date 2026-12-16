@@ -591,8 +591,7 @@ const PHONE_RE = /(?<!\d)(?:1[3-9]\d{9}|0\d{2,3}[- ]?\d{7,8}|400[- ]?\d{3}[- ]?\
 function composePost(o) {
   const L = [`招 ${o.qty} 个${o.title}`, `地区：${o.area}`, `工资：${payTxt(o.pay)}`];
   if (o.when) L.push(`到岗 / 面试：${o.when}`);
-  const tg = tagList(o); if (tg.length) L.push(`福利 / 班次：${tg.join('、')}`);
-  const rp = reqParts(o.req); if (rp.length) L.push(`要求：${rp.join(' · ')}`);
+  const rp = reqParts(o.req);   /* 福利 / 班次标签在卡片下面单独显示，正文里不重复写 */ if (rp.length) L.push(`要求：${rp.join(' · ')}`);
   if (o.desc) L.push(`说明：${o.desc}`);
   return L.join('\n');
 }
@@ -803,3 +802,28 @@ function todoStrip(oid, aid) {
   const dc0 = dmComposer;
   dmComposer = function (oid, aid) { return todoStrip(oid, aid) + dc0.apply(this, arguments); };
 })();
+
+/* ============ 十三、点“识别并发布”后要有看得见的反应 ============ */
+const PUB_FID = { 岗位: 'f-title', 地区: 'f-area', 人数: 'f-qty', 工资: 'f-pay', 返费: 'f-fee', 薪资: 'f-pay' };
+function pubLook(names) {
+  setTimeout(() => {
+    const root = document.getElementById('root'); if (!root) return;
+    let el = root.querySelector('.miss input, .miss textarea');
+    if (!el) for (const n of names || []) { const id = PUB_FID[String(n).replace(/[（(].*$/, '').trim()]; const x = id && document.getElementById(id); if (x) { el = x; break; } }
+    if (!el) { const c = root.querySelector('[data-a="publishGo"]'); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    const box = el.closest('.fld') || el.parentElement;
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (box) { box.classList.remove('pulse'); void box.offsetWidth; box.classList.add('pulse'); }
+    try { el.focus({ preventScroll: true }); } catch (e) { }
+  }, 80);
+}
+
+/* ============ 十四、返费一键沿用上次（微信群里贴来的招工话基本都不写返费，这是最常缺的一项） ============ */
+function lastFeeHint() {
+  const e = typeof E === 'function' ? E() : null; if (!e || F('fee', '')) return '';
+  const o = vals('orders').filter(x => x.entId === e.id && x.fee && +x.fee.amount > 0).sort(byNew)[0]; if (!o) return '';
+  return `<div class="qchips"><span class="meta" style="align-self:center">上次：</span><button type="button" class="qch" data-a="useLastFee" data-arg="${esc(o.id)}">沿用「${esc(o.title)}」返 ${esc(feeTxt({ mode: o.fee.mode, amount: o.fee.amount, months: o.fee.months }))}</button></div>`;
+}
+Object.assign(ACT, {
+  useLastFee: id => { const o = D.orders[id]; if (!o || !o.fee) return; ui.form.feeMode = o.fee.mode; ui.form.fee = String(o.fee.amount); if (o.fee.mode === 'month') ui.form.months = String(o.fee.months || 6); render(); }
+});
