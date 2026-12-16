@@ -23,12 +23,17 @@ function pubTop(e, c, verified) {
   const f = ui.form || {};
   if (f._from) return `<div class="card stack"><div><b>照着「${esc(f._from)}」再发一单</b><div class="hint">下面已经填好了，只改要改的（比如人数），然后点“立即发布”。到岗时间、通知、改价格这些，发布后在订单群里再说。</div></div><div class="btns">${btn('不用这张', 'repostOff', null, 'sec')}${btn(ic('send', 18) + '立即发布', 'publishGo', null, '', c.ok ? '' : 'disabled')}</div></div>`;
   const txt = String(F('ptext', '')).trim(), rec = f._n != null, man = pubManual();
+  /* 识别过以后：原文收成两行，只剩下面一个“发布订单”，不再并排两个都叫发布的按钮 */
+  if (rec && txt && !f._pasteOpen) {
+    const head = txt.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 3).join('\n');
+    return `<div class="card stack pubh"><div class="rowx"><b class="pubt">原文已识别</b><button type="button" class="lnk" data-a="pubReopen" style="margin:0">改原文 ›</button></div><div class="hint" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line">${esc(head)}</div>${recogHint()}</div>`;
+  }
   const recent = vals('orders').filter(o => o.entId === e.id).sort(byNew).slice(0, 2);
   const area = fld('招聘文字', 'ptext', { area: 1, rows: 7, ph: '例如：招 10 个仓库分拣，东莞长安，22 元/小时，包吃住，返 2 元/小时，急' }).replace('<label', '<label class="vh"');
   const help = !txt && !rec ? `<div class="qchips"><span class="meta" style="align-self:center">试一下：</span>${PUB_EX.map((x, i) => `<button type="button" class="qch" data-a="pubEx" data-arg="${i}">${esc(x[0])}</button>`).join('')}${recent.map(o => `<button type="button" class="qch" data-a="repost" data-arg="${esc(o.id)}">再发一单：${esc(o.title)}</button>`).join('')}</div>` : '';
   return `<div class="card stack pubh"><div><b class="pubt">把招工的话贴进来</b><div class="hint">整段粘贴微信群里的招工话术，或者一句话说完。手机键盘上的话筒也可以直接说，不用打字。</div></div>
   ${area}
-  ${verified ? btn(ic('send', 18) + '识别并发布', 'quickPub', null, 'block') + `<button type="button" class="lnk" data-a="parseGo">只识别，先核对一下 ›</button>` : btn('识别并核对', 'parseGo', null, 'block')}
+  ${rec ? btn('重新识别（会盖掉下面填的）', 'parseGo', null, 'block') : verified ? btn(ic('send', 18) + '识别并发布', 'quickPub', null, 'block') + `<button type="button" class="lnk" data-a="parseGo">只识别，先核对一下 ›</button>` : btn('识别并核对', 'parseGo', null, 'block')}
   ${verified ? '<div class="hint">话里有岗位、地区、人数、工资、返费就一步上线，缺哪项会告诉你。发布后随时可以在订单群里改。</div>' : ''}
   ${help}${rec ? recogHint() : ''}
   ${!rec && !man ? `<button type="button" class="lnk" data-a="pubManual">不想贴？一项项手动填 ›</button>` : ''}</div>`;
@@ -48,7 +53,8 @@ function pubFoot(e, c, verified) {
 }
 Object.assign(ACT, {
   pubManual: () => { ui.form._manual = true; render(); setTimeout(() => { const i = document.getElementById('f-title'); if (i) i.scrollIntoView({ block: 'center' }); }, 30); },
-  pubEx: i => { ui.form.ptext = PUB_EX[+i][1]; render(); }
+  pubEx: i => { ui.form.ptext = PUB_EX[+i][1]; render(); },
+  pubReopen: () => { ui.form._pasteOpen = true; render(); setTimeout(() => { const i = document.getElementById('f-ptext'); if (i) { i.focus(); i.scrollIntoView({ block: 'center' }); } }, 40); }
 });
 
 /* ---------- 二、适合你手里的人 ---------- */

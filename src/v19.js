@@ -827,3 +827,13 @@ function lastFeeHint() {
 Object.assign(ACT, {
   useLastFee: id => { const o = D.orders[id]; if (!o || !o.fee) return; ui.form.feeMode = o.fee.mode; ui.form.fee = String(o.fee.amount); if (o.fee.mode === 'month') ui.form.months = String(o.fee.months || 6); render(); }
 });
+
+/* ============ 十五、聊天输入框：多行，随内容变高（最多约 6 行），粘贴的段落保留 ============ */
+function growTa(el, keep) {
+  if (!el) return;
+  const s = document.querySelector('.scr'); const wb = !!s && s.scrollHeight - s.scrollTop - s.clientHeight < 140;
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight + 2, 150) + 'px';
+  el.style.overflowY = el.scrollHeight + 2 > 150 ? 'auto' : 'hidden';
+  if (wb && !keep && s) s.scrollTop = s.scrollHeight;
+}

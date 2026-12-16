@@ -231,6 +231,7 @@ function render() {
   const fid = ae && ae.id && root.contains(ae) ? ae.id : null;
   const selr = fid && ae.selectionStart != null ? [ae.selectionStart, ae.selectionEnd] : null;
   root.innerHTML = shell();
+  root.querySelectorAll('textarea.cta').forEach(el => growTa(el, true));
   const key = skey(), sk = ui.sheet ? ui.sheet.k + (ui.sheet.id || '') : '';
   const s2 = $('.scr', root);
   if (s2 && key === ui.lastKey) s2.scrollTop = prevA;
@@ -389,8 +390,8 @@ root0.addEventListener('click', e => {
 })();
 root0.addEventListener('compositionstart', () => { ui.comp = true; });
 root0.addEventListener('compositionend', () => { setTimeout(() => { ui.comp = false; if (ui.pend) { ui.pend = false; schedule(); } }, 30); });
-root0.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target && e.target.id === 'f-cmsg') { e.preventDefault(); ACT.chatSend(); } });
-root0.addEventListener('input', e => { const t = e.target; if (t.dataset && t.dataset.f) { ui.form[t.dataset.f] = t.value; if (t.dataset.r) render(); } });
+root0.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target && e.target.id === 'f-cmsg') { e.preventDefault(); ACT.chatSend(); } });
+root0.addEventListener('input', e => { const t = e.target; if (t.dataset && t.dataset.f) { ui.form[t.dataset.f] = t.value; if (t.classList.contains('cta')) growTa(t); const gm = { area: '地区', qty: '人数', pay: '工资', title: '岗位' }[t.dataset.f]; if (gm && ui.form._guess && ui.form._guess.length) ui.form._guess = ui.form._guess.filter(g => g.indexOf(gm) !== 0); if (t.dataset.r) render(); } });
 root0.addEventListener('change', e => { const t = e.target; if (t.dataset && t.dataset.f && t.tagName === 'SELECT') { ui.form[t.dataset.f] = t.value; render(); } });
 window.addEventListener('hashchange', () => { try { const h = location.hash.replace('#', ''); if (ROLES.includes(h) && h !== sess.role) setRole(h); } catch (e) { } });
 
@@ -1289,7 +1290,7 @@ Object.assign(ACT, {
   togEnotif: async () => { const e = E(); await patch('ents', e.id, { notifyOff: !e.notifyOff }); },
   parseGo: () => {
     const t = F('ptext').trim(); if (!t) return toast('先贴一段招聘文字');
-    const r = parseJob(t); const n = r._n; applyParsed(r);
+    const r = parseJob(t); const n = r._n; applyParsed(r); ui.form._parsedText = t; ui.form._pasteOpen = false;
     if (!n) toast('没识别出内容，请手动填写'); else toast(`识别出 ${n} 项，请核对${r._guess.length ? '（有几项是猜的）' : ''}`); render(); pubLook(r._miss.concat(r._guess.map(x => x.split('（')[0])));
   },
   verifyGo: async () => {
@@ -1300,8 +1301,13 @@ Object.assign(ACT, {
   },
   quickPub: async () => {
     const e = E(), t = F('ptext').trim(); if (!t) return toast('先贴一段招聘文字');
+    /* 原文没改过：不再重新识别（重新识别会把你补好、改好的又盖回去，才会“总停在核对页”），直接按下面填的发布 */
+    if (ui.form._n != null && ui.form._parsedText === t) {
+      const f0 = formOrder(), c0 = checkOrder(f0, e); if (!c0.ok) { toast(c0.items.find(i => !i.ok).t); render(); pubLook([]); return; }
+      return doPublish(f0, e, t);
+    }
     const r = parseJob(t), miss = r._miss.slice();
-    applyParsed(r);
+    applyParsed(r); ui.form._parsedText = t; ui.form._pasteOpen = false;
     if (miss.length) { toast(`没认出：${miss.join('、')}。已把认出的填到下面，补一下再发布`); render(); pubLook(miss); return; }
     if (r._guess.length) { toast(`有几项是猜的：${r._guess.map(x => x.split('（')[0]).join('、')}。请核对后再发布`); render(); pubLook(r._guess.map(x => x.split('（')[0])); return; }
     const f = formOrder(), c = checkOrder(f, e); if (!c.ok) { toast(c.items.find(i => !i.ok).t); render(); return; }
@@ -1353,7 +1359,7 @@ Object.assign(ACT, {
    1) 订单群（公开）：企业的公告、订单改动、匿名的事件（“有中介接了 N 个名额”）。只有企业能发言，中介只能看。
    2) 私聊（企业 ⇄ 某一家中介）：谈人选、谈价格、改价确认。别家中介看不到。
    企业能看到群里有几家、都是谁，并可把还没接单的中介移出；已接单的中介受保护（接单时的条件不变），不能被直接移出。 */
-const MSG_MAX = 300;
+const MSG_MAX = 2000;   /* 企业从别处粘贴整段招聘话术，300 字会被悄悄截断 */
 const myId = () => sess.role === 'agent' ? sess.agent : sess.role === 'ent' ? sess.ent : null;
 const myName = () => sess.role === 'agent' ? (A() || {}).name : sess.role === 'ent' ? (E() || {}).name : '';
 const cmpT = (a, b) => (a.createdAt - b.createdAt) || String(a.id).localeCompare(String(b.id));
@@ -1548,7 +1554,7 @@ function chatComposer(oid) {
   if (!canPostPub(oid)) return `<div class="cmp"><div class="hint" style="flex:1;text-align:center">${orderLive(o) ? '' : '订单已结束，聊天已关闭'}</div></div>`;
   const Q = ['还缺几个人，尽快安排', '明早 8 点到岗', '今天紧急加人', '名额满了，谢谢', '工资按时发'];
   return `<div class="qr">${Q.map(t => `<button class="qc" data-a="chatQuick" data-arg="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-  <div class="cmp"><button class="plus" data-a="openPlus" data-arg="pub" aria-label="更多">${ic('plus', 22)}</button><input class="in" id="f-cmsg" data-f="cmsg" maxlength="${MSG_MAX}" placeholder="发群消息（所有中介都能看到）" value="${esc(F('cmsg'))}" autocomplete="off" enterkeyhint="send"><button class="btn sm" data-a="chatSend">发送</button></div>`;
+  <div class="cmp mlt"><button class="plus" data-a="openPlus" data-arg="pub" aria-label="更多">${ic('plus', 22)}</button><textarea class="in cta" id="f-cmsg" data-f="cmsg" rows="1" maxlength="${MSG_MAX}" placeholder="发群消息（所有中介都能看到）" autocomplete="off" enterkeyhint="send">${esc(F('cmsg'))}</textarea><button class="btn sm" data-a="chatSend">发送</button></div>`;
 }
 
 /* ---------- 私聊页（企业 ⇄ 一家中介） ---------- */
@@ -1571,7 +1577,7 @@ function dmComposer(oid, aid) {
   }
   const Q = sess.role === 'ent' ? ['收到', '可以，今天能到吗？', '年龄放宽到 45 岁', '我再确认一下', '谢谢'] : ['还缺几个人？', '明天能到岗吗？', '有宿舍吗？', '年龄要求？', '工价能提高吗？'];
   return `<div class="qr">${Q.map(t => `<button class="qc" data-a="chatQuick" data-arg="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-  <div class="cmp"><button class="plus" data-a="openPlus" data-arg="dm" aria-label="更多">${ic('plus', 22)}</button><input class="in" id="f-cmsg" data-f="cmsg" maxlength="${MSG_MAX}" placeholder="说点什么…" value="${esc(F('cmsg'))}" autocomplete="off" enterkeyhint="send"><button class="btn sm" data-a="chatSend">发送</button></div>`;
+  <div class="cmp mlt"><button class="plus" data-a="openPlus" data-arg="dm" aria-label="更多">${ic('plus', 22)}</button><textarea class="in cta" id="f-cmsg" data-f="cmsg" rows="1" maxlength="${MSG_MAX}" placeholder="说点什么…" autocomplete="off" enterkeyhint="send">${esc(F('cmsg'))}</textarea><button class="btn sm" data-a="chatSend">发送</button></div>`;
 }
 
 /* ---------- 消息列表（像微信：所有会话按最新时间排在一起） ---------- */
