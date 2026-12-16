@@ -140,7 +140,7 @@ function pinBar(oid, aid) {
 function chatHead(h, oid, aid) {
   const m = h.match(/^<div class="nb stick">([\s\S]*?<\/span>)<\/div>\n/); if (!m) return h;
   const inner = m[1].replace('<span class="nbr">', '<span class="nbr"><button class="lnk sch" data-a="chatFind" aria-label="搜索聊天">' + ic('search', 18) + '</button>');
-  return `<div class="nbw"><div class="nb">${inner}</div>${pinBar(oid, aid)}</div>\n` + h.slice(m[0].length);
+  return `<div class="nbw"><div class="nb">${inner}</div>${tabsHTML(oid, aid ? 'dm' : 'pub', aid)}${pinBar(oid, aid)}</div>\n` + h.slice(m[0].length);
 }
 (function () {
   const cp1 = chatPage, dp1 = dmPage;

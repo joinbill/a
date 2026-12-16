@@ -21,7 +21,7 @@ function pubManual() {
 }
 function pubTop(e, c, verified) {
   const f = ui.form || {};
-  if (f._from) return `<div class="card stack"><div><b>照着「${esc(f._from)}」再发一单</b><div class="hint">下面已经填好了，只改要改的（比如人数、到岗时间），然后点“立即发布”。</div></div><div class="btns">${btn('不用这张', 'repostOff', null, 'sec')}${btn(ic('send', 18) + '立即发布', 'publishGo', null, '', c.ok ? '' : 'disabled')}</div></div>`;
+  if (f._from) return `<div class="card stack"><div><b>照着「${esc(f._from)}」再发一单</b><div class="hint">下面已经填好了，只改要改的（比如人数），然后点“立即发布”。到岗时间、通知、改价格这些，发布后在订单群里再说。</div></div><div class="btns">${btn('不用这张', 'repostOff', null, 'sec')}${btn(ic('send', 18) + '立即发布', 'publishGo', null, '', c.ok ? '' : 'disabled')}</div></div>`;
   const txt = String(F('ptext', '')).trim(), rec = f._n != null, man = pubManual();
   const recent = vals('orders').filter(o => o.entId === e.id).sort(byNew).slice(0, 2);
   const area = fld('招聘文字', 'ptext', { area: 1, rows: 7, ph: '例如：招 10 个仓库分拣，东莞长安，22 元/小时，包吃住，返 2 元/小时，急' }).replace('<label', '<label class="vh"');
@@ -37,15 +37,12 @@ function pubTop(e, c, verified) {
 function pubSummary(f, e) {
   const u = ui.form || {}; if (u._from || u._n == null || pubManual()) return '';
   const rows = [['岗位', f.title], ['地区', f.area], ['招聘人数', f.qty + ' 人'], ['工资', f.pay + ' 元/' + f.payUnit], ['中介返费', feeTxt({ mode: f.mode, amount: f.fee, months: f.months })]];
-  if (f.when) rows.push(['到岗时间', f.when]);
-  const rp = reqParts(f.req || {}); if (rp.length) rows.push(['招人要求', rp.join(' · ')]);
-  if (f.tags && f.tags.length) rows.push(['福利', f.tags.join('、')]);
-  const nd = (f.need || []).map(needLabel); rows.push(['报名要提供', ['姓名', '手机号'].concat(nd).join('、')]);
   return `<div class="card stack"><div class="rowx"><b>已识别，核对一下</b>${chip('没有猜的、没有缺的', 'g')}</div><div class="grp" style="box-shadow:none;border:1px solid var(--line)">${rows.map(r => li(esc(r[0]), esc(r[1]))).join('')}</div><button type="button" class="lnk" data-a="pubManual">要改或要补充（福利、证件、地址…）›</button></div>`;
 }
 function pubFoot(e, c, verified) {
   const u = ui.form || {}, ready = u._from || u._manual || u._n != null;
-  return `${verifyBlock(e)}${ready ? `<div class="card stack"><b>平台合规检查</b>${c.items.map(i => `<div class="rowx top" style="gap:10px;color:${i.warn ? 'var(--warn-ink)' : i.ok ? 'var(--mint-ink)' : 'var(--bad-ink)'}">${ic(i.ok && !i.warn ? 'check' : 'alert', 18, 2.4)}<span style="color:var(--ink)">${esc(i.t)}</span></div>`).join('')}</div>
+  const bad = c.items.filter(i => !i.ok || i.warn);
+  return `${verifyBlock(e)}${ready ? `${bad.length ? `<div class="card stack">${bad.map(i => `<div class="rowx top" style="gap:10px;color:${i.warn ? 'var(--warn-ink)' : 'var(--bad-ink)'}">${ic('alert', 18, 2.4)}<span style="color:var(--ink)">${esc(i.t)}</span></div>`).join('')}</div>` : ''}
   ${btn(verified ? '发布订单' : '提交审核', 'publishGo', null, 'block', c.ok ? '' : 'disabled')}
   <div class="hint">发布后，所有已认证中介会立刻在单子里看到，并收到微信提醒。</div>` : ''}`;
 }

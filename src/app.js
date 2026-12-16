@@ -235,7 +235,9 @@ function render() {
   const s2 = $('.scr', root);
   if (s2 && key === ui.lastKey) s2.scrollTop = prevA;
   const co = chatCtx();
-  if (s2 && co && (key !== ui.lastKey || wasBottom || ui.forceBottom)) s2.scrollTop = s2.scrollHeight;
+  /* 只是点开 / 关掉长按小菜单时，不要把聊天拉到底，否则被按的那条消息会跑走，菜单就对不上了 */
+  const menuFlip = sk !== ui.lastSk && (sk.indexOf('msgMenu') === 0 || String(ui.lastSk || '').indexOf('msgMenu') === 0);
+  if (s2 && co && (key !== ui.lastKey || ui.forceBottom || (wasBottom && !menuFlip))) s2.scrollTop = s2.scrollHeight;
   ui.forceBottom = false;
   const h2 = $('.sh', root); if (h2 && sk === ui.lastSk) h2.scrollTop = prevS;
   ui.lastKey = key; ui.lastSk = sk;
@@ -1155,8 +1157,8 @@ function formOrder() {
 }
 function checkOrder(f, e) {
   const items = [];
-  const full = f.title && f.area && f.qty > 0 && f.qty <= 500 && f.pay > 0 && f.fee > 0;
-  items.push({ ok: !!full, t: '岗位、地区、人数、工资、返费都已填写' });
+  const lack = [!f.title && '岗位', !f.area && '地区', !(f.qty > 0 && f.qty <= 500) && '人数（1–500）', !(f.pay > 0) && '工资', !(f.fee > 0) && '返费'].filter(Boolean);
+  items.push({ ok: !lack.length, t: lack.length ? '还缺：' + lack.join('、') : '岗位、地区、人数、工资、返费都已填写' });
   const bad = bannedHit([f.title, f.area, f.desc, f.tags.join(' ')].join(' '));
   items.push({ ok: !bad, t: bad ? '含有收费、押金类字样，平台不允许向求职者收费' : '没有向求职者收费、押金的内容' });
   if ((f.need || []).some(needSens)) items.push({ ok: true, t: '身份证资料不在报名时收，到岗前由本人同意后再提供' });
@@ -1174,18 +1176,17 @@ function verifyBlock(e) {
 }
 function entPublish(e) {
   const f = formOrder(), c = checkOrder(f, e), verified = e.verify === 'verified';
-  const mode = F('feeMode', 'day'), manual = pubManual();
+  const mode = F('feeMode', 'day'), manual = pubManual(), more = !!(ui.form || {})._more;
   const feeLab = { hour: '元/小时', day: '元/天', month: '元/人/月', once: '元/人（一次性）' }[mode];
-  return `${hdr('发布订单', verified ? '像发微信群一样，贴一段话就能发出去' : '贴一段招聘文字，自动识别，核对后提交', bellBtn())}
-  ${verifyBanner(e)}
-  ${pubTop(e, c, verified)}
-  ${pubSummary(f, e)}
-  ${manual ? `<div class="card stack">
-    ${fld('岗位', 'title', { ph: '例如：仓库分拣' })}${fld('地区', 'area', { ph: '例如：东莞长安' })}
-    <div class="two">${fld('招聘人数', 'qty', { type: 'number', im: 'numeric', ph: '人' })}${fld('工资', 'pay', { type: 'number', im: 'decimal', ph: '数字' })}</div>
+  /* 基本几项：识别缺了哪一项，哪一项就标出来；其余选填的收进“更多设置” */
+  const miss = k => manual && (ui.form || {})._n != null && !f[k] ? ' miss' : '';
+  const basic = `<div class="card stack"><div class="rowx"><b>基本信息</b><span class="meta">就这几项，其他都不用填</span></div>
+    <div class="${miss('title').trim()}">${fld('岗位', 'title', { ph: '例如：仓库分拣' })}</div><div class="${miss('area').trim()}">${fld('地区', 'area', { ph: '例如：东莞长安' })}</div>
+    <div class="two"><div class="${miss('qty').trim()}">${fld('招聘人数', 'qty', { type: 'number', im: 'numeric', ph: '人' })}</div><div class="${miss('pay').trim()}">${fld('工资', 'pay', { type: 'number', im: 'decimal', ph: '数字' })}</div></div>
     <div class="fld"><label>工资单位</label>${opts('payUnit', [['小时', '元/小时'], ['天', '元/天'], ['月', '元/月']], '天')}</div>
     <div class="fld"><label>中介返费方式</label>${opts('feeMode', [['hour', '按小时'], ['day', '按天'], ['month', '按月连返'], ['once', '一次性']], 'day')}</div>
-    <div class="two">${fld('返费金额（' + feeLab + '）', 'fee', { type: 'number', im: 'decimal', ph: '数字' })}${mode === 'month' ? fld('连续几个月', 'months', { type: 'number', im: 'numeric', def: '6' }) : '<div></div>'}</div>
+    <div class="two"><div class="${miss('fee').trim()}">${fld('返费金额（' + feeLab + '）', 'fee', { type: 'number', im: 'decimal', ph: '数字' })}</div>${mode === 'month' ? fld('连续几个月', 'months', { type: 'number', im: 'numeric', def: '6' }) : '<div></div>'}</div></div>`;
+  const moreBox = `<button type="button" class="lnk" data-a="pubMore">${more ? '收起更多设置' : '更多设置（选填）：地址、福利、照片、要求、有效期…'} ›</button>` + (more ? `<div class="card stack">
     ${tagField('tag_')}
     ${photoField()}
     ${fld('视频链接（选填）', 'video', { ph: '视频号 / 抖音 / 腾讯视频的分享链接' })}
@@ -1193,11 +1194,14 @@ function entPublish(e) {
     ${chk('urgent', '加急', '会在单子列表里标记“加急”', false)}
     ${myFavs(e.id).length ? chk('prio', '先发给我收藏的中介', '15 分钟后再对所有中介开放（你收藏了 ' + myFavs(e.id).length + ' 家）', false) : ''}
     ${addrField('lc_', '上班地址（选填，中介和求职者都能看到，可以点地图）')}
-    ${whenPick('w')}
-    <div class="fld"><label>招聘有效期</label>${opts('exp', [['3', '3 天'], ['7', '7 天'], ['15', '15 天'], ['30', '30 天']], '7')}<div class="hint">到期后不再接受新接单，已接的不受影响，到期前一天会提醒你，随时可以续期。</div></div>
-    ${fld('补充说明（选填）', 'desc', { area: 1, rows: 3, ph: '班次、要求等' })}
+    <div class="fld"><label>招聘有效期</label>${opts('exp', [['3', '3 天'], ['7', '7 天'], ['15', '15 天'], ['30', '30 天']], '7')}</div>
   </div>
-  ${needReqCard()}` : ''}
+  ${needReqCard()}` : '');
+  return `${hdr('发布订单', verified ? '像发微信群一样，贴一段话就能发出去' : '贴一段招聘文字，自动识别，核对后提交', bellBtn())}
+  ${verifyBanner(e)}
+  ${pubTop(e, c, verified)}
+  ${pubSummary(f, e)}
+  ${manual ? basic + moreBox : ''}
   ${pubFoot(e, c, verified)}`;
 }
 function broadcastNewOrder(o) {
@@ -1268,7 +1272,7 @@ async function doPublish(f, e, src) {
 Object.assign(ACT, {
   repost: oid => {
     const o = D.orders[oid]; if (!o) return;
-    const f = { title: o.title, area: o.area, qty: String(o.qty), pay: String(o.pay.amount), payUnit: o.pay.unit, feeMode: o.fee.mode, fee: String(o.fee.amount), desc: o.desc || '', _from: o.title + '（' + o.area + '）' };
+    const f = { title: o.title, area: o.area, qty: String(o.qty), pay: String(o.pay.amount), payUnit: o.pay.unit, feeMode: o.fee.mode, fee: String(o.fee.amount), desc: o.desc || '', ptext: (typeof postOf === 'function' ? postOf(o) : ''), _from: o.title + '（' + o.area + '）' };
     if (o.fee.mode === 'month') f.months = String(o.fee.months || 6);
     if (o.loc) { f.lc_addr = o.loc.addr; f.lc_name = o.loc.name || ''; }
     f.minTier = o.minTier || 'any'; f.tiers = needTiers(o) ? needTiers(o).slice() : []; f.needCands = !!o.needCands; f.need = (o.need || []).slice(); { const q = o.req || {}; f.rq_gender = q.gender || ''; f.rq_amin = q.ageMin || ''; f.rq_amax = q.ageMax || ''; f.rq_h = q.height || ''; f.rq_cert = q.cert || ''; if (q.certs && q.certs.length) { f.certs = q.certs.slice(); f.certPhoto = !!q.certPhoto; f._certInit = true; } }
@@ -1277,6 +1281,7 @@ Object.assign(ACT, {
     ui.form = f; ui.tab.ent = 'publish'; ui.nav.ent = []; ui.sheet = null; render();
   },
   repostOff: () => { ui.form = {}; render(); },
+  pubMore: () => { ui.form._more = !ui.form._more; render(); },
   goOrder: a => { ui.tab.ent = 'orders'; ui.nav.ent = [{ p: 'order', id: a }]; ui.sheet = null; ui.form = {}; render(); },
   openCancel: a => openSheet('cancel', { id: a }),
   openVerifyE: () => openSheet('verifyE'),
@@ -1530,7 +1535,7 @@ function chatPage(oid) {
     ? `<button class="card sumb" data-a="openMembers" data-arg="${esc(oid)}"><div class="rowx">${ic('user', 20)}<div class="sp"><b>${n} 家中介在群里</b><div class="meta">点开看名单，可以移出还没接单的中介</div></div>${ic('chevR', 18)}</div></button>`
     : `<div class="hint" style="text-align:center">${n} 家中介在群里 · 群里只有企业能发言，有问题请私聊企业</div>`;
   return `<div class="nb stick"><button class="back" data-a="back">${ic('chevL', 22)}返回</button><div class="nt">${esc(o.title)} · 订单群</div><span class="nbr">${isE && canPostPub(oid) ? `<button class="lnk" data-a="openEdit" data-arg="${esc(oid)}">改订单</button>` : (orderLive(o) ? '' : chip('已结束'))}</span></div>
-  ${orderHead(o)}${groupStrip(oid)}${bar}
+  ${gbar(oid)}
   ${bubbles(msgs, { kind: 'sys', text: `${o.entName} 发布了订单`, createdAt: o.createdAt })}
   ${msgs.some(m => m.kind !== 'sys') ? '' : `<div class="hint" style="text-align:center">${isE ? '这里发的消息，所有接了单的中介都能看到。谈具体的人和价格，请用每家中介的私聊。' : '企业还没有在群里发过消息。'}</div>`}`;
 }
@@ -1538,7 +1543,7 @@ function chatComposer(oid) {
   const o = D.orders[oid]; if (!o) return '';
   if (sess.role === 'agent') {
     if (A() && isBlocked(oid, A().id)) return '';
-    return `<div class="cmp"><div class="hint" style="flex:1">群里只有企业能发言</div>${btn(ic('msg', 18) + '私聊企业', 'openDm', oid, 'sm')}</div>`;
+    return `<div class="cmp"><div class="hint" style="flex:1">群里只有企业能发言</div>${tabsOn(oid) ? btn(ic('msg', 18) + '私聊企业', 'tabGo', oid + '|dm', 'sm') : btn(ic('msg', 18) + '私聊企业', 'openDm', oid, 'sm')}</div>`;
   }
   if (!canPostPub(oid)) return `<div class="cmp"><div class="hint" style="flex:1;text-align:center">${orderLive(o) ? '' : '订单已结束，聊天已关闭'}</div></div>`;
   const Q = ['还缺几个人，尽快安排', '明早 8 点到岗', '今天紧急加人', '名额满了，谢谢', '工资按时发'];
@@ -1552,10 +1557,9 @@ function dmPage(oid, aid) {
   const isE = sess.role === 'ent';
   if (sess.role === 'agent' && isBlocked(oid, aid)) return navbar('私聊') + empty('你已被企业移出这张订单', '其他订单不受影响') + rejoinBox(oid, aid);
   const peer = isE ? ag.name : o.entName, msgs = dmMsgs(oid, aid), got = claimedBy(oid, aid);
-  const right = isE ? `<button class="lnk" data-a="openDmMore" data-arg="${esc(oid + '|' + aid)}">更多</button>` : `<button class="lnk" data-a="openChat" data-arg="${esc(oid)}">订单群</button>`;
+  const right = isE ? `<button class="lnk" data-a="openDmMore" data-arg="${esc(oid + '|' + aid)}">更多</button>` : (tabsOn(oid) ? '' : `<button class="lnk" data-a="openChat" data-arg="${esc(oid)}">订单群</button>`);
   return `<div class="nb stick"><button class="back" data-a="back">${ic('chevL', 22)}返回</button><div class="nt">${esc(peer)}</div><span class="nbr">${right}</span></div>
-  ${orderHead(o)}${peerStrip(oid, aid)}
-  <div class="hint" style="text-align:center">${isE ? `一对一私聊，只有你和 ${esc(ag.name)} 看得到。${CERT_CHIP(ag)} ${got ? '已接单 ' + got + ' 人' : '还没接单'}` : '一对一私聊，其他中介看不到。'}</div>
+  ${dbar(oid, aid)}
   ${bubbles(msgs)}
   ${msgs.some(m => m.kind !== 'sys') ? '' : `<div class="hint" style="text-align:center">${isE ? '还没说话。' : '问问企业：年龄、班次、宿舍、能不能先上岗。'}</div>`}`;
 }
@@ -2486,6 +2490,16 @@ function parseJob(raw) {
     }
   }
 
+  /* 钱袋表情后面直接写“120天”“200元”“30一小时”这种，也当工资 */
+  if (!r.pay) {
+    const em = String(raw || '').replace(/[＋➕]/g, '+').replace(/～/g, '~').match(/[\u{1F4B0}\u{1F4B5}\u{1F4B4}\u{1F4B8}\u{1F9E7}]\uFE0F?\s*(\d+(?:\.\d+)?)(?:\s*[-~到]\s*(\d+(?:\.\d+)?))?\s*(?:元|块)?\s*(?:[\/每一]?\s*(个月|小时|时|天|日|月))?/u);
+    if (em) {
+      r.pay = em[1]; n++;
+      if (em[2]) r._guess.push('工资是一个范围，先填了低的 ' + em[1]);
+      if (em[3]) r.payUnit = U[em[3]]; else { r.payUnit = guessUnit(em[1]); r._guess.push(`工资单位（没写，${unitNote(r.payUnit)}猜的）`); }
+    }
+  }
+
   /* 返费（给中介的钱）：返费 / 中介费用20一天 / 佣金 */
   const fm = t.match(/(?:返费|返佣|返利|佣金|中介费用?|介绍费用?|中介返|提成|返)\s*:?\s*(?:每月|每人|每天|每小时)?\s*(\d+(?:\.\d+)?)\s*(?:元|块)?\s*(?:[\/每一]\s*(小时|时|天|日|月|人))?/);
   if (fm) {
@@ -2991,7 +3005,7 @@ const LP = {};
   root0.addEventListener('pointerdown', e => {
     const t = e.target.closest('[data-lp]'); fired = false; stop(); if (!t || e.target.closest('.pdel,.rcl')) return;
     sx = e.clientX; sy = e.clientY;
-    tm = setTimeout(() => { tm = 0; const f = LP[t.dataset.lp]; if (f) { fired = true; try { navigator.vibrate && navigator.vibrate(12); } catch (x) { } f(t.dataset.lpa, t); } }, 450);
+    tm = setTimeout(() => { tm = 0; const f = LP[t.dataset.lp]; if (f) { fired = true; ui.lpXY = { x: sx, y: sy }; try { navigator.vibrate && navigator.vibrate(12); } catch (x) { } f(t.dataset.lpa, t); } }, 450);
   });
   root0.addEventListener('pointermove', e => { if (tm && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) stop(); });
   ['pointerup', 'pointercancel'].forEach(n => root0.addEventListener(n, () => { stop(); if (fired) setTimeout(() => { fired = false; }, 400); }));

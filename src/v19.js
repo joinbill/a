@@ -129,7 +129,7 @@ function agentGroup(oid, peek) {
   /* 接单前：细提示 + 锁行；接单后：原来的订单群看板（我接了几个、必看、最新通知）+ 群里的消息，其余版式不变 */
   const nav = gwNav(o, claimed, live) + '\n';
   if (!claimed) return nav + gwPin(o, live) + gwFirst(o, a, false) + gwLock(oid);
-  const body = `${groupBoard(oid)}${mustMsg(oid) ? '' : gwFirst(o, a, true)}${bubbles(msgs)}${msgs.some(m => m.kind !== 'sys') ? '' : '<div class="hint" style="text-align:center">企业还没有在群里发过消息。</div>'}`;
+  const body = `${gbar(oid)}${mustMsg(oid) ? '' : gwFirst(o, a, true)}${bubbles(msgs)}${msgs.some(m => m.kind !== 'sys') ? '' : '<div class="hint" style="text-align:center">企业还没有在群里发过消息。</div>'}`;
   return chatHead(nav + body, oid, null);
 }
 function peekPage(oid) { return agentGroup(oid, true); }
@@ -603,7 +603,6 @@ function postInner(o, opt) {
   const txt = opt.maskPhone ? postOf(o).replace(PHONE_RE, '（接单后可见）') : postOf(o);
   const ex = [], tg = tagList(o);
   if (tg.length) ex.push(['福利 / 班次', `<span class="chips">${tg.map(t => chip(esc(t))).join('')}</span>`]);
-  if (o.when) ex.push(['到岗 / 面试', esc(o.when) + (role === 'ent' ? whenTag(o) : '')]);
   if (needShort(o)) ex.push(['对中介的要求', esc(needTxt(o))]);
   const op = needOpen(o); if (op.length) ex.push(['报名要提供', esc(['姓名', '手机号'].concat(op).join('、'))]);
   if (o.expireAt) ex.push(['招聘有效期', isExpired(o) ? '已到期' : '到 ' + esc(fmtDate(o.expireAt))]);
@@ -671,8 +670,11 @@ IC.sel = 'M4 5h16v14H4zM8 12l3 3 5-6';
 LP.msgMenu = function (id, el) {
   const ph = document.querySelector('.phone'), pr = ph ? ph.getBoundingClientRect() : null;
   if (!el || !pr) return openSheet('msgMenu', { id });
-  const r = el.getBoundingClientRect();
-  openSheet('msgMenu', { id, px: r.left - pr.left + Math.min(r.width, 260) / 2, top: r.top - pr.top, bot: r.bottom - pr.top, pw: pr.width, ph: pr.height });
+  const r = el.getBoundingClientRect(), xy = ui.lpXY; ui.lpXY = null;
+  /* 以手指按的位置为准：消息很高（订单卡、名片）时，菜单跟在手指旁边，不贴在这条消息的最上面 */
+  const fx = xy ? xy.x - pr.left : r.left - pr.left + Math.min(r.width, 260) / 2, fy = xy ? xy.y - pr.top : r.top - pr.top;
+  const eTop = r.top - pr.top, eBot = r.bottom - pr.top;
+  openSheet('msgMenu', { id, px: Math.max(r.left - pr.left + 20, Math.min(r.right - pr.left - 20, fx)), top: Math.max(eTop, fy - 56), bot: Math.min(eBot, fy + 56), pw: pr.width, ph: pr.height });
 };
 SHEETS.msgPop = function (s) {
   const m = D.msgs[s.id]; if (!m || m.recalled) return '';
@@ -688,9 +690,116 @@ SHEETS.msgPop = function (s) {
   if (rc.ok) L.push(it('undo', '撤回', 'recall'));
   if (msgDeletable(m)) L.push(it('trash', '删除', 'msgDelMine', true));
   const pw = s.pw || 390, cols = Math.min(5, L.length), w = Math.min(pw - 16, cols * 58 + 16), h = Math.ceil(L.length / 5) * 58 + 16;
-  const below = s.top != null && s.top < h + 80;
+  const below = s.top != null && s.top < h + 60;
   const left = Math.max(8, Math.min(pw - w - 8, (s.px || pw / 2) - w / 2));
   const top = s.top == null ? 120 : below ? Math.min((s.ph || 700) - h - 12, s.bot + 8) : s.top - h - 8;
   const ax = Math.max(14, Math.min(w - 14, (s.px || pw / 2) - left));
   return `<div class="mpbk" data-a="closeSheet" data-self="1"><div class="mpop${below ? ' dn' : ''}" role="menu" style="left:${left}px;top:${top}px;width:${w}px;grid-template-columns:repeat(${cols},1fr);--ax:${ax}px">${L.join('')}</div></div>`;
 };
+
+/* =====================================================================
+   十二、一张订单就是一个聊天
+   - 群页和私聊页顶上是同一排页签：订单群 | 私聊（切换不用返回，替换当前页）
+   - 顶上那一叠（订单摘要、必看、数据、成员）合并成一条细栏
+   - 聊天底部的“待办条”：企业确认到岗、确认/质疑对账单，中介确认收款，点一下就办完
+   ===================================================================== */
+const tabsOn = oid => { if (sess.role === 'ent') return true; const a = A(); return !!(a && gwMine(oid, a)); };
+const dmPeers = oid => sess.role === 'ent' ? members(oid).filter(id => D.agents[id]) : (A() ? [A().id] : []);
+function tabsHTML(oid, active, aid) {
+  if (!D.orders[oid] || !tabsOn(oid)) return '';
+  const isE = sess.role === 'ent', peers = dmPeers(oid);
+  const unPub = unreadIn(oid), unDm = peers.reduce((n, id) => n + unreadIn(oid, id), 0);
+  const dot = n => n ? `<i class="tdot">${n > 99 ? '99+' : n}</i>` : '';
+  const dmLab = isE ? (active === 'dm' && aid && D.agents[aid] ? esc(D.agents[aid].name) + (peers.length > 1 ? ' ▾' : '') : '私聊' + (peers.length ? ' ' + peers.length : '')) : '私聊企业';
+  const tab = (on, arg, lab, n) => `<button type="button" role="tab" aria-selected="${on}" class="${on ? 'on' : ''}" data-a="tabGo" data-arg="${esc(arg)}">${lab}${on ? '' : dot(n)}</button>`;
+  return `<div class="tabs2" role="tablist">${tab(active === 'pub', oid + '|pub', '订单群', unPub)}${tab(active === 'dm', oid + '|dm|' + (aid || ''), dmLab, unDm)}</div>`;
+}
+function tabSwitch(oid, ch, aid) {
+  const n = nav(), t = n[n.length - 1];
+  if (t && (t.p === 'chat' || t.p === 'dm') && String(t.id).split('|')[0] === oid) n.pop();
+  ui.sheet = null;
+  return ch === 'pub' ? ACT.openChat(oid) : ACT.openDm(oid + '|' + (aid || ''));
+}
+SHEETS.dmPick = s => {
+  const oid = s.id, peers = dmPeers(oid);
+  if (!peers.length) return `<h2>私聊</h2>${empty('还没有中介找你', '中介来问或接单后，会在这里出现')}`;
+  return `<h2>和哪一家私聊</h2><div class="grp">${peers.map(aid => {
+    const a = D.agents[aid], lst = dmMsgs(oid, aid).filter(m => m.kind !== 'sys'), last = lst[lst.length - 1], un = unreadIn(oid, aid), got = claimedBy(oid, aid);
+    return `<button class="li" data-a="dmPickGo" data-arg="${esc(oid + '|' + aid)}"><span class="t"><b>${esc(a.name)} ${got ? chip('接单 ' + got + ' 人', 'g') : chip('只问过')}${un ? ' ' + chip(un + ' 条新消息', 'w') : ''}${s.cur === aid ? ' ' + chip('正在聊', 'i') : ''}</b><span class="ell">${last ? esc((isMine(last) ? '我：' : '') + mpv(last)) : '还没说话'}</span></span>${ic('chevR', 18)}</button>`;
+  }).join('')}</div>`;
+};
+Object.assign(ACT, {
+  tabGo: a => {
+    const [oid, ch, aid0] = String(a).split('|'), n = nav(), t = n[n.length - 1];
+    const here = t && (t.p === 'chat' || t.p === 'dm') && String(t.id).split('|')[0] === oid;
+    if (ch !== 'dm') { if (here && t.p === 'chat') return; return tabSwitch(oid, 'pub'); }
+    if (sess.role !== 'ent') { if (here && t.p === 'dm') return; return tabSwitch(oid, 'dm'); }
+    const peers = dmPeers(oid); let aid = aid0 && D.agents[aid0] ? aid0 : '';
+    if (here && t.p === 'dm') { if (peers.length > 1) return openSheet('dmPick', { id: oid, cur: String(t.id).split('|')[1] }); return; }
+    if (!aid) { if (peers.length === 1) aid = peers[0]; else return openSheet('dmPick', { id: oid }); }
+    return tabSwitch(oid, 'dm', aid);
+  },
+  dmPickGo: a => {
+    const [oid, aid] = String(a).split('|'), n = nav(), t = n[n.length - 1];
+    if (t && t.p === 'dm' && String(t.id) === oid + '|' + aid) { ui.sheet = null; return render(); }
+    return tabSwitch(oid, 'dm', aid);
+  }
+});
+
+/* 群页顶上的一条栏：一行数字 + 需要处理的小标签（必看、成员、最新通知、位置） */
+function gbar(oid) {
+  const o = D.orders[oid]; if (!o) return '';
+  const isE = sess.role === 'ent', a = A(), p = orderProgress(o);
+  const me = !isE && a ? liveClaims(oid).find(c => c.agentId === a.id) : null, ms = me ? cstat(me.id) : null;
+  const line = isE ? `<b>已接 ${p.claimed}/${o.qty}</b> · 报名 ${p.signup} · 到岗 ${p.arr}/${o.qty}`
+    : me ? `<b>我接了 ${me.qty} 个</b> · 已报 ${ms.filled} · 到岗 ${ms.arr}` : `<b>已接 ${p.claimed}/${o.qty}</b> · 还缺 ${orderLeft(o)}`;
+  const ch = [], m = mustMsg(oid);
+  const gc = (cls, icn, t, act, arg) => `<button type="button" class="gbc ${cls}" data-a="${act}" data-arg="${esc(arg)}">${ic(icn, 14)}${t}</button>`;
+  if (isE) {
+    if (m) { const n = noticeAcks(m).length, tot = members(oid).length; ch.push(gc(tot && n >= tot ? 'ok' : 'w', 'flag', `必看 已读 ${n}/${tot}`, 'openNoticeView', m.id)); }
+    else if (canPostPub(oid)) ch.push(gc('w', 'flag', '设为进群必看', 'mustMake', oid));
+    ch.push(gc('', 'user', `${members(oid).length} 家中介`, 'openMembers', oid));
+  } else if (m && a) { const un = mustUnread(m, a.id); ch.push(gc(un ? 'w' : '', 'flag', un ? '订单要求 · 先看一遍' : '订单要求', 'openMust', m.id)); }
+  const pin = pinNotice(oid);
+  if (pin) { const c = pin.card, acks = noticeAcks(pin), tot = members(oid).length; ch.push(gc('', 'file', `最新通知 · ${esc(c.title)}${isE ? ` ${acks.length}/${tot}` : ''}`, 'openNoticeView', pin.id)); }
+  const hot = (hotN(o) || isExpired(o) || (o.expireAt && o.expireAt - T() < 3 * DAY)) ? `${hotChip(o, isE).trim()}${expChip(o).trim()}` : '';
+  return `<div class="gbar"><button type="button" class="gb1" data-a="chatSum" data-arg="${esc(oid)}"><span class="gbt">${line}</span><span class="gbm">查看全部 ›</span></button>${ch.length || hot ? `<div class="gb2">${ch.join('')}${hot}</div>` : ''}${locLine(o)}</div>`;
+}
+/* 私聊页顶上的一条栏：对方是谁 + 一键收藏/关注 + 回订单 */
+function dbar(oid, aid) {
+  const o = D.orders[oid]; if (!o) return '';
+  if (sess.role === 'ent') {
+    const ag = D.agents[aid]; if (!ag) return '';
+    const fav = isFav(aid), got = claimedBy(oid, aid), n = coopN(aid, o.entId);
+    return `<div class="gbar"><div class="gb1"><button type="button" class="gbp" data-a="openProfile" data-arg="${esc(['agent', aid, oid, 1].join('|'))}"><span class="gbt"><b>${esc(ag.name)}</b> ${CERT_CHIP(ag)}</span><span class="gbs">${got ? '已接 ' + got + ' 人' : '只问过'}${n ? ' · 合作过 ' + n + ' 次' : ''}</span></button><button type="button" class="star ${fav ? 'on' : ''}" data-a="fav" data-arg="${esc(aid)}" aria-label="${fav ? '取消收藏' : '收藏这家中介'}">${ic('star', 20)}</button><button type="button" class="gbm" data-a="chatSum" data-arg="${esc(oid)}">订单 ›</button></div></div>`;
+  }
+  const e = D.ents[o.entId], a = A(); if (!e || !a) return '';
+  const fol = isFollow(a.id, e.id), st = entStats(e);
+  return `<div class="gbar"><div class="gb1"><button type="button" class="gbp" data-a="openProfile" data-arg="${esc(['ent', e.id, oid, 1].join('|'))}"><span class="gbt"><b>${esc(e.name)}</b> ${VERIFY_CHIP(e)}</span><span class="gbs">守信率 ${st.honor}%${coopN(a.id, e.id) ? ' · 合作过 ' + coopN(a.id, e.id) + ' 次' : ''}</span></button><button type="button" class="star ${fol ? 'on' : ''}" data-a="follow" data-arg="${esc(e.id)}" aria-label="${fol ? '取消关注' : '关注这家企业'}">${ic('star', 20)}</button><button type="button" class="gbm" data-a="chatSum" data-arg="${esc(oid)}">订单 ›</button></div></div>`;
+}
+
+/* 聊天底部的待办条：一次只显示最要紧的一件，点一下就办完，办完自动出现下一件 */
+function todoOf(oid, aid) {
+  const o = D.orders[oid]; if (!o || !aid) return null;
+  const isE = sess.role === 'ent';
+  const sts = vals('statements').filter(s => s.orderId === oid && s.agentId === aid);
+  if (isE) {
+    const s = sts.find(x => x.status === 'sent');
+    if (s) return { k: 'stmt', t: `对账单 <b>${money(s.total)}</b>，等你确认`, s: esc(s.title), btns: `<button type="button" class="btn sec sm" data-a="openDispute" data-arg="${esc(s.id)}">有异议</button><button type="button" class="btn sm" data-a="stmtOk" data-arg="${esc(s.id)}">确认无误</button>` };
+    const gs = vals('signups').filter(g => g.orderId === oid && g.agentId === aid && g.status === 'recommended').sort((x, y) => (x.recAt || 0) - (y.recAt || 0));
+    if (gs.length) { const g = gs[0]; return { k: 'arrive', t: `<b>${esc(g.name)}</b> 到岗了吗？${gs.length > 1 ? `<span class="more"> 还有 ${gs.length - 1} 人</span>` : ''}`, s: g.confirm === 'yes' ? '他已确认会到' : '', btns: `<button type="button" class="btn sec sm" data-a="arrive" data-arg="${esc(g.id + '|noshow')}">没来</button><button type="button" class="btn sm" data-a="arrive" data-arg="${esc(g.id + '|arrived')}">到了</button>` }; }
+    return null;
+  }
+  const s = sts.find(x => x.status === 'dispute') || sts.find(x => x.status === 'confirmed');
+  if (!s) return null;
+  if (s.status === 'dispute') return { k: 'stmt', t: `企业对对账单有异议`, s: esc(s.disputeNote || '工时对不上'), btns: `<button type="button" class="btn sm" data-a="goStmt" data-arg="${esc(s.id)}">去核对</button>` };
+  return { k: 'paid', t: `企业已确认对账单 <b>${money(s.total)}</b>，款到了吗？`, s: esc(s.title), btns: `<button type="button" class="btn sm" data-a="openPaid" data-arg="${esc(s.id)}">已收到</button>` };
+}
+function todoStrip(oid, aid) {
+  const d = todoOf(oid, aid); if (!d) return '';
+  return `<div class="tdo ${d.k}" role="group" aria-label="待办"><div class="tdt"><div>${d.t}</div>${d.s ? `<div class="tds">${d.s}</div>` : ''}</div><div class="tdb">${d.btns}</div></div>`;
+}
+(function () {
+  const dc0 = dmComposer;
+  dmComposer = function (oid, aid) { return todoStrip(oid, aid) + dc0.apply(this, arguments); };
+})();

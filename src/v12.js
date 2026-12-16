@@ -81,8 +81,6 @@ root0.addEventListener('change', e => { const t = e.target; if (t && t.dataset &
   const co1 = checkOrder;
   checkOrder = function (f, e) {
     const c = co1(f, e);
-    if (f.slot) c.items.push({ ok: true, t: '到岗时间已选，平台会帮中介避开撞时间' });
-    else c.items.push({ ok: true, warn: true, t: '还没选到岗日期：中介报人时，平台没法帮他避开撞时间（可以先发布，之后在订单里改）' });
     return c;
   };
 })();
