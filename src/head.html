@@ -1,4 +1,4 @@
-<title>中介招聘平台 第六版</title>
+<title>中介招聘平台 第七版</title>
 <style>
 /* Layout: desktop = left rail (roles + test route) | phone-width app column; phone = role switch on top, app fills screen. Ops console widens the column. Look: flat, WeChat-like (grey ground, white cells, hairlines, one green). */
 :root{
@@ -907,4 +907,35 @@ html.big{--fs:1.22}
 .stepbar .sg.cur i{background:var(--card);box-shadow:0 0 0 3px var(--accent) inset}
 .stepbar .sg.cur{color:var(--mint-ink);font-weight:600}
 .stepbar .nx{margin:10px 6px 0;font-size:calc(13.5px*var(--fs));color:var(--ink)}
+
+/* ---- 第七版：企业群 ---- */
+.cm.gp{width:100%;scroll-margin-top:96px}
+.cm.gp .cb{max-width:calc(100% - 44px);width:100%}
+.cm.gp.me .cb{align-items:stretch}
+.cm.gp .mc.fpc{width:100%}
+.gps{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--line);font-size:calc(13px*var(--fs));color:var(--ink2)}
+.gps b{color:var(--ink);font-weight:600}
+.gpf{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.gpf .btn{flex:1 1 auto;min-width:0;white-space:nowrap}
+.gpf .btn.sec{flex:none}
+.cm.me .gps,.cm.me .gpf{border-color:var(--bub-me-line)}
+.cm.me .gps{color:var(--bub-me-ink)}
+.cm.me .gps b{color:var(--bub-me-ink)}
+.cm.me .gpf .btn{background:var(--bub-me-btn);color:var(--bub-me-btn-ink);border-color:transparent}
+.gtag{align-self:flex-start;font-size:calc(12px*var(--fs));color:var(--ink2);padding:0 2px;margin:2px 0 -6px}
+button.sysm{border:0;font:inherit;font-size:calc(12px*var(--fs));cursor:pointer}
+.gfeed{gap:14px}
+.glive{position:sticky;top:-14px;z-index:5;margin:0 -12px;padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+.glive.g2{top:28px}
+.glb{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;border:0;background:var(--card);border-radius:8px;padding:10px 12px;color:var(--ink);font:inherit;font-size:calc(14px*var(--fs));min-height:40px}
+.glb span{color:var(--ink2);font-size:calc(13px*var(--fs))}
+.gll{display:flex;flex-direction:column;margin-top:6px;background:var(--card);border-radius:8px;overflow:hidden;max-height:40vh;overflow-y:auto}
+.glr{display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;border-top:1px solid var(--line);background:none;padding:10px 12px;text-align:left;color:var(--ink);font:inherit;font-size:calc(14.5px*var(--fs));min-height:44px}
+.glr:first-child{border-top:0}
+.glr .t{display:flex;flex-direction:column;min-width:0}
+.glr small{color:var(--ink2);font-size:calc(12px*var(--fs))}
+.glr .n{flex:none;color:var(--mint-ink);font-weight:600;font-size:calc(13px*var(--fs))}
+.gempty{text-align:center;padding:26px 16px;color:var(--ink2);display:flex;flex-direction:column;align-items:center;gap:8px}
+.gempty b{color:var(--ink);font-size:calc(16px*var(--fs))}
+.gempty p{margin:0;font-size:calc(14px*var(--fs));line-height:1.6}
 </style>

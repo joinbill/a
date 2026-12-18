@@ -664,7 +664,7 @@ Object.assign(ACT, {
   staffAs: id => { sess.staff = id; saveSess(); ui.sheet = null; ui.nav.ent = []; ui.tab.ent = 'orders'; render(); toast('现在以经办人身份在看'); },
   staffExit: () => { sess.staff = null; saveSess(); render(); toast('已回到主账号'); }
 });
-const VIEW_OK = /^(role|tab|back|closeSheet|openMsgs|openRoute|tipOff|setf|togf|logout|noop|filter|seg|goOrder|goStmt|goClaim|openOrder|openChat|openDm|openNote|cardOpen|openMembers|openCredit|openProfile|noteGo|kpGo|openPic|openImg|openPcard|pcAct|openNoticeView|openFavs|openFollows|openPhone|chatSum|clock|togReq|qfill|openPlus|openGask|ntD|ntT|spareBack|openNotices|openAddrBook|staffExit|openDmMore|resetAsk|togProd|openRoles)$/;
+const VIEW_OK = /^(role|tab|back|openGrp|gLiveTog|grpJump|closeSheet|openMsgs|openRoute|tipOff|setf|togf|logout|noop|filter|seg|goOrder|goStmt|goClaim|openOrder|openChat|openDm|openNote|cardOpen|openMembers|openCredit|openProfile|noteGo|kpGo|openPic|openImg|openPcard|pcAct|openNoticeView|openFavs|openFollows|openPhone|chatSum|clock|togReq|qfill|openPlus|openGask|ntD|ntT|spareBack|openNotices|openAddrBook|staffExit|openDmMore|resetAsk|togProd|openRoles)$/;
 const HR_DENY = new Set(['openCancel', 'cancelGo', 'stmtOk', 'openDispute', 'disputeGo', 'openKick', 'openKickMany', 'kickGo', 'kickManyGo', 'unkickGo', 'rejoinYes', 'rejoinNo', 'openStaff', 'staffAdd', 'staffDel', 'staffRole', 'staffAs', 'openVerifyE', 'verifyGo', 'blockAgent', 'xferYes', 'xferNo', 'gateSet', 'topGo']);
 Object.keys(ACT).forEach(k => {
   const f = ACT[k]; if (typeof f !== 'function' || f.__sg) return;

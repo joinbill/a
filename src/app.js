@@ -55,13 +55,13 @@ const ic = (n, s = 20, sw = 1.8) => `<svg width="${s}" height="${s}" viewBox="0 
 const LOGO = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M8.2 11l7.6-4M8.2 13l7.6 4"/></svg>`;
 
 /* ================= 状态 ================= */
-const COLS = ['agents', 'ents', 'orders', 'claims', 'signups', 'statements', 'notices', 'priceReqs', 'tickets', 'msgs', 'blocks', 'people', 'replies', 'follows', 'media', 'xfers', 'meta'];
+const COLS = ['agents', 'ents', 'orders', 'claims', 'signups', 'statements', 'notices', 'priceReqs', 'tickets', 'msgs', 'blocks', 'people', 'replies', 'follows', 'media', 'xfers', 'gmem', 'gmsgs', 'meta'];
 const D = {}; COLS.forEach(c => { D[c] = {}; });
 const got = {}, defin = {};
 let db = null, ready = false, dbState = 'loading';
 const vals = c => Object.values(D[c]);
 const byNew = (a, b) => (b.createdAt || 0) - (a.createdAt || 0);
-const ui = { toast: '', busy: '', sheet: null, form: {}, nav: { agent: [], ent: [], worker: [] }, tab: { agent: 'home', ent: 'orders', worker: 'jobs', ops: 'overview' }, filter: 'all', seg: {}, lastKey: '', lastSk: '' };
+const ui = { toast: '', busy: '', sheet: null, form: {}, nav: { agent: [], ent: [], worker: [] }, tab: { agent: 'chats', ent: 'grp', worker: 'jobs', ops: 'overview' }, filter: 'all', seg: {}, lastKey: '', lastSk: '' };
 let sess = { role: 'agent', agent: null, ent: null, worker: null, wAgent: null };
 const ROLES = ['agent', 'ent', 'worker', 'ops'];
 const ROLE_META = { agent: ['中介', 'briefcase'], ent: ['企业', 'building'], worker: ['求职者', 'user'], ops: ['运营', 'shield'] };
@@ -248,7 +248,8 @@ function render() {
 }
 const acctName = r => r === 'agent' ? (A() ? A().name : '未登录') : r === 'ent' ? (E() ? E().name : '未登录') : r === 'worker' ? (sess.worker ? sess.worker.name : '未登录') : '平台运营';
 const ROUTE = [
-  ['ent', '企业一句话发布', '选「东莞鑫达电子厂」，进“发布”，把招聘话术整段贴进去，点“直接发布”。想发同样的单，在订单里点“再发一单”。'],
+  ['ent', '企业群：在群里发招聘', '选「恒安保安服务公司」，底部点“群”，点“发招聘”，把招聘话术整段贴进去发布；也可以直接在群里贴，系统会问“发成招聘吗”。默认只发在群里，点“推广到群外”才会进单子市场。'],
+  ['agent', '中介在群里直接接单', '选「老周劳务」，消息里点“恒安保安服务公司 的招聘群”，每条招聘上都有“接这单”和“问企业”。没有邀请码的企业，接了推广的单会自动进群；也可以用邀请码 HA2026 加入。'],
   ['agent', '中介先录人选', '另开窗口选「老周劳务」，底部点“人选”，点“粘贴一段话”，贴进“张三 13800000011，李四 13800000012”，识别后加入。录一次，以后每张单都能直接用。'],
   ['agent', '接单，从人选里勾人', '“单子”里点“接这单”，勾好你手里合适的人，一键接单并报给企业。没填名字的人，报给企业前会提醒补上。'],
   ['ent', '改价格或到岗时间 → 群里点同意', '企业窗口：订单里点“修改订单”，改工资、返费或到岗时间保存。已接单的中介会在订单群里看到一张卡，各自点“同意 / 不同意 / 不接这单了”，互相看不到。企业能看到汇总和名单，还能“催一下”。'],
@@ -269,7 +270,7 @@ const EXTRA = [
 const routeHTML = () => `<div class="rt">${ROUTE.map((s, i) => `<button class="rtl" data-a="role" data-arg="${s[0]}"><span class="no">${i + 1}</span><span><b><span class="who ${s[0]}">${ROLE_META[s[0]][0]}</span>${s[1]}</b><p>${s[2]}</p></span></button>`).join('')}</div><div class="sec-t" style="margin-top:6px">还可以试</div><div class="rt">${EXTRA.map(s => `<div class="rtl"><span class="no">+</span><span><b>${s[0]}</b><p>${s[1]}</p></span></div>`).join('')}</div>`;
 const clockHTML = () => { const o = (D.meta.clock && D.meta.clock.offsetH) || 0; return `<div class="clk">平台时间 <b>${fmtDate(T())}</b>${o ? `（已快进 ${o >= 24 ? Math.floor(o / 24) + ' 天' : ''}${o % 24 ? ' ' + (o % 24) + ' 小时' : ''}）` : ''}<br>微信、短信和实名核验都是模拟。${storeNote()}</div>`; };
 function sideHTML() {
-  return `<div class="brand"><div class="mark">${LOGO}</div><div><div class="bn">中介招聘平台</div><div class="bs">在线测试站 · 第五版</div></div></div>
+  return `<div class="brand"><div class="mark">${LOGO}</div><div><div class="bn">中介招聘平台</div><div class="bs">在线测试站 · 第七版（企业群）</div></div></div>
   <div class="rolebox"><div class="sec-t" style="margin-bottom:6px">我现在是</div>${ROLES.map(r => `<button class="rl ${sess.role === r ? 'on' : ''}" data-a="role" data-arg="${r}"><span class="ri">${ic(ROLE_META[r][1], 20)}</span><span style="min-width:0"><b>${ROLE_META[r][0]}</b><span class="s">${esc(acctName(r))}</span></span></button>`).join('')}</div>
   <div><div class="sec-t" style="margin-bottom:6px">测试路线（可多开窗口）</div>${routeHTML()}</div>${clockHTML()}`;
 }
@@ -332,8 +333,8 @@ Object.assign(ACT, {
   setf: a => { const i = a.indexOf('|'); ui.form[a.slice(0, i)] = a.slice(i + 1); render(); },
   togf: a => { const [k, d] = a.split('|'); ui.form[k] = !F(k, d === '1'); render(); },
   logout: () => { if (sess.role === 'agent') sess.agent = null; if (sess.role === 'ent') sess.ent = null; if (sess.role === 'worker') { sess.worker = null; sess.wAgent = null; } saveSess(); ui.nav[sess.role] = []; ui.sheet = null; ui.form = {}; render(); },
-  pickAgent: a => { sess.agent = a; saveSess(); ui.tab.agent = 'home'; ui.nav.agent = []; render(); },
-  pickEnt: a => { sess.ent = a; saveSess(); ui.tab.ent = 'orders'; ui.nav.ent = []; render(); },
+  pickAgent: a => { sess.agent = a; saveSess(); ui.tab.agent = 'chats'; ui.nav.agent = []; render(); },
+  pickEnt: a => { sess.ent = a; saveSess(); ui.tab.ent = 'grp'; ui.nav.ent = []; render(); },
   regAgent: async () => {
     const name = F('rname').trim(); if (!name) return toast('请填写中介名称');
     const id = 'a' + uid(); await put('agents', id, { name, cert: 'none', vip: false, createdAt: T(), phone: F('rphone').trim() });
@@ -425,8 +426,8 @@ function workerPickAgent() {
 }
 /* ================= 中介端 ================= */
 const TABS = {
-  agent: [['home', '首页', 'home'], ['pool', '单子', 'list'], ['people', '人选', 'users'], ['chats', '消息', 'msg'], ['me', '我的', 'user']],
-  ent: [['orders', '订单', 'list'], ['publish', '发布', 'plus'], ['chats', '消息', 'msg'], ['stmts', '对账', 'file'], ['me', '我的', 'building']],
+  agent: [['chats', '消息', 'msg'], ['pool', '单子', 'list'], ['people', '人选', 'users'], ['me', '我的', 'user']],
+  ent: [['grp', '群', 'users'], ['orders', '订单', 'list'], ['chats', '消息', 'msg'], ['stmts', '对账', 'file'], ['me', '我的', 'building']],
   worker: [['jobs', '岗位', 'briefcase'], ['mine', '我的报名', 'file'], ['msgs', '消息', 'bell']]
 };
 const amountOf = (f, q) => Math.round(f.amount * (f.mode === 'once' ? 1 : q) * 100) / 100;
@@ -457,13 +458,14 @@ function agentView() {
   const n = nav(), top = n[n.length - 1];
   if (top && top.p === 'chat') return [chatPage(top.id), chatComposer(top.id)];
   if (top && top.p === 'dm') { const [o_, a_] = String(top.id).split('|'); return [dmPage(o_, a_), dmComposer(o_, a_)]; }
+  if (top && top.p === 'grp') return [grpPage(top.id), grpBar(top.id)];
   if (top && top.p === 'claim') return [claimPage(top.id), claimBar(top.id)];
   if (top && top.p === 'stmt') return [stmtPage(top.id, 'agent'), ''];
   const tab = ui.tab.agent;
   const body = ({ home: agentHome, pool: agentPool, people: peoplePage, chats: chatsPage, me: agentMe })[tab](a);
   const td = (typeof homeTodos === 'function' ? homeTodos(a) : todos(a)).length;
   const sb = tab === 'people' && typeof pplBar === 'function' ? pplBar(a) : '';
-  return [body, sb || tabbar('agent', TABS.agent, tab, { home: td || '', chats: unreadThreads().length || '' })];
+  return [body, sb || tabbar('agent', TABS.agent, tab, { chats: unreadThreads().length || '' })];
 }
 
 function certBanner(a) {
@@ -1090,13 +1092,14 @@ function entView() {
   if (top && top.p === 'chat') return [chatPage(top.id), chatComposer(top.id)];
   if (top && top.p === 'dm') { const [o_, a_] = String(top.id).split('|'); return [dmPage(o_, a_), dmComposer(o_, a_)]; }
   if (top && top.p === 'order') return [entOrderPage(top.id), ''];
+  if (top && top.p === 'newpost') { ui.pubPage = true; try { return [navbar('发招聘') + entPublish(e), '']; } finally { ui.pubPage = false; } }
   if (top && top.p === 'stmt') return [stmtPage(top.id, 'ent'), ''];
   const tab = ui.tab.ent;
-  const body = ({ orders: entOrders, publish: entPublish, chats: chatsPage, stmts: entStmts, me: entMe })[tab](e);
+  const body = ({ grp: grpTab, orders: entOrders, publish: entPublish, chats: chatsPage, stmts: entStmts, me: entMe })[tab](e);
   const mine = vals('orders').filter(o => o.entId === e.id).map(o => o.id);
   const rec = vals('signups').filter(g => mine.includes(g.orderId) && g.status === 'recommended').length;
   const st = vals('statements').filter(x => x.entId === e.id && x.status === 'sent').length;
-  return [body, tabbar('ent', TABS.ent, tab, { orders: rec || '', chats: unreadThreads().length || '', stmts: st || '' })];
+  return [body, (tab === 'grp' ? grpComposer(e) : '') + tabbar('ent', TABS.ent, tab, { orders: rec || '', chats: unreadThreads().length || '', stmts: st || '' })];
 }
 
 function verifyBanner(e) {
@@ -1118,7 +1121,7 @@ function entOrders(e) {
     <div class="rowx"><div class="oi">${ic(orderIcon(o.title), 24)}</div><div class="sp"><div class="rowx" style="gap:6px;flex-wrap:wrap"><span class="ot">${esc(o.title)}</span>${ORDER_CHIP(o)}${o.urgent ? chip('加急', 'w') : ''}${hotChip(o, 1)}${expChip(o)}${threadUnread(o.id) ? chip(threadUnread(o.id) + ' 条新消息', 'w') : ''}</div><div class="meta">${esc(o.area)} · 招 ${o.qty} 人 · ${ago(o.createdAt)}发布</div></div>${ic('chevR', 18)}</div>
     <div class="prow"><div class="meta">工资 ${esc(payTxt(o.pay))} · 返费 ${esc(feeTxt(o.fee))}</div>${promoPill(o, 'span')}</div>
     ${o.status === 'open' ? `<div class="sts"><div><b class="num">${p.agents}</b><span>家中介</span></div><div><b class="num">${p.claimed}/${o.qty}</b><span>已接</span></div><div><b class="num">${p.signup}</b><span>报名</span></div><div><b class="num ${p.arr ? 'g' : ''}">${p.arr}/${o.qty}</b><span>到岗</span></div></div>${p.rec ? `<div class="chips">${chip(p.rec + ' 人待确认到岗', 'w')}</div>` : ''}` : o.status === 'review' ? '<div class="meta">平台复核中，通过后上线</div>' : ''}</button>`; }).join('')}</div>` : empty('还没有发布过订单', '贴一段招聘文字，几秒就能发出去')}
-  ${btn(ic('plus', 20) + '发布订单', 'tab', 'publish', 'block')}
+  ${btn(ic('plus', 20) + '发招聘', 'openNewPost', null, 'block')}
   ${list.length ? btn(ic('refresh', 18) + '再发一单（照着最近一张）', 'repost', list[0].id, 'sec block') : ''}`;
 }
 
@@ -1198,7 +1201,7 @@ function entPublish(e) {
     <div class="fld"><label>招聘有效期</label>${opts('exp', [['3', '3 天'], ['7', '7 天'], ['15', '15 天'], ['30', '30 天']], '7')}</div>
   </div>
   ${needReqCard()}` : '');
-  return `${hdr('发布订单', verified ? '像发微信群一样，贴一段话就能发出去' : '贴一段招聘文字，自动识别，核对后提交', bellBtn())}
+  return `${ui.pubPage ? '' : hdr('发布订单', verified ? '像发微信群一样，贴一段话就能发出去' : '贴一段招聘文字，自动识别，核对后提交', bellBtn())}
   ${verifyBanner(e)}
   ${pubTop(e, c, verified)}
   ${pubSummary(f, e)}
@@ -1207,11 +1210,11 @@ function entPublish(e) {
 }
 function broadcastNewOrder(o) {
   if (!o) return; const oid = o.id, pri = o.priorityUntil && o.priorityUntil > T() ? (o.priorityAgents || []) : null;
-  vals('agents').filter(a => a.cert === 'verified' && a.notifyOrder !== false && !blocksEnt(a.id, o.entId) && !isBlocked(oid, a.id)).forEach(a => {
+  vals('agents').filter(a => a.cert === 'verified' && a.notifyOrder !== false && !blocksEnt(a.id, o.entId) && !isBlocked(oid, a.id) && (o.pub || isMember(a.id, o.entId))).forEach(a => {
     if (pri && !pri.includes(a.id)) return;
     const fol = isFollow(a.id, o.entId), sub = !!a.vip && subMatch(a, o);
     if (a.notifyMode === 'follow' && !fol && !sub && !pri) return;
-    const title = pri ? '收藏你的企业先发给你' : fol ? '你关注的企业发新单了' : sub ? '符合你订阅的新单' : '新订单';
+    const title = pri ? '收藏你的企业先发给你' : isMember(a.id, o.entId) ? `${o.entName} 群里发了新招聘` : fol ? '你关注的企业发新单了' : sub ? '符合你订阅的新单' : '新订单';
     notify('agent', a.id, title, `${o.entName} 招 ${o.qty} 人「${o.title}」（${o.area}），返费 ${feeTxt(o.fee)}。${pri ? '15 分钟内别家中介看不到。' : ''}`, `n-new-${oid}-${a.id}`);
   });
 }
@@ -1256,6 +1259,7 @@ async function doPublish(f, e, src) {
   const doc = { entId: e.id, entName: e.name, title: f.title, area: f.area, qty: f.qty, pay: { amount: f.pay, unit: f.payUnit }, fee, tags: f.tags, urgent: f.urgent, firstHand: true, desc: f.desc, when: f.when || '', slot: f.slot !== undefined ? f.slot : whenSlot(f.when || '', T()), minTier: f.minTier || 'any', tiers: f.tiers || null, needCands: !!f.needCands, need: f.need || [], req: f.req || {}, status: verified ? 'open' : 'review', createdAt: T(), repriceCount: 0 };
   if (vid) doc.video = vid;
   doc.expireAt = T() + Math.max(1, +F('exp', '7') || 7) * DAY;
+  { const want = F('pubOut', grpMembers(e.id).length === 0); doc.pub = !!want && (!!e.vip || promoUsed(e.id) < GRP_FREE_PROMO); if (doc.pub) doc.pubAt = T(); ui.promoDenied = !!want && !doc.pub; }
   { const lc = locFromForm('lc_'); if (lc) { doc.loc = lc; await rememberAddr(lc); } }
   const imgs = ui.form._imgs || []; if (imgs.length) doc.imgs = await saveMedia(oid, e.id, imgs.slice(0, 6));
   const favs = F('prio', false) ? myFavs(e.id) : [];
@@ -1265,8 +1269,8 @@ async function doPublish(f, e, src) {
   ui.feeCut = !!src && stripFee(src) !== String(src).trim();
   await put('msgs', 'm-must-' + oid, { oid, ch: 'pub', kind: 'card', role: 'ent', fromId: e.id, name: e.name, text: '', card: mustCard(src ? first : ''), createdAt: T() + 1 });
   if (verified) broadcastNewOrder(Object.assign({ id: oid }, doc)); else notify('ops', 'ops', '待复核订单', `${e.name} 的首张订单「${f.title}」待复核。`);
-  ui.form = {}; ui.tab.ent = 'orders'; ui.nav.ent = [{ p: 'order', id: oid }, { p: 'chat', id: oid }]; ui.forceBottom = true; render(); setTimeout(() => { const sc = document.querySelector('.scr'); if (sc) sc.scrollTop = 0; }, 40);   /* 发完直接进订单群（从招聘信息的开头看起），返回一次就是订单页 */
-  toast((verified ? '已发布，中介马上能看到。发布后随时可以改' : '已提交审核，通过后上线') + (ui.feeCut ? '。原文里的收费内容已去掉，没有发进群里' : ''), ui.feeCut ? 4500 : undefined);
+  ui.form = {}; ui.tab.ent = 'grp'; ui.nav.ent = []; ui.gJump = oid; render();   /* 发完直接进订单群（从招聘信息的开头看起），返回一次就是订单页 */
+  toast((verified ? (doc.pub ? '已发到群里，并推广到群外。发布后随时可以改' : '已发到群里，群里的中介能直接接单。发布后随时可以改') : '已提交审核，通过后上线') + (ui.promoDenied ? '。本月推广名额用完了，这条只发在群里' : '') + (ui.feeCut ? '。原文里的收费内容已去掉，没有发进群里' : ''), ui.feeCut || ui.promoDenied ? 4500 : undefined);
 }
 
 /* ---------- 企业动作 ---------- */
@@ -1279,7 +1283,7 @@ Object.assign(ACT, {
     f.minTier = o.minTier || 'any'; f.tiers = needTiers(o) ? needTiers(o).slice() : []; f.needCands = !!o.needCands; f.need = (o.need || []).slice(); { const q = o.req || {}; f.rq_gender = q.gender || ''; f.rq_amin = q.ageMin || ''; f.rq_amax = q.ageMax || ''; f.rq_h = q.height || ''; f.rq_cert = q.cert || ''; if (q.certs && q.certs.length) { f.certs = q.certs.slice(); f.certPhoto = !!q.certPhoto; f._certInit = true; } }
     (o.tags || []).forEach(t => { if (TAGS.includes(t)) f['tag_' + t] = true; });
     f['_c_tag_'] = (o.tags || []).filter(t => !TAGS.includes(t));
-    ui.form = f; ui.tab.ent = 'publish'; ui.nav.ent = []; ui.sheet = null; render();
+    ui.form = f; ui.tab.ent = 'grp'; ui.nav.ent = [{ p: 'newpost' }]; ui.sheet = null; render();
   },
   repostOff: () => { ui.form = {}; render(); },
   pubMore: () => { ui.form._more = !ui.form._more; render(); },
@@ -1365,7 +1369,7 @@ const myName = () => sess.role === 'agent' ? (A() || {}).name : sess.role === 'e
 const cmpT = (a, b) => (a.createdAt - b.createdAt) || String(a.id).localeCompare(String(b.id));
 const pubMsgs = oid => vals('msgs').filter(m => m.oid === oid && m.ch !== 'dm').sort(cmpT);
 const dmMsgs = (oid, aid) => vals('msgs').filter(m => m.oid === oid && m.ch === 'dm' && m.aid === aid).sort(cmpT);
-const convMsgs = (oid, aid) => aid ? dmMsgs(oid, aid) : pubMsgs(oid);
+const convMsgs = (oid, aid) => (typeof grpConvMsgs === 'function' && String(oid).indexOf('g-') === 0) ? grpConvMsgs(String(oid).slice(2)) : (aid ? dmMsgs(oid, aid) : pubMsgs(oid));
 const isMine = m => m.role === sess.role && m.fromId === myId();
 const hm = ts => { const d = new Date(ts); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
 const tlabel = ts => ymd(ts) === ymd(T()) ? hm(ts) : fmtDate(ts);
@@ -1415,11 +1419,12 @@ function convs() {
     vals('orders').filter(o => o.entId === E().id).forEach(o => dmAgents(o.id).forEach(aid => { if (D.agents[aid] && !isBlocked(o.id, aid)) out.push({ oid: o.id, aid, last: last(dmMsgs(o.id, aid)), un: unreadIn(o.id, aid) }); }));
   } else if (sess.role === 'agent' && A()) {
     const me = A().id;
+    /* 第七版：每家企业一个群，一行（原来每张订单一个群的行并进来了） */
+    if (typeof myGroups === 'function') myGroups().forEach(e => { const ms = convMsgs('g-' + e.id, null); out.push({ oid: 'g-' + e.id, aid: null, grp: e.id, last: last(ms), un: unreadIn('g-' + e.id, null) }); });
     vals('orders').forEach(o => {
       if (isBlocked(o.id, me)) return;
       const dm = dmMsgs(o.id, me);
       if (dm.length) out.push({ oid: o.id, aid: me, last: last(dm), un: unreadIn(o.id, me) });
-      if (members(o.id).includes(me)) out.push({ oid: o.id, aid: null, last: last(pubMsgs(o.id)), un: unreadIn(o.id, null) });
     });
   }
   return out.sort((x, y) => ((y.last ? y.last.createdAt : 0) - (x.last ? x.last.createdAt : 0)));
@@ -1582,18 +1587,27 @@ function dmComposer(oid, aid) {
 
 /* ---------- 消息列表（像微信：所有会话按最新时间排在一起） ---------- */
 function chatsPage() {
-  const L = convs();
+  /* 第七版：消息 = 企业群（每家企业一行）+ 私聊（每张订单、每家中介一行） */
+  const isE = sess.role === 'ent', L = convs();
   const row = c => {
-    const o = D.orders[c.oid] || {}, isE = sess.role === 'ent', l = c.last;
-    const title = c.aid ? (isE ? (D.agents[c.aid] || {}).name : o.entName) : `${o.title} · 订单群`;
-    const sub = c.aid ? o.title : `${o.entName} 的群消息`;
+    const l = c.last;
+    if (c.grp) {
+      const e = D.ents[c.grp] || {}, live = vals('orders').filter(o => o.entId === c.grp && grpLive(o) && (isMember(myId(), c.grp) || o.pub)).length;
+      const pv = l ? (l.kind === 'sys' ? l.text : mpv(l)) : '企业还没发招聘';
+      return `<button class="cv" data-a="openChat" data-arg="${esc(c.oid)}">${avatar(e.name)}<span class="t"><b><span>${esc(e.name)} 的招聘群</span><small>${l ? ago(l.createdAt) : ''}</small></b><span class="s">招聘中 ${live} 条</span><span class="s">${esc(pv)}</span></span>${c.un ? `<span class="n">${c.un}</span>` : ''}</button>`;
+    }
+    const o = D.orders[c.oid] || {};
+    const title = isE ? (D.agents[c.aid] || {}).name : o.entName;
     const pv = l ? (l.kind === 'sys' ? l.text : (isMine(l) ? '我：' : '') + mpv(l)) : '暂无消息';
-    const arg = c.aid ? (isE ? c.oid + '|' + c.aid : c.oid) : c.oid;
-    return `<button class="cv" data-a="${c.aid ? 'openDm' : 'openChat'}" data-arg="${esc(arg)}">${avatar(title)}<span class="t"><b><span>${esc(title)}</span><small>${l ? ago(l.createdAt) : ''}</small></b><span class="s">${esc(sub)}</span><span class="s">${esc(pv)}</span></span>${c.un ? `<span class="n">${c.un}</span>` : ''}</button>`;
+    const arg = isE ? c.oid + '|' + c.aid : c.oid;
+    return `<button class="cv" data-a="openDm" data-arg="${esc(arg)}">${avatar(title)}<span class="t"><b><span>${esc(title)}</span><small>${l ? ago(l.createdAt) : ''}</small></b><span class="s">${esc(o.title)}</span><span class="s">${esc(pv)}</span></span>${c.un ? `<span class="n">${c.un}</span>` : ''}</button>`;
   };
-  return `${hdr('消息', sess.role === 'ent' ? '每家中介一个私聊，别家看不到' : '企业私聊和订单群消息', bellBtn())}
-  ${tip(sess.role + '-chats', sess.role === 'ent' ? '这里是和每家中介的私聊，别家看不到。发给所有中介的消息，在每张订单里的“订单群”发。' : '订单群里只有企业能发言，你只能看。企业发来“要回复”的通知，点同意或不同意就行，别家看不到。想问企业，点“私聊”。')}
-  ${L.length ? `<div class="grp">${L.map(row).join('')}</div>` : empty('还没有消息', sess.role === 'ent' ? '中介来问或接了你的订单后，会在这里出现' : '在“单子”里点“问企业”，就能私聊企业')}`;
+  return `${hdr('消息', isE ? '每家中介一个私聊，别家看不到' : '企业群和私聊', bellBtn())}
+  ${isE ? '' : agentTop(A())}
+  ${tip(sess.role + '-chats2', isE ? '这里是和每家中介的私聊，别家看不到。发给整个群的消息和招聘，在“群”页签里发。' : '企业群里每条招聘都能直接点“接这单”；有问题点“问企业”，私聊里问，别家中介看不到。')}
+  ${isE ? '' : `<button class="lnk" data-a="openGrpJoin">+ 有企业给了邀请码？加入企业群</button>`}
+  ${L.length ? `<div class="grp">${L.map(row).join('')}</div>` : empty('还没有消息', isE ? '中介来问或接了你的招聘后，会在这里出现' : '企业给你邀请码，就能加入它的群；或者去“单子”里点“问企业”')}
+  ${!isE && !L.length ? `<div class="btns">${btn('去“单子”里找一张', 'tab', 'pool', 'block')}${btn('输入邀请码加入企业群', 'openGrpJoin', null, 'sec block')}</div>` : ''}`;
 }
 
 /* ---------- 群成员管理 ---------- */
@@ -1944,7 +1958,7 @@ const blocksEnt = (aid, eid) => hasF('ba', aid, eid);
 const gBlocked = (oid, aid) => { const o = D.orders[oid]; return !!o && hasF('be', o.entId, aid); };
 /* 企业选了“先发给收藏的中介”时，15 分钟内别家看不到、也接不了 */
 const prio = (o, aid) => !o.priorityUntil || T() >= o.priorityUntil || (o.priorityAgents || []).includes(aid) || liveClaims(o.id).some(c => c.agentId === aid);
-const visibleOrder = (o, a) => o.status === 'open' && !isExpired(o) && !isBlocked(o.id, a.id) && !blocksEnt(a.id, o.entId) && prio(o, a.id);
+const visibleOrder = (o, a) => o.status === 'open' && !isExpired(o) && !isBlocked(o.id, a.id) && !blocksEnt(a.id, o.entId) && prio(o, a.id) && (!!o.pub || isMember(a.id, o.entId) || liveClaims(o.id).some(c => c.agentId === a.id));
 const coopN = (aid, eid) => vals('claims').filter(c => c.agentId === aid && c.entId === eid && c.status !== 'withdrawn' && c.status !== 'cancelled').length;
 const subMatch = (a, o) => { const s = a.subs || {}; if (!s.kw && !s.area) return false; return (!s.kw || String(o.title).includes(s.kw)) && (!s.area || String(o.area).includes(s.area)); };
 

@@ -48,8 +48,9 @@ function pubFoot(e, c, verified) {
   const u = ui.form || {}, ready = u._from || u._manual || u._n != null;
   const bad = c.items.filter(i => !i.ok || i.warn);
   return `${verifyBlock(e)}${ready ? `${bad.length ? `<div class="card stack">${bad.map(i => `<div class="rowx top" style="gap:10px;color:${i.warn ? 'var(--warn-ink)' : 'var(--bad-ink)'}">${ic('alert', 18, 2.4)}<span style="color:var(--ink)">${esc(i.t)}</span></div>`).join('')}</div>` : ''}
+  ${pubOutBox(e)}
   ${btn(verified ? '发布订单' : '提交审核', 'publishGo', null, 'block', c.ok ? '' : 'disabled')}
-  <div class="hint">发布后，所有已认证中介会立刻在单子里看到，并收到微信提醒。</div>` : ''}`;
+  <div class="hint">发布后先发在你的群里，群里的中介能直接报名并收到提醒。</div>` : ''}`;
 }
 Object.assign(ACT, {
   pubManual: () => { ui.form._manual = true; render(); setTimeout(() => { const i = document.getElementById('f-title'); if (i) i.scrollIntoView({ block: 'center' }); }, 30); },
@@ -178,7 +179,7 @@ Object.assign(ACT, {
     el.scrollTo({ top: k[i].offsetTop - k[0].offsetTop, behavior: dkReduced() ? 'auto' : 'smooth' });
   },
   deckReset: () => { ui.deckIdx = 0; render(); },
-  deckHome: () => { flushDeck(); ui.tab.agent = 'home'; ui.nav.agent = []; ui.sheet = null; render(); }
+  deckHome: () => { flushDeck(); ui.tab.agent = 'pool'; ui.nav.agent = []; ui.sheet = null; render(); }
 });
 (function () {
   const s0 = ACT.seg, t0 = ACT.tab;

@@ -169,9 +169,9 @@ function doJump(id) {
 })();
 
 /* ---------- 五、会话的名字、怎么打开 ---------- */
-const cvTitleOf = k => { const [oid, aid] = String(k).split('|'), o = D.orders[oid] || {}; return aid ? (sess.role === 'ent' ? (D.agents[aid] || {}).name || '中介' : o.entName || '企业') : (o.title || '订单') + ' · 订单群'; };
-const cvSubOf = k => { const [oid, aid] = String(k).split('|'), o = D.orders[oid] || {}; return aid ? (o.title || '') : (o.entName || '') + ' 的群消息'; };
-const cvOpenOf = k => { const [oid, aid] = String(k).split('|'); return aid ? { a: 'openDm', arg: sess.role === 'ent' ? oid + '|' + aid : oid } : { a: 'openChat', arg: oid }; };
+const cvTitleOf = k => { const [oid, aid] = String(k).split('|'), o = D.orders[oid] || {}; if (oid.indexOf('g-') === 0) return ((D.ents[oid.slice(2)] || {}).name || '企业') + ' 的招聘群'; return aid ? (sess.role === 'ent' ? (D.agents[aid] || {}).name || '中介' : o.entName || '企业') : (o.title || '订单') + ' · 订单群'; };
+const cvSubOf = k => { const [oid, aid] = String(k).split('|'), o = D.orders[oid] || {}; if (oid.indexOf('g-') === 0) return '企业群 · 招聘和群消息'; return aid ? (o.title || '') : (o.entName || '') + ' 的群消息'; };
+const cvOpenOf = k => { const [oid, aid] = String(k).split('|'); if (oid.indexOf('g-') === 0) return { a: 'openGrp', arg: oid.slice(2) }; return aid ? { a: 'openDm', arg: sess.role === 'ent' ? oid + '|' + aid : oid } : { a: 'openChat', arg: oid }; };
 const seenMsg = (m, P) => { P = P || cvPrefs(); return !((P.del || {})[m.id] || (((P.clr || {})[mkey(m)] || 0) >= m.createdAt)); };
 
 /* 搜索时用的文字：名字、内容、卡片标题和各行；别人的手机号等不参与搜索 */

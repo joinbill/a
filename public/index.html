@@ -12,7 +12,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/png" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<title>中介招聘平台 第六版</title>
+<title>中介招聘平台 第七版</title>
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.4 system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <style>
 /* Layout: desktop = left rail (roles + test route) | phone-width app column; phone = role switch on top, app fills screen. Ops console widens the column. Look: flat, WeChat-like (grey ground, white cells, hairlines, one green). */
@@ -922,10 +922,41 @@ html.big{--fs:1.22}
 .stepbar .sg.cur i{background:var(--card);box-shadow:0 0 0 3px var(--accent) inset}
 .stepbar .sg.cur{color:var(--mint-ink);font-weight:600}
 .stepbar .nx{margin:10px 6px 0;font-size:calc(13.5px*var(--fs));color:var(--ink)}
+
+/* ---- 第七版：企业群 ---- */
+.cm.gp{width:100%;scroll-margin-top:96px}
+.cm.gp .cb{max-width:calc(100% - 44px);width:100%}
+.cm.gp.me .cb{align-items:stretch}
+.cm.gp .mc.fpc{width:100%}
+.gps{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--line);font-size:calc(13px*var(--fs));color:var(--ink2)}
+.gps b{color:var(--ink);font-weight:600}
+.gpf{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.gpf .btn{flex:1 1 auto;min-width:0;white-space:nowrap}
+.gpf .btn.sec{flex:none}
+.cm.me .gps,.cm.me .gpf{border-color:var(--bub-me-line)}
+.cm.me .gps{color:var(--bub-me-ink)}
+.cm.me .gps b{color:var(--bub-me-ink)}
+.cm.me .gpf .btn{background:var(--bub-me-btn);color:var(--bub-me-btn-ink);border-color:transparent}
+.gtag{align-self:flex-start;font-size:calc(12px*var(--fs));color:var(--ink2);padding:0 2px;margin:2px 0 -6px}
+button.sysm{border:0;font:inherit;font-size:calc(12px*var(--fs));cursor:pointer}
+.gfeed{gap:14px}
+.glive{position:sticky;top:-14px;z-index:5;margin:0 -12px;padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+.glive.g2{top:28px}
+.glb{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;border:0;background:var(--card);border-radius:8px;padding:10px 12px;color:var(--ink);font:inherit;font-size:calc(14px*var(--fs));min-height:40px}
+.glb span{color:var(--ink2);font-size:calc(13px*var(--fs))}
+.gll{display:flex;flex-direction:column;margin-top:6px;background:var(--card);border-radius:8px;overflow:hidden;max-height:40vh;overflow-y:auto}
+.glr{display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;border-top:1px solid var(--line);background:none;padding:10px 12px;text-align:left;color:var(--ink);font:inherit;font-size:calc(14.5px*var(--fs));min-height:44px}
+.glr:first-child{border-top:0}
+.glr .t{display:flex;flex-direction:column;min-width:0}
+.glr small{color:var(--ink2);font-size:calc(12px*var(--fs))}
+.glr .n{flex:none;color:var(--mint-ink);font-weight:600;font-size:calc(13px*var(--fs))}
+.gempty{text-align:center;padding:26px 16px;color:var(--ink2);display:flex;flex-direction:column;align-items:center;gap:8px}
+.gempty b{color:var(--ink);font-size:calc(16px*var(--fs))}
+.gempty p{margin:0;font-size:calc(14px*var(--fs));line-height:1.6}
 </style>
 
 <div id="root"></div>
-<script id="seed-data" type="application/json">{"docs":{"agents/a1":{"cert":"verified","createdAt":{"$ago":720},"licExpire":"2027-08-31","licNo":"演示-粤东-0012","name":"老周劳务","notifyOrder":true,"phone":"13700000001","supPhone":"0769-0000-0012","vip":false},"agents/a2":{"cert":"verified","createdAt":{"$ago":700},"licExpire":"2027-05-20","licNo":"演示-粤中-0038","name":"阿梅人力","notifyOrder":true,"phone":"13700000002","supPhone":"0757-0000-0038","vip":true},"agents/a3":{"cert":"none","createdAt":{"$ago":2},"name":"新来的小林","notifyOrder":true,"phone":"","vip":false},"claims/c1":{"agentId":"a2","createdAt":{"$ago":2.5},"deadline":{"$ago":-21.5},"entId":"e1","lockedFee":{"amount":2,"mode":"hour"},"lockedPay":{"amount":22,"unit":"小时"},"orderId":"o1","qty":5,"status":"active"},"ents/e1":{"contact":"陈经理","createdAt":{"$ago":900},"credit":{"disputes":1,"late":1,"payDays":6,"stmts":8},"docs":{"authz":true,"license":true,"realname":true},"hist":{"cancel":1,"done":36,"honor":96,"reprice":2},"name":"东莞鑫达电子厂","phone":"13600000001","verify":"verified"},"ents/e2":{"contact":"林店长","createdAt":{"$ago":880},"credit":{"disputes":0,"late":0,"payDays":3,"stmts":12},"docs":{"authz":true,"license":true,"realname":true},"hist":{"cancel":0,"done":18,"honor":98,"reprice":1},"name":"好味来连锁餐饮","phone":"13600000002","verify":"verified"},"ents/e3":{"contact":"黄主管","createdAt":{"$ago":860},"credit":{"disputes":3,"late":4,"payDays":15,"stmts":9},"docs":{"authz":true,"license":true,"realname":true},"hist":{"cancel":2,"done":52,"honor":92,"reprice":3},"name":"恒安保安服务公司","phone":"13600000003","verify":"verified"},"ents/e4":{"contact":"刘先生","createdAt":{"$ago":3},"credit":{"disputes":0,"late":0,"stmts":0},"docs":{"authz":false,"license":false,"realname":false},"hist":{"cancel":0,"done":0,"honor":100,"reprice":0},"name":"新到企业（待核验）","phone":"13600000004","verify":"none"},"ents/e5":{"contact":"吴主管","createdAt":{"$ago":840},"credit":{"disputes":0,"late":1,"payDays":8,"stmts":5},"docs":{"authz":true,"license":true,"realname":true},"hist":{"cancel":0,"done":27,"honor":100,"reprice":0},"name":"顺达仓储物流","phone":"13600000005","verify":"verified"},"follows/fa_a2_e1":{"at":{"$ago":24},"from":"a2","k":"fa","to":"e1"},"msgs/m1":{"ch":"pub","createdAt":{"$ago":3},"fromId":"e1","kind":"text","name":"东莞鑫达电子厂","oid":"o1","role":"ent","text":"招 20 个普工，东莞长安，22 元/小时，包吃住，返 2 元/小时。两班倒，长白班可选。"},"msgs/m2":{"aid":"a2","ch":"dm","createdAt":{"$ago":2.6},"fromId":"a2","kind":"text","name":"阿梅人力","oid":"o1","role":"agent","text":"老板，40 岁以内的能收吗？夜班有补贴不？"},"msgs/m3":{"aid":"a2","ch":"dm","createdAt":{"$ago":2.4},"fromId":"e1","kind":"text","name":"东莞鑫达电子厂","oid":"o1","role":"ent","text":"45 岁以内都可以，夜班每晚补 30。明天上午能先到 3 个最好。"},"msgs/m4":{"ch":"pub","createdAt":{"$ago":2.2},"kind":"sys","oid":"o1","text":"有中介接了 5 个名额"},"msgs/m4b":{"aid":"a2","ch":"dm","createdAt":{"$ago":2.2},"kind":"sys","oid":"o1","text":"阿梅人力 接了 5 个名额"},"msgs/m5":{"ch":"pub","createdAt":{"$ago":8},"fromId":"e3","kind":"text","name":"恒安保安服务公司","oid":"o3","role":"ent","text":"招 8 个商场保安，广州天河，4800 元/月，五险包住，返 200 元/月连返 6 个月。需要退伍或有保安证。"},"msgs/m6":{"aid":"a1","ch":"dm","createdAt":{"$ago":1},"fromId":"a1","kind":"text","name":"老周劳务","oid":"o3","role":"agent","text":"保安证没有的，能先上岗再补吗？"},"msgs/m7":{"card":{"body":"明天急需 5 个人，能报吗？","mode":"need","opts":["我来报人","这次不行"],"quit":false,"reqs":[],"rows":[],"t":"gask","title":"企业急需人，请回复","to":["a2"]},"ch":"pub","createdAt":{"$ago":1},"fromId":"e1","kind":"card","name":"东莞鑫达电子厂","oid":"o1","role":"ent","text":""},"orders/o1":{"area":"东莞长安","createdAt":{"$ago":3},"desc":"两班倒，长白班可选","entId":"e1","entName":"东莞鑫达电子厂","fee":{"amount":2,"mode":"hour"},"firstHand":true,"pay":{"amount":22,"unit":"小时"},"qty":20,"repriceCount":0,"status":"open","tags":["包吃","包住"],"title":"电子厂普工","urgent":false},"orders/o2":{"area":"深圳南山","createdAt":{"$ago":5},"desc":"晚班 17:00-23:00","entId":"e2","entName":"好味来连锁餐饮","fee":{"amount":15,"mode":"day"},"firstHand":true,"pay":{"amount":180,"unit":"天"},"qty":6,"repriceCount":0,"status":"open","tags":["包吃"],"title":"餐厅服务员","urgent":true},"orders/o3":{"area":"广州天河","createdAt":{"$ago":8},"desc":"需要退伍或有保安证","entId":"e3","entName":"恒安保安服务公司","fee":{"amount":200,"mode":"month","months":6},"firstHand":true,"pay":{"amount":4800,"unit":"月"},"qty":8,"repriceCount":0,"status":"open","tags":["五险","包住"],"title":"商场保安","urgent":false},"orders/o4":{"area":"佛山南海","createdAt":{"$ago":12},"desc":"","entId":"e5","entName":"顺达仓储物流","fee":{"amount":300,"mode":"once"},"firstHand":true,"pay":{"amount":20,"unit":"小时"},"qty":12,"repriceCount":0,"status":"open","tags":["长白班"],"title":"仓库分拣","urgent":false},"orders/o5":{"area":"东莞南城","createdAt":{"$ago":20},"desc":"","entId":"e3","entName":"恒安保安服务公司","fee":{"amount":20,"mode":"day"},"firstHand":true,"pay":{"amount":3800,"unit":"月"},"qty":5,"repriceCount":0,"status":"open","tags":["包住"],"title":"小区保安","urgent":false},"orders/o6":{"area":"深圳福田","createdAt":{"$ago":30},"desc":"","entId":"e2","entName":"好味来连锁餐饮","fee":{"amount":200,"mode":"once"},"firstHand":true,"pay":{"amount":170,"unit":"天"},"qty":4,"repriceCount":0,"status":"open","tags":["包吃","包住"],"title":"后厨配菜","urgent":false},"people/p_a1_13800000011":{"agentId":"a1","createdAt":{"$ago":40},"from":"manual","name":"孙七","phone":"13800000011"},"people/p_a1_13800000012":{"agentId":"a1","createdAt":{"$ago":30},"from":"paste","name":"周八","phone":"13800000012"},"people/p_a1_13800000013":{"agentId":"a1","consent":true,"createdAt":{"$ago":20},"from":"worker","name":"吴九","phone":"13800000013","want":"保安"},"people/p_a1_13800000014":{"agentId":"a1","createdAt":{"$ago":10},"from":"paste","name":"","phone":"13800000014"},"people/p_a1_13800000015":{"agentId":"a1","createdAt":{"$ago":6},"from":"manual","name":"郑十","phone":"13800000015"},"people/p_a2_13800000001":{"agentId":"a2","createdAt":{"$ago":6},"from":"manual","name":"张三","phone":"13800000001"},"people/p_a2_13800000002":{"agentId":"a2","createdAt":{"$ago":5},"from":"manual","name":"李四","phone":"13800000002"},"people/p_a2_13800000003":{"agentId":"a2","createdAt":{"$ago":8},"from":"paste","name":"王五","phone":"13800000003","ref":{"name":"王小明","phone":"13900000001","amt":100,"note":"到岗满 7 天发","at":{"$ago":2}}},"people/p_a2_13800000004":{"agentId":"a2","consent":true,"createdAt":{"$ago":5},"from":"worker","name":"赵六","phone":"13800000004","want":"仓库"},"signups/s1":{"agentId":"a2","claimId":"c1","createdAt":{"$ago":4},"entId":"e1","from":"worker","name":"张三","orderId":"o1","ownerAt":null,"phone":"13800000001","recAt":{"$ago":3},"regAt":{"$ago":6},"remind":true,"status":"recommended"},"signups/s2":{"agentId":"a2","claimId":"c1","createdAt":{"$ago":2},"entId":"e1","from":"agent","name":"李四","orderId":"o1","ownerAt":null,"phone":"13800000002","recAt":null,"regAt":{"$ago":5},"remind":false,"status":"signup"},"msgs/m_chg_o3":{"oid":"o3","ch":"pub","kind":"card","role":"ent","fromId":"e3","name":"恒安保安服务公司","text":"","createdAt":{"$ago":0.4},"card":{"t":"change","title":"企业修改了订单","rows":[{"k":"返费","from":"180 元/月","to":"200 元/月"}],"mode":"money","quit":true,"to":[],"reqs":[],"note":""}},"msgs/m_chg_o4":{"oid":"o4","ch":"pub","kind":"card","role":"ent","fromId":"e5","name":"顺达仓储物流","text":"","createdAt":{"$ago":3},"card":{"t":"change","title":"企业修改了订单","rows":[{"k":"招聘人数","from":"10 人","to":"12 人"}],"mode":"time","quit":true,"to":[],"reqs":[],"note":""}},"looks/o3_a1":{"oid":"o3","aid":"a1","at":{"$ago":1.2}},"looks/o3_a3":{"oid":"o3","aid":"a3","at":{"$ago":2.5}},"looks/o4_a1":{"oid":"o4","aid":"a1","at":{"$ago":4}},"looks/o4_a3":{"oid":"o4","aid":"a3","at":{"$ago":6}},"looks/o2_a1":{"oid":"o2","aid":"a1","at":{"$ago":5}},"looks/o1_a1":{"oid":"o1","aid":"a1","at":{"$ago":3}},"looks/o1_a3":{"oid":"o1","aid":"a3","at":{"$ago":7}},"looks/o5_a3":{"oid":"o5","aid":"a3","at":{"$ago":2}},"watches/o3_a1":{"oid":"o3","aid":"a1","at":{"$ago":1}},"watches/o3_a3":{"oid":"o3","aid":"a3","at":{"$ago":2.4}},"watches/o4_a3":{"oid":"o4","aid":"a3","at":{"$ago":5.5}}}}</script>
+<script id="seed-data" type="application/json">{"docs":{"agents/a1":{"cert":"verified","createdAt":{"$ago":720},"licExpire":"2027-08-31","licNo":"演示-粤东-0012","name":"老周劳务","notifyOrder":true,"phone":"13700000001","supPhone":"0769-0000-0012","vip":false},"agents/a2":{"cert":"verified","createdAt":{"$ago":700},"licExpire":"2027-05-20","licNo":"演示-粤中-0038","name":"阿梅人力","notifyOrder":true,"phone":"13700000002","supPhone":"0757-0000-0038","vip":true},"agents/a3":{"cert":"none","createdAt":{"$ago":2},"name":"新来的小林","notifyOrder":true,"phone":"","vip":false},"claims/c1":{"agentId":"a2","createdAt":{"$ago":2.5},"deadline":{"$ago":-21.5},"entId":"e1","lockedFee":{"amount":2,"mode":"hour"},"lockedPay":{"amount":22,"unit":"小时"},"orderId":"o1","qty":5,"status":"active"},"ents/e1":{"contact":"陈经理","createdAt":{"$ago":900},"credit":{"disputes":1,"late":1,"payDays":6,"stmts":8},"docs":{"authz":true,"license":true,"realname":true},"hist":{"cancel":1,"done":36,"honor":96,"reprice":2},"name":"东莞鑫达电子厂","phone":"13600000001","verify":"verified","inviteCode":"XD2026"},"ents/e2":{"contact":"林店长","createdAt":{"$ago":880},"credit":{"disputes":0,"late":0,"payDays":3,"stmts":12},"docs":{"authz":true,"license":true,"realname":true},"hist":{"cancel":0,"done":18,"honor":98,"reprice":1},"name":"好味来连锁餐饮","phone":"13600000002","verify":"verified","inviteCode":"HWL2026"},"ents/e3":{"contact":"黄主管","createdAt":{"$ago":860},"credit":{"disputes":3,"late":4,"payDays":15,"stmts":9},"docs":{"authz":true,"license":true,"realname":true},"hist":{"cancel":2,"done":52,"honor":92,"reprice":3},"name":"恒安保安服务公司","phone":"13600000003","verify":"verified","inviteCode":"HA2026"},"ents/e4":{"contact":"刘先生","createdAt":{"$ago":3},"credit":{"disputes":0,"late":0,"stmts":0},"docs":{"authz":false,"license":false,"realname":false},"hist":{"cancel":0,"done":0,"honor":100,"reprice":0},"name":"新到企业（待核验）","phone":"13600000004","verify":"none"},"ents/e5":{"contact":"吴主管","createdAt":{"$ago":840},"credit":{"disputes":0,"late":1,"payDays":8,"stmts":5},"docs":{"authz":true,"license":true,"realname":true},"hist":{"cancel":0,"done":27,"honor":100,"reprice":0},"name":"顺达仓储物流","phone":"13600000005","verify":"verified","inviteCode":"SD2026"},"follows/fa_a2_e1":{"at":{"$ago":24},"from":"a2","k":"fa","to":"e1"},"msgs/m2":{"aid":"a2","ch":"dm","createdAt":{"$ago":2.6},"fromId":"a2","kind":"text","name":"阿梅人力","oid":"o1","role":"agent","text":"老板，40 岁以内的能收吗？夜班有补贴不？"},"msgs/m3":{"aid":"a2","ch":"dm","createdAt":{"$ago":2.4},"fromId":"e1","kind":"text","name":"东莞鑫达电子厂","oid":"o1","role":"ent","text":"45 岁以内都可以，夜班每晚补 30。明天上午能先到 3 个最好。"},"msgs/m4":{"ch":"pub","createdAt":{"$ago":2.2},"kind":"sys","oid":"o1","text":"有中介接了 5 个名额"},"msgs/m4b":{"aid":"a2","ch":"dm","createdAt":{"$ago":2.2},"kind":"sys","oid":"o1","text":"阿梅人力 接了 5 个名额"},"msgs/m6":{"aid":"a1","ch":"dm","createdAt":{"$ago":1},"fromId":"a1","kind":"text","name":"老周劳务","oid":"o3","role":"agent","text":"保安证没有的，能先上岗再补吗？"},"msgs/m7":{"card":{"body":"明天急需 5 个人，能报吗？","mode":"need","opts":["我来报人","这次不行"],"quit":false,"reqs":[],"rows":[],"t":"gask","title":"企业急需人，请回复","to":["a2"]},"ch":"pub","createdAt":{"$ago":1},"fromId":"e1","kind":"card","name":"东莞鑫达电子厂","oid":"o1","role":"ent","text":""},"orders/o1":{"area":"东莞长安","createdAt":{"$ago":3},"desc":"两班倒，长白班可选","entId":"e1","entName":"东莞鑫达电子厂","fee":{"amount":2,"mode":"hour"},"firstHand":true,"pay":{"amount":22,"unit":"小时"},"qty":20,"repriceCount":0,"status":"open","tags":["包吃","包住"],"title":"电子厂普工","urgent":false,"pub":true},"orders/o2":{"area":"深圳南山","createdAt":{"$ago":5},"desc":"晚班 17:00-23:00","entId":"e2","entName":"好味来连锁餐饮","fee":{"amount":15,"mode":"day"},"firstHand":true,"pay":{"amount":180,"unit":"天"},"qty":6,"repriceCount":0,"status":"open","tags":["包吃"],"title":"餐厅服务员","urgent":true,"pub":true},"orders/o3":{"area":"广州天河","createdAt":{"$ago":8},"desc":"需要退伍或有保安证","entId":"e3","entName":"恒安保安服务公司","fee":{"amount":200,"mode":"month","months":6},"firstHand":true,"pay":{"amount":4800,"unit":"月"},"qty":8,"repriceCount":0,"status":"open","tags":["五险","包住"],"title":"商场保安","urgent":false,"pub":true},"orders/o4":{"area":"佛山南海","createdAt":{"$ago":12},"desc":"","entId":"e5","entName":"顺达仓储物流","fee":{"amount":300,"mode":"once"},"firstHand":true,"pay":{"amount":20,"unit":"小时"},"qty":12,"repriceCount":0,"status":"open","tags":["长白班"],"title":"仓库分拣","urgent":false,"pub":true},"orders/o5":{"area":"东莞南城","createdAt":{"$ago":20},"desc":"","entId":"e3","entName":"恒安保安服务公司","fee":{"amount":20,"mode":"day"},"firstHand":true,"pay":{"amount":3800,"unit":"月"},"qty":5,"repriceCount":0,"status":"open","tags":["包住"],"title":"小区保安","urgent":false,"pub":false},"orders/o6":{"area":"深圳福田","createdAt":{"$ago":30},"desc":"","entId":"e2","entName":"好味来连锁餐饮","fee":{"amount":200,"mode":"once"},"firstHand":true,"pay":{"amount":170,"unit":"天"},"qty":4,"repriceCount":0,"status":"open","tags":["包吃","包住"],"title":"后厨配菜","urgent":false,"pub":false},"people/p_a1_13800000011":{"agentId":"a1","createdAt":{"$ago":40},"from":"manual","name":"孙七","phone":"13800000011"},"people/p_a1_13800000012":{"agentId":"a1","createdAt":{"$ago":30},"from":"paste","name":"周八","phone":"13800000012"},"people/p_a1_13800000013":{"agentId":"a1","consent":true,"createdAt":{"$ago":20},"from":"worker","name":"吴九","phone":"13800000013","want":"保安"},"people/p_a1_13800000014":{"agentId":"a1","createdAt":{"$ago":10},"from":"paste","name":"","phone":"13800000014"},"people/p_a1_13800000015":{"agentId":"a1","createdAt":{"$ago":6},"from":"manual","name":"郑十","phone":"13800000015"},"people/p_a2_13800000001":{"agentId":"a2","createdAt":{"$ago":6},"from":"manual","name":"张三","phone":"13800000001"},"people/p_a2_13800000002":{"agentId":"a2","createdAt":{"$ago":5},"from":"manual","name":"李四","phone":"13800000002"},"people/p_a2_13800000003":{"agentId":"a2","createdAt":{"$ago":8},"from":"paste","name":"王五","phone":"13800000003","ref":{"name":"王小明","phone":"13900000001","amt":100,"note":"到岗满 7 天发","at":{"$ago":2}}},"people/p_a2_13800000004":{"agentId":"a2","consent":true,"createdAt":{"$ago":5},"from":"worker","name":"赵六","phone":"13800000004","want":"仓库"},"signups/s1":{"agentId":"a2","claimId":"c1","createdAt":{"$ago":4},"entId":"e1","from":"worker","name":"张三","orderId":"o1","ownerAt":null,"phone":"13800000001","recAt":{"$ago":3},"regAt":{"$ago":6},"remind":true,"status":"recommended"},"signups/s2":{"agentId":"a2","claimId":"c1","createdAt":{"$ago":2},"entId":"e1","from":"agent","name":"李四","orderId":"o1","ownerAt":null,"phone":"13800000002","recAt":null,"regAt":{"$ago":5},"remind":false,"status":"signup"},"msgs/m_chg_o3":{"oid":"o3","ch":"pub","kind":"card","role":"ent","fromId":"e3","name":"恒安保安服务公司","text":"","createdAt":{"$ago":0.4},"card":{"t":"change","title":"企业修改了订单","rows":[{"k":"返费","from":"180 元/月","to":"200 元/月"}],"mode":"money","quit":true,"to":[],"reqs":[],"note":""}},"msgs/m_chg_o4":{"oid":"o4","ch":"pub","kind":"card","role":"ent","fromId":"e5","name":"顺达仓储物流","text":"","createdAt":{"$ago":3},"card":{"t":"change","title":"企业修改了订单","rows":[{"k":"招聘人数","from":"10 人","to":"12 人"}],"mode":"time","quit":true,"to":[],"reqs":[],"note":""}},"looks/o3_a1":{"oid":"o3","aid":"a1","at":{"$ago":1.2}},"looks/o3_a3":{"oid":"o3","aid":"a3","at":{"$ago":2.5}},"looks/o4_a1":{"oid":"o4","aid":"a1","at":{"$ago":4}},"looks/o4_a3":{"oid":"o4","aid":"a3","at":{"$ago":6}},"looks/o2_a1":{"oid":"o2","aid":"a1","at":{"$ago":5}},"looks/o1_a1":{"oid":"o1","aid":"a1","at":{"$ago":3}},"looks/o1_a3":{"oid":"o1","aid":"a3","at":{"$ago":7}},"looks/o5_a3":{"oid":"o5","aid":"a3","at":{"$ago":2}},"watches/o3_a1":{"oid":"o3","aid":"a1","at":{"$ago":1}},"watches/o3_a3":{"oid":"o3","aid":"a3","at":{"$ago":2.4}},"watches/o4_a3":{"oid":"o4","aid":"a3","at":{"$ago":5.5}},"gmem/e3_a1":{"entId":"e3","aid":"a1","at":{"$ago":72},"by":"invite"},"gmem/e2_a2":{"entId":"e2","aid":"a2","at":{"$ago":72},"by":"invite"},"gmsgs/gm1":{"entId":"e3","role":"ent","fromId":"e3","name":"恒安保安服务公司","kind":"text","text":"小区保安这周六面试，通过的下周一到岗。有保安证的优先安排。","createdAt":{"$ago":6}},"gmsgs/gm2":{"entId":"e2","role":"ent","fromId":"e2","name":"好味来连锁餐饮","kind":"text","text":"本周后厨配菜要的人多，合适的人选尽快报给我们。","createdAt":{"$ago":10}},"msgs/m-must-o1":{"oid":"o1","ch":"pub","kind":"card","role":"ent","fromId":"e1","name":"东莞鑫达电子厂","text":"","createdAt":{"$ago":3},"card":{"t":"notice","title":"订单要求，请先看完","ntype":"other","must":true,"src":"招 20 个普工，东莞长安，22 元/小时，包吃住。两班倒，长白班可选。"}},"msgs/m-must-o3":{"oid":"o3","ch":"pub","kind":"card","role":"ent","fromId":"e3","name":"恒安保安服务公司","text":"","createdAt":{"$ago":8},"card":{"t":"notice","title":"订单要求，请先看完","ntype":"other","must":true,"src":"招 8 个商场保安，广州天河，4800 元/月，五险包住。需要退伍或有保安证。"}}}}</script>
 <script>
 /* 数据适配器：让这个页面在普通网址上也有一套和 Claude 里一样的数据接口。
  * 有云端存储（/api/db 且配了 Redis）→ 所有设备共享同一份数据，约 3 秒内同步；
@@ -1175,13 +1206,13 @@ const ic = (n, s = 20, sw = 1.8) => `<svg width="${s}" height="${s}" viewBox="0 
 const LOGO = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M8.2 11l7.6-4M8.2 13l7.6 4"/></svg>`;
 
 /* ================= 状态 ================= */
-const COLS = ['agents', 'ents', 'orders', 'claims', 'signups', 'statements', 'notices', 'priceReqs', 'tickets', 'msgs', 'blocks', 'people', 'replies', 'follows', 'media', 'xfers', 'meta'];
+const COLS = ['agents', 'ents', 'orders', 'claims', 'signups', 'statements', 'notices', 'priceReqs', 'tickets', 'msgs', 'blocks', 'people', 'replies', 'follows', 'media', 'xfers', 'gmem', 'gmsgs', 'meta'];
 const D = {}; COLS.forEach(c => { D[c] = {}; });
 const got = {}, defin = {};
 let db = null, ready = false, dbState = 'loading';
 const vals = c => Object.values(D[c]);
 const byNew = (a, b) => (b.createdAt || 0) - (a.createdAt || 0);
-const ui = { toast: '', busy: '', sheet: null, form: {}, nav: { agent: [], ent: [], worker: [] }, tab: { agent: 'home', ent: 'orders', worker: 'jobs', ops: 'overview' }, filter: 'all', seg: {}, lastKey: '', lastSk: '' };
+const ui = { toast: '', busy: '', sheet: null, form: {}, nav: { agent: [], ent: [], worker: [] }, tab: { agent: 'chats', ent: 'grp', worker: 'jobs', ops: 'overview' }, filter: 'all', seg: {}, lastKey: '', lastSk: '' };
 let sess = { role: 'agent', agent: null, ent: null, worker: null, wAgent: null };
 const ROLES = ['agent', 'ent', 'worker', 'ops'];
 const ROLE_META = { agent: ['中介', 'briefcase'], ent: ['企业', 'building'], worker: ['求职者', 'user'], ops: ['运营', 'shield'] };
@@ -1368,7 +1399,8 @@ function render() {
 }
 const acctName = r => r === 'agent' ? (A() ? A().name : '未登录') : r === 'ent' ? (E() ? E().name : '未登录') : r === 'worker' ? (sess.worker ? sess.worker.name : '未登录') : '平台运营';
 const ROUTE = [
-  ['ent', '企业一句话发布', '选「东莞鑫达电子厂」，进“发布”，把招聘话术整段贴进去，点“直接发布”。想发同样的单，在订单里点“再发一单”。'],
+  ['ent', '企业群：在群里发招聘', '选「恒安保安服务公司」，底部点“群”，点“发招聘”，把招聘话术整段贴进去发布；也可以直接在群里贴，系统会问“发成招聘吗”。默认只发在群里，点“推广到群外”才会进单子市场。'],
+  ['agent', '中介在群里直接接单', '选「老周劳务」，消息里点“恒安保安服务公司 的招聘群”，每条招聘上都有“接这单”和“问企业”。没有邀请码的企业，接了推广的单会自动进群；也可以用邀请码 HA2026 加入。'],
   ['agent', '中介先录人选', '另开窗口选「老周劳务」，底部点“人选”，点“粘贴一段话”，贴进“张三 13800000011，李四 13800000012”，识别后加入。录一次，以后每张单都能直接用。'],
   ['agent', '接单，从人选里勾人', '“单子”里点“接这单”，勾好你手里合适的人，一键接单并报给企业。没填名字的人，报给企业前会提醒补上。'],
   ['ent', '改价格或到岗时间 → 群里点同意', '企业窗口：订单里点“修改订单”，改工资、返费或到岗时间保存。已接单的中介会在订单群里看到一张卡，各自点“同意 / 不同意 / 不接这单了”，互相看不到。企业能看到汇总和名单，还能“催一下”。'],
@@ -1389,7 +1421,7 @@ const EXTRA = [
 const routeHTML = () => `<div class="rt">${ROUTE.map((s, i) => `<button class="rtl" data-a="role" data-arg="${s[0]}"><span class="no">${i + 1}</span><span><b><span class="who ${s[0]}">${ROLE_META[s[0]][0]}</span>${s[1]}</b><p>${s[2]}</p></span></button>`).join('')}</div><div class="sec-t" style="margin-top:6px">还可以试</div><div class="rt">${EXTRA.map(s => `<div class="rtl"><span class="no">+</span><span><b>${s[0]}</b><p>${s[1]}</p></span></div>`).join('')}</div>`;
 const clockHTML = () => { const o = (D.meta.clock && D.meta.clock.offsetH) || 0; return `<div class="clk">平台时间 <b>${fmtDate(T())}</b>${o ? `（已快进 ${o >= 24 ? Math.floor(o / 24) + ' 天' : ''}${o % 24 ? ' ' + (o % 24) + ' 小时' : ''}）` : ''}<br>微信、短信和实名核验都是模拟。${storeNote()}</div>`; };
 function sideHTML() {
-  return `<div class="brand"><div class="mark">${LOGO}</div><div><div class="bn">中介招聘平台</div><div class="bs">在线测试站 · 第五版</div></div></div>
+  return `<div class="brand"><div class="mark">${LOGO}</div><div><div class="bn">中介招聘平台</div><div class="bs">在线测试站 · 第七版（企业群）</div></div></div>
   <div class="rolebox"><div class="sec-t" style="margin-bottom:6px">我现在是</div>${ROLES.map(r => `<button class="rl ${sess.role === r ? 'on' : ''}" data-a="role" data-arg="${r}"><span class="ri">${ic(ROLE_META[r][1], 20)}</span><span style="min-width:0"><b>${ROLE_META[r][0]}</b><span class="s">${esc(acctName(r))}</span></span></button>`).join('')}</div>
   <div><div class="sec-t" style="margin-bottom:6px">测试路线（可多开窗口）</div>${routeHTML()}</div>${clockHTML()}`;
 }
@@ -1452,8 +1484,8 @@ Object.assign(ACT, {
   setf: a => { const i = a.indexOf('|'); ui.form[a.slice(0, i)] = a.slice(i + 1); render(); },
   togf: a => { const [k, d] = a.split('|'); ui.form[k] = !F(k, d === '1'); render(); },
   logout: () => { if (sess.role === 'agent') sess.agent = null; if (sess.role === 'ent') sess.ent = null; if (sess.role === 'worker') { sess.worker = null; sess.wAgent = null; } saveSess(); ui.nav[sess.role] = []; ui.sheet = null; ui.form = {}; render(); },
-  pickAgent: a => { sess.agent = a; saveSess(); ui.tab.agent = 'home'; ui.nav.agent = []; render(); },
-  pickEnt: a => { sess.ent = a; saveSess(); ui.tab.ent = 'orders'; ui.nav.ent = []; render(); },
+  pickAgent: a => { sess.agent = a; saveSess(); ui.tab.agent = 'chats'; ui.nav.agent = []; render(); },
+  pickEnt: a => { sess.ent = a; saveSess(); ui.tab.ent = 'grp'; ui.nav.ent = []; render(); },
   regAgent: async () => {
     const name = F('rname').trim(); if (!name) return toast('请填写中介名称');
     const id = 'a' + uid(); await put('agents', id, { name, cert: 'none', vip: false, createdAt: T(), phone: F('rphone').trim() });
@@ -1545,8 +1577,8 @@ function workerPickAgent() {
 }
 /* ================= 中介端 ================= */
 const TABS = {
-  agent: [['home', '首页', 'home'], ['pool', '单子', 'list'], ['people', '人选', 'users'], ['chats', '消息', 'msg'], ['me', '我的', 'user']],
-  ent: [['orders', '订单', 'list'], ['publish', '发布', 'plus'], ['chats', '消息', 'msg'], ['stmts', '对账', 'file'], ['me', '我的', 'building']],
+  agent: [['chats', '消息', 'msg'], ['pool', '单子', 'list'], ['people', '人选', 'users'], ['me', '我的', 'user']],
+  ent: [['grp', '群', 'users'], ['orders', '订单', 'list'], ['chats', '消息', 'msg'], ['stmts', '对账', 'file'], ['me', '我的', 'building']],
   worker: [['jobs', '岗位', 'briefcase'], ['mine', '我的报名', 'file'], ['msgs', '消息', 'bell']]
 };
 const amountOf = (f, q) => Math.round(f.amount * (f.mode === 'once' ? 1 : q) * 100) / 100;
@@ -1577,13 +1609,14 @@ function agentView() {
   const n = nav(), top = n[n.length - 1];
   if (top && top.p === 'chat') return [chatPage(top.id), chatComposer(top.id)];
   if (top && top.p === 'dm') { const [o_, a_] = String(top.id).split('|'); return [dmPage(o_, a_), dmComposer(o_, a_)]; }
+  if (top && top.p === 'grp') return [grpPage(top.id), grpBar(top.id)];
   if (top && top.p === 'claim') return [claimPage(top.id), claimBar(top.id)];
   if (top && top.p === 'stmt') return [stmtPage(top.id, 'agent'), ''];
   const tab = ui.tab.agent;
   const body = ({ home: agentHome, pool: agentPool, people: peoplePage, chats: chatsPage, me: agentMe })[tab](a);
   const td = (typeof homeTodos === 'function' ? homeTodos(a) : todos(a)).length;
   const sb = tab === 'people' && typeof pplBar === 'function' ? pplBar(a) : '';
-  return [body, sb || tabbar('agent', TABS.agent, tab, { home: td || '', chats: unreadThreads().length || '' })];
+  return [body, sb || tabbar('agent', TABS.agent, tab, { chats: unreadThreads().length || '' })];
 }
 
 function certBanner(a) {
@@ -2210,13 +2243,14 @@ function entView() {
   if (top && top.p === 'chat') return [chatPage(top.id), chatComposer(top.id)];
   if (top && top.p === 'dm') { const [o_, a_] = String(top.id).split('|'); return [dmPage(o_, a_), dmComposer(o_, a_)]; }
   if (top && top.p === 'order') return [entOrderPage(top.id), ''];
+  if (top && top.p === 'newpost') { ui.pubPage = true; try { return [navbar('发招聘') + entPublish(e), '']; } finally { ui.pubPage = false; } }
   if (top && top.p === 'stmt') return [stmtPage(top.id, 'ent'), ''];
   const tab = ui.tab.ent;
-  const body = ({ orders: entOrders, publish: entPublish, chats: chatsPage, stmts: entStmts, me: entMe })[tab](e);
+  const body = ({ grp: grpTab, orders: entOrders, publish: entPublish, chats: chatsPage, stmts: entStmts, me: entMe })[tab](e);
   const mine = vals('orders').filter(o => o.entId === e.id).map(o => o.id);
   const rec = vals('signups').filter(g => mine.includes(g.orderId) && g.status === 'recommended').length;
   const st = vals('statements').filter(x => x.entId === e.id && x.status === 'sent').length;
-  return [body, tabbar('ent', TABS.ent, tab, { orders: rec || '', chats: unreadThreads().length || '', stmts: st || '' })];
+  return [body, (tab === 'grp' ? grpComposer(e) : '') + tabbar('ent', TABS.ent, tab, { orders: rec || '', chats: unreadThreads().length || '', stmts: st || '' })];
 }
 
 function verifyBanner(e) {
@@ -2238,7 +2272,7 @@ function entOrders(e) {
     <div class="rowx"><div class="oi">${ic(orderIcon(o.title), 24)}</div><div class="sp"><div class="rowx" style="gap:6px;flex-wrap:wrap"><span class="ot">${esc(o.title)}</span>${ORDER_CHIP(o)}${o.urgent ? chip('加急', 'w') : ''}${hotChip(o, 1)}${expChip(o)}${threadUnread(o.id) ? chip(threadUnread(o.id) + ' 条新消息', 'w') : ''}</div><div class="meta">${esc(o.area)} · 招 ${o.qty} 人 · ${ago(o.createdAt)}发布</div></div>${ic('chevR', 18)}</div>
     <div class="prow"><div class="meta">工资 ${esc(payTxt(o.pay))} · 返费 ${esc(feeTxt(o.fee))}</div>${promoPill(o, 'span')}</div>
     ${o.status === 'open' ? `<div class="sts"><div><b class="num">${p.agents}</b><span>家中介</span></div><div><b class="num">${p.claimed}/${o.qty}</b><span>已接</span></div><div><b class="num">${p.signup}</b><span>报名</span></div><div><b class="num ${p.arr ? 'g' : ''}">${p.arr}/${o.qty}</b><span>到岗</span></div></div>${p.rec ? `<div class="chips">${chip(p.rec + ' 人待确认到岗', 'w')}</div>` : ''}` : o.status === 'review' ? '<div class="meta">平台复核中，通过后上线</div>' : ''}</button>`; }).join('')}</div>` : empty('还没有发布过订单', '贴一段招聘文字，几秒就能发出去')}
-  ${btn(ic('plus', 20) + '发布订单', 'tab', 'publish', 'block')}
+  ${btn(ic('plus', 20) + '发招聘', 'openNewPost', null, 'block')}
   ${list.length ? btn(ic('refresh', 18) + '再发一单（照着最近一张）', 'repost', list[0].id, 'sec block') : ''}`;
 }
 
@@ -2318,7 +2352,7 @@ function entPublish(e) {
     <div class="fld"><label>招聘有效期</label>${opts('exp', [['3', '3 天'], ['7', '7 天'], ['15', '15 天'], ['30', '30 天']], '7')}</div>
   </div>
   ${needReqCard()}` : '');
-  return `${hdr('发布订单', verified ? '像发微信群一样，贴一段话就能发出去' : '贴一段招聘文字，自动识别，核对后提交', bellBtn())}
+  return `${ui.pubPage ? '' : hdr('发布订单', verified ? '像发微信群一样，贴一段话就能发出去' : '贴一段招聘文字，自动识别，核对后提交', bellBtn())}
   ${verifyBanner(e)}
   ${pubTop(e, c, verified)}
   ${pubSummary(f, e)}
@@ -2327,11 +2361,11 @@ function entPublish(e) {
 }
 function broadcastNewOrder(o) {
   if (!o) return; const oid = o.id, pri = o.priorityUntil && o.priorityUntil > T() ? (o.priorityAgents || []) : null;
-  vals('agents').filter(a => a.cert === 'verified' && a.notifyOrder !== false && !blocksEnt(a.id, o.entId) && !isBlocked(oid, a.id)).forEach(a => {
+  vals('agents').filter(a => a.cert === 'verified' && a.notifyOrder !== false && !blocksEnt(a.id, o.entId) && !isBlocked(oid, a.id) && (o.pub || isMember(a.id, o.entId))).forEach(a => {
     if (pri && !pri.includes(a.id)) return;
     const fol = isFollow(a.id, o.entId), sub = !!a.vip && subMatch(a, o);
     if (a.notifyMode === 'follow' && !fol && !sub && !pri) return;
-    const title = pri ? '收藏你的企业先发给你' : fol ? '你关注的企业发新单了' : sub ? '符合你订阅的新单' : '新订单';
+    const title = pri ? '收藏你的企业先发给你' : isMember(a.id, o.entId) ? `${o.entName} 群里发了新招聘` : fol ? '你关注的企业发新单了' : sub ? '符合你订阅的新单' : '新订单';
     notify('agent', a.id, title, `${o.entName} 招 ${o.qty} 人「${o.title}」（${o.area}），返费 ${feeTxt(o.fee)}。${pri ? '15 分钟内别家中介看不到。' : ''}`, `n-new-${oid}-${a.id}`);
   });
 }
@@ -2376,6 +2410,7 @@ async function doPublish(f, e, src) {
   const doc = { entId: e.id, entName: e.name, title: f.title, area: f.area, qty: f.qty, pay: { amount: f.pay, unit: f.payUnit }, fee, tags: f.tags, urgent: f.urgent, firstHand: true, desc: f.desc, when: f.when || '', slot: f.slot !== undefined ? f.slot : whenSlot(f.when || '', T()), minTier: f.minTier || 'any', tiers: f.tiers || null, needCands: !!f.needCands, need: f.need || [], req: f.req || {}, status: verified ? 'open' : 'review', createdAt: T(), repriceCount: 0 };
   if (vid) doc.video = vid;
   doc.expireAt = T() + Math.max(1, +F('exp', '7') || 7) * DAY;
+  { const want = F('pubOut', grpMembers(e.id).length === 0); doc.pub = !!want && (!!e.vip || promoUsed(e.id) < GRP_FREE_PROMO); if (doc.pub) doc.pubAt = T(); ui.promoDenied = !!want && !doc.pub; }
   { const lc = locFromForm('lc_'); if (lc) { doc.loc = lc; await rememberAddr(lc); } }
   const imgs = ui.form._imgs || []; if (imgs.length) doc.imgs = await saveMedia(oid, e.id, imgs.slice(0, 6));
   const favs = F('prio', false) ? myFavs(e.id) : [];
@@ -2385,8 +2420,8 @@ async function doPublish(f, e, src) {
   ui.feeCut = !!src && stripFee(src) !== String(src).trim();
   await put('msgs', 'm-must-' + oid, { oid, ch: 'pub', kind: 'card', role: 'ent', fromId: e.id, name: e.name, text: '', card: mustCard(src ? first : ''), createdAt: T() + 1 });
   if (verified) broadcastNewOrder(Object.assign({ id: oid }, doc)); else notify('ops', 'ops', '待复核订单', `${e.name} 的首张订单「${f.title}」待复核。`);
-  ui.form = {}; ui.tab.ent = 'orders'; ui.nav.ent = [{ p: 'order', id: oid }, { p: 'chat', id: oid }]; ui.forceBottom = true; render(); setTimeout(() => { const sc = document.querySelector('.scr'); if (sc) sc.scrollTop = 0; }, 40);   /* 发完直接进订单群（从招聘信息的开头看起），返回一次就是订单页 */
-  toast((verified ? '已发布，中介马上能看到。发布后随时可以改' : '已提交审核，通过后上线') + (ui.feeCut ? '。原文里的收费内容已去掉，没有发进群里' : ''), ui.feeCut ? 4500 : undefined);
+  ui.form = {}; ui.tab.ent = 'grp'; ui.nav.ent = []; ui.gJump = oid; render();   /* 发完直接进订单群（从招聘信息的开头看起），返回一次就是订单页 */
+  toast((verified ? (doc.pub ? '已发到群里，并推广到群外。发布后随时可以改' : '已发到群里，群里的中介能直接接单。发布后随时可以改') : '已提交审核，通过后上线') + (ui.promoDenied ? '。本月推广名额用完了，这条只发在群里' : '') + (ui.feeCut ? '。原文里的收费内容已去掉，没有发进群里' : ''), ui.feeCut || ui.promoDenied ? 4500 : undefined);
 }
 
 /* ---------- 企业动作 ---------- */
@@ -2399,7 +2434,7 @@ Object.assign(ACT, {
     f.minTier = o.minTier || 'any'; f.tiers = needTiers(o) ? needTiers(o).slice() : []; f.needCands = !!o.needCands; f.need = (o.need || []).slice(); { const q = o.req || {}; f.rq_gender = q.gender || ''; f.rq_amin = q.ageMin || ''; f.rq_amax = q.ageMax || ''; f.rq_h = q.height || ''; f.rq_cert = q.cert || ''; if (q.certs && q.certs.length) { f.certs = q.certs.slice(); f.certPhoto = !!q.certPhoto; f._certInit = true; } }
     (o.tags || []).forEach(t => { if (TAGS.includes(t)) f['tag_' + t] = true; });
     f['_c_tag_'] = (o.tags || []).filter(t => !TAGS.includes(t));
-    ui.form = f; ui.tab.ent = 'publish'; ui.nav.ent = []; ui.sheet = null; render();
+    ui.form = f; ui.tab.ent = 'grp'; ui.nav.ent = [{ p: 'newpost' }]; ui.sheet = null; render();
   },
   repostOff: () => { ui.form = {}; render(); },
   pubMore: () => { ui.form._more = !ui.form._more; render(); },
@@ -2485,7 +2520,7 @@ const myName = () => sess.role === 'agent' ? (A() || {}).name : sess.role === 'e
 const cmpT = (a, b) => (a.createdAt - b.createdAt) || String(a.id).localeCompare(String(b.id));
 const pubMsgs = oid => vals('msgs').filter(m => m.oid === oid && m.ch !== 'dm').sort(cmpT);
 const dmMsgs = (oid, aid) => vals('msgs').filter(m => m.oid === oid && m.ch === 'dm' && m.aid === aid).sort(cmpT);
-const convMsgs = (oid, aid) => aid ? dmMsgs(oid, aid) : pubMsgs(oid);
+const convMsgs = (oid, aid) => (typeof grpConvMsgs === 'function' && String(oid).indexOf('g-') === 0) ? grpConvMsgs(String(oid).slice(2)) : (aid ? dmMsgs(oid, aid) : pubMsgs(oid));
 const isMine = m => m.role === sess.role && m.fromId === myId();
 const hm = ts => { const d = new Date(ts); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
 const tlabel = ts => ymd(ts) === ymd(T()) ? hm(ts) : fmtDate(ts);
@@ -2535,11 +2570,12 @@ function convs() {
     vals('orders').filter(o => o.entId === E().id).forEach(o => dmAgents(o.id).forEach(aid => { if (D.agents[aid] && !isBlocked(o.id, aid)) out.push({ oid: o.id, aid, last: last(dmMsgs(o.id, aid)), un: unreadIn(o.id, aid) }); }));
   } else if (sess.role === 'agent' && A()) {
     const me = A().id;
+    /* 第七版：每家企业一个群，一行（原来每张订单一个群的行并进来了） */
+    if (typeof myGroups === 'function') myGroups().forEach(e => { const ms = convMsgs('g-' + e.id, null); out.push({ oid: 'g-' + e.id, aid: null, grp: e.id, last: last(ms), un: unreadIn('g-' + e.id, null) }); });
     vals('orders').forEach(o => {
       if (isBlocked(o.id, me)) return;
       const dm = dmMsgs(o.id, me);
       if (dm.length) out.push({ oid: o.id, aid: me, last: last(dm), un: unreadIn(o.id, me) });
-      if (members(o.id).includes(me)) out.push({ oid: o.id, aid: null, last: last(pubMsgs(o.id)), un: unreadIn(o.id, null) });
     });
   }
   return out.sort((x, y) => ((y.last ? y.last.createdAt : 0) - (x.last ? x.last.createdAt : 0)));
@@ -2702,18 +2738,27 @@ function dmComposer(oid, aid) {
 
 /* ---------- 消息列表（像微信：所有会话按最新时间排在一起） ---------- */
 function chatsPage() {
-  const L = convs();
+  /* 第七版：消息 = 企业群（每家企业一行）+ 私聊（每张订单、每家中介一行） */
+  const isE = sess.role === 'ent', L = convs();
   const row = c => {
-    const o = D.orders[c.oid] || {}, isE = sess.role === 'ent', l = c.last;
-    const title = c.aid ? (isE ? (D.agents[c.aid] || {}).name : o.entName) : `${o.title} · 订单群`;
-    const sub = c.aid ? o.title : `${o.entName} 的群消息`;
+    const l = c.last;
+    if (c.grp) {
+      const e = D.ents[c.grp] || {}, live = vals('orders').filter(o => o.entId === c.grp && grpLive(o) && (isMember(myId(), c.grp) || o.pub)).length;
+      const pv = l ? (l.kind === 'sys' ? l.text : mpv(l)) : '企业还没发招聘';
+      return `<button class="cv" data-a="openChat" data-arg="${esc(c.oid)}">${avatar(e.name)}<span class="t"><b><span>${esc(e.name)} 的招聘群</span><small>${l ? ago(l.createdAt) : ''}</small></b><span class="s">招聘中 ${live} 条</span><span class="s">${esc(pv)}</span></span>${c.un ? `<span class="n">${c.un}</span>` : ''}</button>`;
+    }
+    const o = D.orders[c.oid] || {};
+    const title = isE ? (D.agents[c.aid] || {}).name : o.entName;
     const pv = l ? (l.kind === 'sys' ? l.text : (isMine(l) ? '我：' : '') + mpv(l)) : '暂无消息';
-    const arg = c.aid ? (isE ? c.oid + '|' + c.aid : c.oid) : c.oid;
-    return `<button class="cv" data-a="${c.aid ? 'openDm' : 'openChat'}" data-arg="${esc(arg)}">${avatar(title)}<span class="t"><b><span>${esc(title)}</span><small>${l ? ago(l.createdAt) : ''}</small></b><span class="s">${esc(sub)}</span><span class="s">${esc(pv)}</span></span>${c.un ? `<span class="n">${c.un}</span>` : ''}</button>`;
+    const arg = isE ? c.oid + '|' + c.aid : c.oid;
+    return `<button class="cv" data-a="openDm" data-arg="${esc(arg)}">${avatar(title)}<span class="t"><b><span>${esc(title)}</span><small>${l ? ago(l.createdAt) : ''}</small></b><span class="s">${esc(o.title)}</span><span class="s">${esc(pv)}</span></span>${c.un ? `<span class="n">${c.un}</span>` : ''}</button>`;
   };
-  return `${hdr('消息', sess.role === 'ent' ? '每家中介一个私聊，别家看不到' : '企业私聊和订单群消息', bellBtn())}
-  ${tip(sess.role + '-chats', sess.role === 'ent' ? '这里是和每家中介的私聊，别家看不到。发给所有中介的消息，在每张订单里的“订单群”发。' : '订单群里只有企业能发言，你只能看。企业发来“要回复”的通知，点同意或不同意就行，别家看不到。想问企业，点“私聊”。')}
-  ${L.length ? `<div class="grp">${L.map(row).join('')}</div>` : empty('还没有消息', sess.role === 'ent' ? '中介来问或接了你的订单后，会在这里出现' : '在“单子”里点“问企业”，就能私聊企业')}`;
+  return `${hdr('消息', isE ? '每家中介一个私聊，别家看不到' : '企业群和私聊', bellBtn())}
+  ${isE ? '' : agentTop(A())}
+  ${tip(sess.role + '-chats2', isE ? '这里是和每家中介的私聊，别家看不到。发给整个群的消息和招聘，在“群”页签里发。' : '企业群里每条招聘都能直接点“接这单”；有问题点“问企业”，私聊里问，别家中介看不到。')}
+  ${isE ? '' : `<button class="lnk" data-a="openGrpJoin">+ 有企业给了邀请码？加入企业群</button>`}
+  ${L.length ? `<div class="grp">${L.map(row).join('')}</div>` : empty('还没有消息', isE ? '中介来问或接了你的招聘后，会在这里出现' : '企业给你邀请码，就能加入它的群；或者去“单子”里点“问企业”')}
+  ${!isE && !L.length ? `<div class="btns">${btn('去“单子”里找一张', 'tab', 'pool', 'block')}${btn('输入邀请码加入企业群', 'openGrpJoin', null, 'sec block')}</div>` : ''}`;
 }
 
 /* ---------- 群成员管理 ---------- */
@@ -3064,7 +3109,7 @@ const blocksEnt = (aid, eid) => hasF('ba', aid, eid);
 const gBlocked = (oid, aid) => { const o = D.orders[oid]; return !!o && hasF('be', o.entId, aid); };
 /* 企业选了“先发给收藏的中介”时，15 分钟内别家看不到、也接不了 */
 const prio = (o, aid) => !o.priorityUntil || T() >= o.priorityUntil || (o.priorityAgents || []).includes(aid) || liveClaims(o.id).some(c => c.agentId === aid);
-const visibleOrder = (o, a) => o.status === 'open' && !isExpired(o) && !isBlocked(o.id, a.id) && !blocksEnt(a.id, o.entId) && prio(o, a.id);
+const visibleOrder = (o, a) => o.status === 'open' && !isExpired(o) && !isBlocked(o.id, a.id) && !blocksEnt(a.id, o.entId) && prio(o, a.id) && (!!o.pub || isMember(a.id, o.entId) || liveClaims(o.id).some(c => c.agentId === a.id));
 const coopN = (aid, eid) => vals('claims').filter(c => c.agentId === aid && c.entId === eid && c.status !== 'withdrawn' && c.status !== 'cancelled').length;
 const subMatch = (a, o) => { const s = a.subs || {}; if (!s.kw && !s.area) return false; return (!s.kw || String(o.title).includes(s.kw)) && (!s.area || String(o.area).includes(s.area)); };
 
@@ -6182,7 +6227,7 @@ Object.assign(ACT, {
   staffAs: id => { sess.staff = id; saveSess(); ui.sheet = null; ui.nav.ent = []; ui.tab.ent = 'orders'; render(); toast('现在以经办人身份在看'); },
   staffExit: () => { sess.staff = null; saveSess(); render(); toast('已回到主账号'); }
 });
-const VIEW_OK = /^(role|tab|back|closeSheet|openMsgs|openRoute|tipOff|setf|togf|logout|noop|filter|seg|goOrder|goStmt|goClaim|openOrder|openChat|openDm|openNote|cardOpen|openMembers|openCredit|openProfile|noteGo|kpGo|openPic|openImg|openPcard|pcAct|openNoticeView|openFavs|openFollows|openPhone|chatSum|clock|togReq|qfill|openPlus|openGask|ntD|ntT|spareBack|openNotices|openAddrBook|staffExit|openDmMore|resetAsk|togProd|openRoles)$/;
+const VIEW_OK = /^(role|tab|back|openGrp|gLiveTog|grpJump|closeSheet|openMsgs|openRoute|tipOff|setf|togf|logout|noop|filter|seg|goOrder|goStmt|goClaim|openOrder|openChat|openDm|openNote|cardOpen|openMembers|openCredit|openProfile|noteGo|kpGo|openPic|openImg|openPcard|pcAct|openNoticeView|openFavs|openFollows|openPhone|chatSum|clock|togReq|qfill|openPlus|openGask|ntD|ntT|spareBack|openNotices|openAddrBook|staffExit|openDmMore|resetAsk|togProd|openRoles)$/;
 const HR_DENY = new Set(['openCancel', 'cancelGo', 'stmtOk', 'openDispute', 'disputeGo', 'openKick', 'openKickMany', 'kickGo', 'kickManyGo', 'unkickGo', 'rejoinYes', 'rejoinNo', 'openStaff', 'staffAdd', 'staffDel', 'staffRole', 'staffAs', 'openVerifyE', 'verifyGo', 'blockAgent', 'xferYes', 'xferNo', 'gateSet', 'topGo']);
 Object.keys(ACT).forEach(k => {
   const f = ACT[k]; if (typeof f !== 'function' || f.__sg) return;
@@ -7187,8 +7232,9 @@ function pubFoot(e, c, verified) {
   const u = ui.form || {}, ready = u._from || u._manual || u._n != null;
   const bad = c.items.filter(i => !i.ok || i.warn);
   return `${verifyBlock(e)}${ready ? `${bad.length ? `<div class="card stack">${bad.map(i => `<div class="rowx top" style="gap:10px;color:${i.warn ? 'var(--warn-ink)' : 'var(--bad-ink)'}">${ic('alert', 18, 2.4)}<span style="color:var(--ink)">${esc(i.t)}</span></div>`).join('')}</div>` : ''}
+  ${pubOutBox(e)}
   ${btn(verified ? '发布订单' : '提交审核', 'publishGo', null, 'block', c.ok ? '' : 'disabled')}
-  <div class="hint">发布后，所有已认证中介会立刻在单子里看到，并收到微信提醒。</div>` : ''}`;
+  <div class="hint">发布后先发在你的群里，群里的中介能直接报名并收到提醒。</div>` : ''}`;
 }
 Object.assign(ACT, {
   pubManual: () => { ui.form._manual = true; render(); setTimeout(() => { const i = document.getElementById('f-title'); if (i) i.scrollIntoView({ block: 'center' }); }, 30); },
@@ -7317,7 +7363,7 @@ Object.assign(ACT, {
     el.scrollTo({ top: k[i].offsetTop - k[0].offsetTop, behavior: dkReduced() ? 'auto' : 'smooth' });
   },
   deckReset: () => { ui.deckIdx = 0; render(); },
-  deckHome: () => { flushDeck(); ui.tab.agent = 'home'; ui.nav.agent = []; ui.sheet = null; render(); }
+  deckHome: () => { flushDeck(); ui.tab.agent = 'pool'; ui.nav.agent = []; ui.sheet = null; render(); }
 });
 (function () {
   const s0 = ACT.seg, t0 = ACT.tab;
@@ -7979,9 +8025,9 @@ function doJump(id) {
 })();
 
 /* ---------- 五、会话的名字、怎么打开 ---------- */
-const cvTitleOf = k => { const [oid, aid] = String(k).split('|'), o = D.orders[oid] || {}; return aid ? (sess.role === 'ent' ? (D.agents[aid] || {}).name || '中介' : o.entName || '企业') : (o.title || '订单') + ' · 订单群'; };
-const cvSubOf = k => { const [oid, aid] = String(k).split('|'), o = D.orders[oid] || {}; return aid ? (o.title || '') : (o.entName || '') + ' 的群消息'; };
-const cvOpenOf = k => { const [oid, aid] = String(k).split('|'); return aid ? { a: 'openDm', arg: sess.role === 'ent' ? oid + '|' + aid : oid } : { a: 'openChat', arg: oid }; };
+const cvTitleOf = k => { const [oid, aid] = String(k).split('|'), o = D.orders[oid] || {}; if (oid.indexOf('g-') === 0) return ((D.ents[oid.slice(2)] || {}).name || '企业') + ' 的招聘群'; return aid ? (sess.role === 'ent' ? (D.agents[aid] || {}).name || '中介' : o.entName || '企业') : (o.title || '订单') + ' · 订单群'; };
+const cvSubOf = k => { const [oid, aid] = String(k).split('|'), o = D.orders[oid] || {}; if (oid.indexOf('g-') === 0) return '企业群 · 招聘和群消息'; return aid ? (o.title || '') : (o.entName || '') + ' 的群消息'; };
+const cvOpenOf = k => { const [oid, aid] = String(k).split('|'); if (oid.indexOf('g-') === 0) return { a: 'openGrp', arg: oid.slice(2) }; return aid ? { a: 'openDm', arg: sess.role === 'ent' ? oid + '|' + aid : oid } : { a: 'openChat', arg: oid }; };
 const seenMsg = (m, P) => { P = P || cvPrefs(); return !((P.del || {})[m.id] || (((P.clr || {})[mkey(m)] || 0) >= m.createdAt)); };
 
 /* 搜索时用的文字：名字、内容、卡片标题和各行；别人的手机号等不参与搜索 */
@@ -8390,7 +8436,7 @@ Object.assign(ACT, {
   },
   otUse: id => {
     const t = otList().find(x => x.id === id); if (!t) return;
-    ui.form = Object.assign({}, JSON.parse(JSON.stringify(t.f)), { _from: t.name + ' 模板' }); ui.tab.ent = 'publish'; ui.nav.ent = []; ui.sheet = null; render();
+    ui.form = Object.assign({}, JSON.parse(JSON.stringify(t.f)), { _from: t.name + ' 模板' }); ui.tab.ent = 'grp'; ui.nav.ent = [{ p: 'newpost' }]; ui.sheet = null; render();
   },
   otDel: async id => { const k = otDoc(); if (!k) return; await put('meta', k, { list: otList().filter(t => t.id !== id) }); toast('已删除模板'); },
   openOtpls: () => openSheet('otpls')
@@ -9351,6 +9397,258 @@ function growTa(el, keep) {
   el.style.overflowY = el.scrollHeight + 2 > 150 ? 'auto' : 'hidden';
   if (wb && !keep && s) s.scrollTop = s.scrollHeight;
 }
+
+/* =====================================================================
+   二十、企业群（第七版）
+   一个企业一个群：群是企业的招聘频道，群里每一条招聘卡就是一张订单（返费、名额、到岗、对账都还按每张订单算）。
+   - 默认只发在群里；点“推广”，才会进“单子”和首页，群外的中介看到的是预览，接单时自动进群。
+   - 中介在群里直接点“接这单”；有问题私聊（私聊还是每张订单、每家中介一个）。
+   - 群里只有企业能发言，中介互相看不到。
+   - 企业有一个群；想按品牌 / 城市分开建多个群、多推广，要升级 VIP（演示站只写提示，不收费）。
+   ===================================================================== */
+const GRP_FREE_PROMO = 3;                                   // 免费版：每月推广几条
+const entCode = e => String(e.inviteCode || ('QZ' + String(e.id).toUpperCase() + '26')).toUpperCase();
+const gmId = (eid, aid) => eid + '_' + aid;
+const liveClaimOf = (c, eid) => c.entId === eid && c.status !== 'cancelled' && c.status !== 'withdrawn';
+
+/* 成员：邀请码进群的，或者在这家企业接过单的（接了推广的单就自动进群）；被企业移出的不算 */
+function isMember(aid, eid) {
+  const g = (D.gmem || {})[gmId(eid, aid)];
+  if (g) return !g.kicked;
+  return vals('claims').some(c => c.agentId === aid && liveClaimOf(c, eid));
+}
+function grpMembers(eid) {
+  const s = new Set();
+  vals('gmem').forEach(g => { if (g.entId === eid && !g.kicked) s.add(g.aid); });
+  vals('claims').forEach(c => { if (liveClaimOf(c, eid) && !((D.gmem || {})[gmId(eid, c.agentId)] || {}).kicked) s.add(c.agentId); });
+  return [...s].filter(a => D.agents[a]);
+}
+const myGroups = () => { const a = A(); return a ? vals('ents').filter(e => e.verify === 'verified' && isMember(a.id, e.id)) : []; };
+const promoUsed = eid => { const m = new Date(T()).getMonth(); return vals('orders').filter(o => o.entId === eid && o.pub && o.pubAt && new Date(o.pubAt).getMonth() === m).length; };
+
+/* ---------- 群里的内容：招聘卡 + 群消息 + 我接过的订单里的通知卡 ---------- */
+const grpOrderMsgs = o => pubMsgs(o.id).filter(m => m.kind !== 'sys' && !(m.card && m.card.must) && !m.recalled);
+function grpItems(eid) {
+  const isE = sess.role === 'ent', a = A(), it = [];
+  vals('orders').forEach(o => {
+    if (o.entId !== eid) return;
+    if (isE) { if (o.status === 'cancelled' || o.status === 'rejected') return; }
+    else {
+      if (!a || isBlocked(o.id, a.id)) return;
+      const mine = liveClaims(o.id).some(c => c.agentId === a.id);
+      if (!mine && !(o.status === 'open' && !isExpired(o))) return;
+    }
+    it.push({ t: o.createdAt || 0, k: 'post', o });
+    if (isE || (a && members(o.id).includes(a.id))) grpOrderMsgs(o).forEach(m => it.push({ t: m.createdAt, k: 'om', m, o }));
+  });
+  vals('gmsgs').forEach(m => { if (m.entId === eid && !m.recalled) it.push({ t: m.createdAt, k: 'msg', m }); });
+  return it.sort((x, y) => (x.t - y.t) || String((x.o || x.m).id).localeCompare(String((y.o || y.m).id)));
+}
+const grpLive = o => o.status === 'open' && !isExpired(o);
+
+/* ---------- 消息页里的企业群：把群里的内容当成一串消息（招聘卡 = 一条“新招聘”，群消息、订单里的通知卡照原样），消息列表的置顶、隐藏、删除、搜索都能用 ---------- */
+const grpPseudo = {};
+function grpConvMsgs(eid) {
+  return grpItems(eid).map(it => {
+    if (it.k !== 'post') return it.m;
+    const id = 'gi-' + it.o.id;
+    return (grpPseudo[id] = { id, oid: 'g-' + eid, entId: eid, ch: 'pub', kind: 'card', role: 'ent', fromId: eid, name: it.o.entName, text: '', card: { title: '新招聘：' + it.o.title + ' · ' + it.o.area + ' · 返 ' + feeTxt(it.o.fee) }, createdAt: it.t });
+  });
+}
+const grpUnread = eid => unreadIn('g-' + eid, null);
+function markGrpRead(eid) {
+  const a = A(); if (!a) return;
+  const it = grpItems(eid), last = it.length ? it[it.length - 1].t : 0;
+  if (last > rdGet('g-' + eid, null)) rdSet('g-' + eid, null, last);
+  vals('orders').forEach(o => { if (o.entId === eid && members(o.id).includes(a.id)) markChatRead({ oid: o.id, aid: null }); });
+  const nid = `gmsg-${eid}-${a.id}`; if (D.notices[nid] && !D.notices[nid].read) patch('notices', nid, { read: true });
+}
+
+/* ---------- 一张招聘卡 ---------- */
+function grpPostHTML(o) {
+  const isE = sess.role === 'ent', a = A(), live = grpLive(o), id = `gp-${esc(o.id)}`;
+  if (!live && o.status !== 'review') {
+    const why = o.status === 'open' ? '已到期' : '已结束';
+    return isE ? `<button class="sysm" id="${id}" data-a="goOrder" data-arg="${esc(o.id)}">「${esc(o.title)}」${why} · 点开看结果</button>` : `<div class="sysm" id="${id}">「${esc(o.title)}」${why}</div>`;
+  }
+  const cl = a ? liveClaims(o.id).filter(c => c.agentId === a.id) : [], left = orderLeft(o);
+  let acts = '', st = '';
+  if (isE) {
+    st = o.status === 'review' ? `<span>${chip('审核中', 'w')} 通过后中介才能看到</span>` : `<span>还剩 <b>${Math.max(0, left)}</b>/${o.qty} 个名额</span><span>${o.pub ? chip('已推广', 'g') : chip('仅群内')}</span>`;
+    acts = btn('报名和订单', 'goOrder', o.id, 'sm') + (o.status === 'open' ? btn(o.pub ? '取消推广' : '推广到群外', 'grpPromote', o.id, 'sm sec') : '') + (canPostPub(o.id) ? btn('改', 'openEdit', o.id, 'sm sec') : '');
+  } else if (cl.length) {
+    const un = unreadIn(o.id, null);
+    st = `<span>你接了 <b>${sum(cl.map(c => c.qty))}</b> 个名额</span><span>还剩 ${Math.max(0, left)} 个</span>`;
+    acts = btn('订单群' + (un ? ` · ${un} 条新` : ''), 'openChat', o.id, 'sm sec') + btn('这单的进度', 'goClaim', cl[0].id, 'sm');
+  } else {
+    st = `<span>还剩 <b>${Math.max(0, left)}</b>/${o.qty} 个名额</span>`;
+    const nFit = left > 0 && a ? Math.min(left, matchFor(a, o, null).length) : 0, on = a && pkWatching(o.id, a.id);
+    acts = btn('问企业', 'openDm', o.id, 'sm sec') + (left > 0 ? btn(nFit ? `接这单 · 带 ${nFit} 人` : `接这单 · 剩 ${left} 个`, 'peekClaim', o.id, 'sm') : on ? btn('满了，有空位会通知你', 'noop', null, 'sm sec', 'disabled') : btn('满了，有空位提醒我', 'watchToggle', o.id, 'sm'));
+  }
+  return `<div class="cm gp ${isE ? 'me' : ''}" id="${id}">${avatar(o.entName)}<div class="cb">${isE ? '' : `<div class="cn">${esc(o.entName)} ${chip('企业', 'i')}</div>`}<div class="mc fpc">${postInner(o, { maskPhone: !isE && !cl.length })}<div class="gps">${st}</div><div class="gpf">${acts}</div></div></div></div>`;
+}
+function grpMsgHTML(m) {
+  const mine = sess.role === 'ent' && E() && m.fromId === E().id, e = D.ents[m.entId] || {};
+  return `<div class="cm ${mine ? 'me' : ''}">${avatar(e.name || '')}<div class="cb">${mine ? '' : `<div class="cn">${esc(e.name || '')} ${chip('企业', 'i')}</div>`}<div class="bub">${esc(m.text)}</div></div></div>`;
+}
+function grpItemHTML(it) {
+  if (it.k === 'post') return grpPostHTML(it.o);
+  if (it.k === 'msg') return grpMsgHTML(it.m);
+  /* 订单里企业发的通知卡、改价卡、群消息：关于哪张订单，写在上面 */
+  return `<div class="gtag">关于「${esc(it.o.title)}」</div>` + bubbles([it.m]).replace(/<div class="tm">[\s\S]*?<\/div>/, '');
+}
+function grpLiveBar(items) {
+  const live = items.filter(i => i.k === 'post' && grpLive(i.o));
+  if (!live.length) return '';
+  const open = !!ui.gLive, need = sum(live.map(i => Math.max(0, orderLeft(i.o))));
+  return `<div class="glive ${sess.role === 'agent' ? 'g2' : ''}"><button class="glb" data-a="gLiveTog" aria-expanded="${open}"><b>招聘中 ${live.length} 条</b><span>还差 ${need} 人 ${open ? '▴' : '▾'}</span></button>${open ? `<div class="gll">${live.slice().reverse().map(i => `<button class="glr" data-a="grpJump" data-arg="${esc(i.o.id)}"><span class="t">${esc(i.o.title)}<small>${esc(i.o.area)} · 返 ${esc(feeTxt(i.o.fee))}</small></span><span class="n">${orderLeft(i.o) > 0 ? '剩 ' + orderLeft(i.o) : '满了'}</span></button>`).join('')}</div>` : ''}</div>`;
+}
+function grpPage(eid) {
+  const e = D.ents[eid]; if (!e) return navbar('企业群') + empty('找不到这个群');
+  const isE = sess.role === 'ent', items = grpItems(eid), mem = grpMembers(eid);
+  const head = isE
+    ? hdr(`${esc(e.name)} 的招聘群`, `${mem.length} 家中介在群里 · 只有你能发言`, `<div class="rowx" style="gap:6px;flex:none"><button class="btn sm sec" data-a="openGrpInvite">邀请中介</button>${bellBtn()}</div>`)
+    : `<div class="nb stick"><button class="back" data-a="back">${ic('chevL', 22)}返回</button><div class="nt">${esc(e.name)} 的招聘群</div><span class="nbr"></span></div>`;
+  let out = '', last = 0;
+  items.forEach(it => { if (it.t - last > 10 * 60e3) out += `<div class="tm">${tlabel(it.t)}</div>`; last = it.t; out += grpItemHTML(it); });
+  const empt = items.length ? '' : isE
+    ? `<div class="gempty"><b>你的群建好了</b><p>点下面“发招聘”，贴一段招聘话术就能发出去。把邀请码发给合作的中介，他们进群后能直接点“接这单”报名。</p>${btn('邀请中介进群', 'openGrpInvite', null, 'sm')}</div>`
+    : `<div class="gempty"><b>企业还没发招聘</b><p>有新招聘时，你会在这里收到提醒。</p></div>`;
+  return `${head}${isE ? verifyBanner(e) : ''}${grpLiveBar(items)}<div class="chat gfeed">${out}</div>${empt}`;
+}
+const grpTab = e => grpPage(e.id);
+const grpBar = () => `<div class="cmp"><div class="hint" style="flex:1;text-align:center">群里只有企业能发言。看到合适的招聘，直接点“接这单”</div></div>`;
+function grpComposer(e) {
+  if (e.verify === 'rejected') return '';
+  return `<div class="cmp mlt">${btn(ic('plus', 18) + '发招聘', 'openNewPost', null, 'sm sec', 'style="flex:none"')}<textarea class="in cta" id="f-gmsg" data-f="gmsg" rows="1" maxlength="${MSG_MAX}" placeholder="发群消息，或直接贴招聘话术" autocomplete="off" enterkeyhint="send">${esc(F('gmsg'))}</textarea>${btn('发送', 'grpSend', null, 'sm', 'style="flex:none"')}</div>`;
+}
+
+/* ---------- 中介：消息页顶上“今天要办的事”（原来的首页并进来了） ---------- */
+function agentTop(a) {
+  if (!a) return '';
+  const L = typeof homeTodos === 'function' ? homeTodos(a) : todos(a), all = !!ui.seg.homeAll, shown = all ? L : L.slice(0, 3), M = agentMoney(a);
+  const moneyB = M.paidM || M.wait || M.arr ? `<button class="money slim" data-a="openMoney"><span class="m1"><span>本月已收返费</span><b class="num">${money(M.paidM)}</b></span><span class="m2"><span><i>待收</i><b class="num">${money(M.wait)}</b></span><span><i>在岗</i><b class="num">${M.arr} 人</b></span></span></button>` : '';
+  const todo = shown.length ? `${sech('今天要办的事', L.length + ' 件')}<div class="stack">${shown.map(x => `<button class="todo ${x.k}" data-a="${x.a}" data-arg="${esc(x.arg)}"><span class="ti">${ic(x.i, 20)}</span><span class="sp"><b>${esc(x.t)}</b><span class="s">${esc(x.s)}</span></span>${ic('chevR', 18)}</button>`).join('')}</div>${L.length > 3 ? `<button class="lnk" data-a="gTodoAll">${all ? '收起' : '还有 ' + (L.length - 3) + ' 件，点开看'} ›</button>` : ''}` : '';
+  return certBanner(a) + (typeof frozenBanner === 'function' ? frozenBanner(a) : '') + moneyB + todo;
+}
+
+/* ---------- 发招聘：贴的是招聘话术就问一句；推广开关 ---------- */
+function looksLikePost(t) { t = String(t || '').trim(); if (t.length < 25) return false; try { return parseJob(t)._miss.length <= 2; } catch (e) { return false; } }
+function pubOutBox(e) {
+  const none = grpMembers(e.id).length === 0, left = Math.max(0, GRP_FREE_PROMO - promoUsed(e.id));
+  const sub = none ? '你的群里还没有中介，不推广就没人看到。' : e.vip ? '群外的中介也能在“单子”和首页看到。' : `群外的中介也能在“单子”和首页看到。免费版每月 ${GRP_FREE_PROMO} 条，本月还剩 ${left} 条。`;
+  return chk('pubOut', '同时推广到群外', sub, none);
+}
+async function grpSay(text) {
+  const e = E(); if (!e) return;
+  ui.form.gmsg = ''; ui.gBottom = true; render();
+  await put('gmsgs', 'g' + uid(), { entId: e.id, role: 'ent', fromId: e.id, name: e.name, kind: 'text', text, createdAt: stamp() });
+  grpMembers(e.id).forEach(aid => notify('agent', aid, `${e.name} 在群里发了消息`, text.slice(0, 60), `gmsg-${e.id}-${aid}`, false, { oid: 'g-' + e.id, chat: 'grp' }));
+}
+SHEETS.grpAsk = () => {
+  const t = String(ui.gAsk || '').trim(), r = parseJob(t);
+  const got = [r.title && '岗位 ' + r.title, r.area && '地区 ' + r.area, +r.qty > 0 && '人数 ' + r.qty, +r.pay > 0 && '工资 ' + r.pay, +r.fee > 0 && '返费 ' + r.fee].filter(Boolean);
+  return `<h2>这像一条招聘，发成招聘吗？</h2><div class="hint">发成招聘后，群里的中介能直接点“接这单”报名，名额、返费、到岗、对账都能按这条算。只当消息发，就只是一段文字，没法报名。</div>
+  <div class="card flat"><div class="meta">认出来的</div><div style="margin-top:4px">${got.map(esc).join(' · ')}</div>${r._miss.length ? `<div class="meta" style="margin-top:6px">还缺：${esc(r._miss.join('、'))}（发成招聘时再补）</div>` : ''}</div>
+  <div class="btns">${btn('发成招聘', 'grpAsPost', null, 'block')}${btn('只当普通消息发', 'grpAsText', null, 'sec block')}</div>`;
+};
+
+/* ---------- 邀请、成员 ---------- */
+SHEETS.grpInvite = () => {
+  const e = E(); if (!e) return '';
+  const mem = grpMembers(e.id), kicked = vals('gmem').filter(g => g.entId === e.id && g.kicked && D.agents[g.aid]), used = promoUsed(e.id);
+  return `<h2>邀请中介进群</h2><div class="hint">把邀请码或下面那段话发给你合作的中介，他们在“消息”里点“加入企业群”输入就行。群里只有你能发言，中介互相看不到。</div>
+  <div class="card flat" style="text-align:center"><div class="meta">邀请码</div><b class="num" style="font-size:30px;letter-spacing:5px">${esc(entCode(e))}</b></div>
+  ${btn('复制邀请话术', 'grpCopyInvite', null, 'block')}
+  ${sech('群成员', mem.length + ' 家')}
+  ${mem.length ? `<div class="grp">${mem.map(aid => { const a = D.agents[aid], got = sum(vals('claims').filter(c => c.agentId === aid && c.entId === e.id && c.status === 'active').map(c => c.qty)); return `<div class="wk" style="flex-wrap:wrap">${avatar(a.name)}<div class="t"><b>${esc(a.name)} ${got ? chip('接单 ' + got + ' 人', 'g') : ''}</b><span>${a.cert === 'verified' ? '已认证' : '未认证'}</span></div><div class="ac">${got ? '<span class="meta">已接单，受保护</span>' : btn('移出', 'grpKick', aid, 'sm sec')}</div></div>`; }).join('')}</div>` : empty('群里还没有中介', '发出邀请码，或者把招聘“推广到群外”，接单的中介会自动进群')}
+  ${kicked.length ? `${sech('已移出', kicked.length + ' 家')}<div class="grp">${kicked.map(g => `<div class="wk">${avatar(D.agents[g.aid].name)}<div class="t"><b>${esc(D.agents[g.aid].name)}</b><span>${ago(g.at)}移出</span></div><div class="ac">${btn('恢复', 'grpUnkick', g.aid, 'sm sec')}</div></div>`).join('')}</div>` : ''}
+  <div class="alert">${ic('crown', 18)}<div><b>${e.vip ? 'VIP' : '免费版'}：1 个群${e.vip ? '' : `，每月推广 ${GRP_FREE_PROMO} 条（本月已用 ${used} 条）`}</b><br>想按品牌、城市分开建多个群、推广更多条，要升级 VIP。<div style="margin-top:8px">${btn('了解 VIP', 'grpVipInfo', null, 'sm')}</div></div></div>`;
+};
+SHEETS.grpJoin = () => `<h2>加入企业群</h2><div class="hint">向企业要邀请码，输入后就能在群里直接看招聘、点“接这单”。</div>
+  ${fld('邀请码', 'jcode', { ph: '例如：HA2026', r: 0 })}
+  ${ui.prod ? '' : `<div class="hint">测试站：恒安保安 HA2026 · 好味来连锁餐饮 HWL2026 · 东莞鑫达电子厂 XD2026 · 顺达仓储物流 SD2026</div>`}
+  ${btn('加入', 'grpJoin', null, 'block')}`;
+SHEETS.grpVip = () => `<h2>本月推广名额用完了</h2><div class="hint">免费版每月推广 ${GRP_FREE_PROMO} 条到群外。这条还可以发在你的群里，群里的中介能直接报名。升级 VIP 后可以推广更多条、多建几个群。</div>${btn('了解 VIP', 'grpVipInfo', null, 'block')}${btn('知道了', 'closeSheet', null, 'sec block')}`;
+
+Object.assign(ACT, {
+  openGrp: eid => {
+    if (sess.role === 'ent') { ui.tab.ent = 'grp'; ui.nav.ent = []; } else { ui.tab.agent = 'chats'; ui.nav.agent = [{ p: 'grp', id: eid }]; }
+    ui.sheet = null; ui.form = {}; ui.gBottom = true; render();
+  },
+  gLiveTog: () => { ui.gLive = !ui.gLive; render(); },
+  grpJump: oid => { ui.gLive = false; ui.gJump = oid; render(); },
+  gTodoAll: () => { ui.seg.homeAll = !ui.seg.homeAll; render(); },
+  openNewPost: () => { ui.sheet = null; ui.form = {}; ui.nav.ent.push({ p: 'newpost' }); render(); },
+  grpSend: async () => {
+    const e = E(); if (!e) return; const text = String(F('gmsg', '')).trim(); if (!text) return;
+    if (bannedHit(text)) return toast('含有收费、押金类字样，平台不允许向求职者收费，这条没有发出');
+    if (looksLikePost(text)) { ui.gAsk = text; return openSheet('grpAsk', {}); }   /* 打开弹层会清空 ui.form，先把话记下来 */
+    await grpSay(text);
+  },
+  grpAsText: async () => { const t = String(ui.gAsk || '').trim(); ui.gAsk = ''; closeSheet(); if (t) await grpSay(t); },
+  grpAsPost: () => { const t = String(ui.gAsk || '').trim(); ui.gAsk = ''; ui.sheet = null; ui.form = { ptext: t }; ui.nav.ent.push({ p: 'newpost' }); render(); ACT.parseGo(); },
+  openGrpInvite: () => openSheet('grpInvite', {}),
+  grpCopyInvite: () => { const e = E(); if (!e) return; const url = String(location.href || '').split('#')[0]; copyText(`邀请你加入「${e.name}」的招聘群：打开 ${url} ，进入“消息”，点“加入企业群”，输入邀请码 ${entCode(e)}。进群后能直接看到我们的招聘，点“接这单”就能报名。`, '已复制，发给合作的中介吧'); },
+  grpKick: async aid => {
+    const e = E(); if (!e || !D.agents[aid]) return;
+    if (vals('claims').some(c => c.agentId === aid && c.entId === e.id && c.status === 'active')) return toast('他在你的群里接了单，受保护，不能直接移出');
+    await put('gmem', gmId(e.id, aid), { entId: e.id, aid, at: T(), by: 'kick', kicked: true });
+    toast('已移出，他看不到你的群了。还可以恢复');
+  },
+  grpUnkick: async aid => { const e = E(); if (!e) return; await put('gmem', gmId(e.id, aid), { entId: e.id, aid, at: T(), by: 'restore' }); toast('已恢复'); },
+  grpPromote: async oid => {
+    const o = D.orders[oid], e = E(); if (!o || !e || o.entId !== e.id) return;
+    if (o.pub) { await patch('orders', oid, { pub: false }); return toast('已取消推广：群外的中介看不到了，已接单的不受影响'); }
+    if (!e.vip && promoUsed(e.id) >= GRP_FREE_PROMO) return openSheet('grpVip', {});
+    await patch('orders', oid, { pub: true, pubAt: T() });
+    broadcastNewOrder(D.orders[oid]);
+    toast('已推广：群外的中介能在“单子”和首页看到，接单时会自动进群');
+  },
+  grpVipInfo: () => { closeSheet(); toast('演示站不收费。正式版 VIP 可以多建群、多推广', 4500); },
+  openGrpJoin: () => { ui.form = {}; openSheet('grpJoin', {}); },
+  grpJoin: async () => {
+    const a = A(); if (!a) return; const code = String(F('jcode', '')).replace(/\s+/g, '').toUpperCase();
+    if (!code) return toast('先输入邀请码');
+    const e = vals('ents').find(x => entCode(x) === code && x.verify === 'verified');
+    if (!e) return toast('邀请码不对，请向企业确认');
+    const g = D.gmem[gmId(e.id, a.id)];
+    if (g && g.kicked) return toast('这家企业不再接受你进群，请联系企业');
+    if (!isMember(a.id, e.id)) await put('gmem', gmId(e.id, a.id), { entId: e.id, aid: a.id, at: T(), by: 'invite' });
+    closeSheet(); toast(`已加入「${e.name}」的招聘群`); ACT.openGrp(e.id);
+  }
+});
+(function () {
+  const oc0 = ACT.openChat; ACT.openChat = function (oid) { return String(oid).indexOf('g-') === 0 ? ACT.openGrp(String(oid).slice(2)) : oc0.apply(this, arguments); };
+  const cj0 = ACT.cvJump; if (cj0) ACT.cvJump = function (id) { const m = grpPseudo[id] || (D.gmsgs || {})[id]; if (m && m.entId && !D.msgs[id]) { if (ui.sheet) closeSheet(); return ACT.openGrp(m.entId); } return cj0.apply(this, arguments); };
+  const on0 = ACT.openNote;
+  ACT.openNote = function (a) { const p = String(a).split('|'); if (p[0].indexOf('g-') === 0) return ACT.openGrp(p[0].slice(2)); return on0.apply(this, arguments); };
+  /* 群页：打开时拉到最底（最新的招聘和消息），发完招聘滚到那张新卡；在底部时新消息来了继续贴着底 */
+  const grpCtx = () => {
+    const n = nav(), t = n[n.length - 1];
+    if (sess.role === 'ent' && E() && !t && ui.tab.ent === 'grp') return { eid: E().id };
+    if (sess.role === 'agent' && A() && t && t.p === 'grp') return { eid: t.id };
+    return null;
+  };
+  const r0 = render;
+  render = function () {
+    const sc = document.querySelector('.scr'), wasB = sc ? sc.scrollHeight - sc.scrollTop - sc.clientHeight < 140 : false, k0 = grpCtx() ? ui.gKey : null;
+    r0.apply(this, arguments);
+    const g = grpCtx(); if (!g) { ui.gKey = null; return; }
+    const s2 = document.querySelector('.scr'); if (!s2) return;
+    const key = g.eid + '|' + sess.role;
+    if (ui.gJump) {   /* 刚发的那张卡可能比页面晚一步写进来：找不到就留着，下次刷新再找，最多等几次 */
+      if (ui.gJumpSeen !== ui.gJump) { ui.gJumpSeen = ui.gJump; ui.gJumpN = 0; }
+      const el = document.getElementById('gp-' + ui.gJump);
+      if (el) { ui.gJump = null; ui.gJumpSeen = null; el.scrollIntoView({ block: 'start' }); ui.gBottom = false; ui.gKey = key; if (sess.role === 'agent') markGrpRead(g.eid); return; }
+      if (++ui.gJumpN > 8) { ui.gJump = null; ui.gJumpSeen = null; }
+    }
+    if (ui.gBottom || key !== k0 || wasB) s2.scrollTop = s2.scrollHeight;
+    ui.gBottom = false; ui.gKey = key;
+    if (sess.role === 'agent') markGrpRead(g.eid);
+  };
+  document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing && ev.target && ev.target.id === 'f-gmsg') { ev.preventDefault(); ACT.grpSend(); } });
+})();
 
 /* ================= 启动 ================= */
 render();
