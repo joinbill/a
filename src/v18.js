@@ -98,7 +98,7 @@ Object.assign(ACT, {
   },
   otUse: id => {
     const t = otList().find(x => x.id === id); if (!t) return;
-    ui.form = Object.assign({}, JSON.parse(JSON.stringify(t.f)), { _from: t.name + ' 模板' }); ui.tab.ent = 'grp'; ui.nav.ent = [{ p: 'newpost' }]; ui.sheet = null; render();
+    ui.form = Object.assign({}, JSON.parse(JSON.stringify(t.f)), { _from: t.name + ' 模板' }); ui.tab.ent = 'chats'; ui.nav.ent = [{ p: 'grp', id: E().id }, { p: 'newpost' }]; ui.sheet = null; render();
   },
   otDel: async id => { const k = otDoc(); if (!k) return; await put('meta', k, { list: otList().filter(t => t.id !== id) }); toast('已删除模板'); },
   openOtpls: () => openSheet('otpls')

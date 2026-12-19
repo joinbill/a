@@ -428,7 +428,7 @@ Object.assign(ACT, {
   peekGo: async arg => {
     const [oid, rep] = String(arg).split('|'), a = A(), o = D.orders[oid]; if (!a || !o) return;
     const picked = pkRows(a, o).filter(r => !r.hard.length && F('cd_' + r.p.id, false)), n = picked.length, t0 = T();
-    const nav0 = JSON.parse(JSON.stringify(ui.nav.agent || [])), tab0 = ui.tab.agent, top0 = nav0[nav0.length - 1], fromDm = !!(top0 && top0.p === 'dm');
+    const nav0 = JSON.parse(JSON.stringify(ui.nav.agent || [])), tab0 = ui.tab.agent, top0 = nav0[nav0.length - 1], fromDm = !!(top0 && (top0.p === 'dm' || top0.p === 'grp'));
     ui.form.qty = String(n || Math.max(1, +F('qty', 1) || 1));
     await ACT.claimGo(oid);
     const c = await pkUntil(() => vals('claims').find(x => x.orderId === oid && x.agentId === a.id && x.status === 'active' && x.createdAt >= t0 - 50), 4000);
@@ -589,7 +589,7 @@ function stepBar(c) {
    ===================================================================== */
 const PHONE_RE = /(?<!\d)(?:1[3-9]\d{9}|0\d{2,3}[- ]?\d{7,8}|400[- ]?\d{3}[- ]?\d{4})(?!\d)/g;
 function composePost(o) {
-  const L = [`招 ${o.qty} 个${o.title}`, `地区：${o.area}`, `工资：${payTxt(o.pay)}`];
+  const L = [`招 ${o.qty} 个${o.title}`, areaOf(o) ? `地区：${o.area}` : '', `工资：${payTxt(o.pay)}`].filter(Boolean);
   if (o.when) L.push(`到岗 / 面试：${o.when}`);
   const rp = reqParts(o.req);   /* 福利 / 班次标签在卡片下面单独显示，正文里不重复写 */ if (rp.length) L.push(`要求：${rp.join(' · ')}`);
   if (o.desc) L.push(`说明：${o.desc}`);
@@ -605,7 +605,7 @@ function postInner(o, opt) {
   if (needShort(o)) ex.push(['对中介的要求', esc(needTxt(o))]);
   const op = needOpen(o); if (op.length) ex.push(['报名要提供', esc(['姓名', '手机号'].concat(op).join('、'))]);
   if (o.expireAt) ex.push(['招聘有效期', isExpired(o) ? '已到期' : '到 ' + esc(fmtDate(o.expireAt))]);
-  return `<div class="fpb"><div class="fph"><b>${esc(o.area)} · 招 ${o.qty} 人</b><span class="chips">${chip('一手单', 'g')}${o.urgent ? chip('加急', 'w') : ''}</span></div>
+  return `<div class="fpb"><div class="fph"><b>${esc(areaOf(o) || o.title)} · 招 ${o.qty} 人</b><span class="chips">${chip('一手单', 'g')}${o.urgent ? chip('加急', 'w') : ''}</span></div>
     ${photoStrip(o)}${moneyBlock(o, role)}<div class="fpx">${esc(txt)}</div>
     ${ex.length ? `<div class="fpe">${ex.map(r => `<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('')}</div>` : ''}</div>`;
 }

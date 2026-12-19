@@ -41,7 +41,7 @@ function pubTop(e, c, verified) {
 /* 识别完整、没有猜的和缺的：只给一张“核对”小卡 */
 function pubSummary(f, e) {
   const u = ui.form || {}; if (u._from || u._n == null || pubManual()) return '';
-  const rows = [['岗位', f.title], ['地区', f.area], ['招聘人数', f.qty + ' 人'], ['工资', f.pay + ' 元/' + f.payUnit], ['中介返费', feeTxt({ mode: f.mode, amount: f.fee, months: f.months })]];
+  const rows = [['岗位', f.title], f.area ? ['地区', f.area] : null, ['招聘人数', f.qty + ' 人'], ['工资', f.pay + ' 元/' + f.payUnit], ['中介返费', feeTxt({ mode: f.mode, amount: f.fee, months: f.months })]].filter(Boolean);
   return `<div class="card stack"><div class="rowx"><b>已识别，核对一下</b>${chip('没有猜的、没有缺的', 'g')}</div><div class="grp" style="box-shadow:none;border:1px solid var(--line)">${rows.map(r => li(esc(r[0]), esc(r[1]))).join('')}</div><button type="button" class="lnk" data-a="pubManual">要改或要补充（福利、证件、地址…）›</button></div>`;
 }
 function pubFoot(e, c, verified) {
