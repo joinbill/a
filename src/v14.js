@@ -10,7 +10,8 @@ const CVW = 192;                                    // 左滑露出的三个按�
 const cvDoc = () => { const id = myId(); return id ? 'cv-' + sess.role + '-' + id : null; };
 const cvPrefs = () => { const k = cvDoc(); return (k && D.meta[k]) || {}; };
 async function cvSave(upd) { const k = cvDoc(); if (!k) return; await put('meta', k, Object.assign({}, D.meta[k] || {}, upd)); }
-const cvKey = c => c.oid + '|' + (c.aid || '');
+/* 私聊按“企业 × 中介”一个：订单号换成 d-企业id，同一对的消息共用一个键（置顶、隐藏、清空、免打扰都按这个键） */
+const cvKey = c => { let oid = c.oid; if (c.aid && D.orders[oid]) oid = 'd-' + D.orders[oid].entId; return oid + '|' + (c.aid || ''); };
 function cvInfo() { }
 const cvKeyOf = (act, arg) => act === 'openChat' ? arg + '|' : (sess.role === 'ent' ? arg : arg + '|' + myId());
 

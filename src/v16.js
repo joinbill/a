@@ -169,9 +169,9 @@ function doJump(id) {
 })();
 
 /* ---------- 五、会话的名字、怎么打开 ---------- */
-const cvTitleOf = k => { const [oid, aid] = String(k).split('|'), o = D.orders[oid] || {}; if (oid.indexOf('g-') === 0) return ((D.ents[oid.slice(2)] || {}).name || '企业') + ' 的招聘群'; return aid ? (sess.role === 'ent' ? (D.agents[aid] || {}).name || '中介' : o.entName || '企业') : (o.title || '订单') + ' · 订单群'; };
-const cvSubOf = k => { const [oid, aid] = String(k).split('|'), o = D.orders[oid] || {}; if (oid.indexOf('g-') === 0) return '企业群 · 招聘和群消息'; return aid ? (o.title || '') : (o.entName || '') + ' 的群消息'; };
-const cvOpenOf = k => { const [oid, aid] = String(k).split('|'); if (oid.indexOf('g-') === 0) return { a: 'openGrp', arg: oid.slice(2) }; return aid ? { a: 'openDm', arg: sess.role === 'ent' ? oid + '|' + aid : oid } : { a: 'openChat', arg: oid }; };
+const cvTitleOf = k => { const [oid, aid] = String(k).split('|'), o = D.orders[oid] || {}; if (oid.indexOf('g-') === 0) return ((D.ents[oid.slice(2)] || {}).name || '企业') + ' 的招聘群'; if (oid.indexOf('d-') === 0) return sess.role === 'ent' ? (D.agents[aid] || {}).name || '中介' : (D.ents[oid.slice(2)] || {}).name || '企业'; return aid ? (sess.role === 'ent' ? (D.agents[aid] || {}).name || '中介' : o.entName || '企业') : (o.title || '订单') + ' · 订单群'; };
+const cvSubOf = k => { const [oid, aid] = String(k).split('|'), o = D.orders[oid] || {}; if (oid.indexOf('g-') === 0) return '企业群 · 招聘和群消息'; if (oid.indexOf('d-') === 0) return '私聊'; return aid ? (o.title || '') : (o.entName || '') + ' 的群消息'; };
+const cvOpenOf = k => { const [oid, aid] = String(k).split('|'); if (oid.indexOf('g-') === 0) return { a: 'openGrp', arg: oid.slice(2) }; if (oid.indexOf('d-') === 0) return { a: 'openDm', arg: sess.role === 'ent' ? oid + '|' + aid : oid }; return aid ? { a: 'openDm', arg: sess.role === 'ent' ? oid + '|' + aid : oid } : { a: 'openChat', arg: oid }; };
 const seenMsg = (m, P) => { P = P || cvPrefs(); return !((P.del || {})[m.id] || (((P.clr || {})[mkey(m)] || 0) >= m.createdAt)); };
 
 /* 搜索时用的文字：名字、内容、卡片标题和各行；别人的手机号等不参与搜索 */
@@ -225,7 +225,7 @@ SHEETS.cvBox = () => {
   const favL = Object.keys(fav).map(id => D.msgs[id]).filter(Boolean).sort((a, b) => fav[b.id] - fav[a.id]);
   const hidL = raws.filter(c => { const k = cvKey(c), f = cvInfo(c, P), h = hide[k]; return h && !(f.had && !f.last) && (!f.last || f.last.createdAt <= h); });
   const clrL = raws.filter(c => clr[cvKey(c)]);
-  const delL = Object.keys(del).map(id => D.msgs[id]).filter(Boolean).sort((a, b) => b.createdAt - a.createdAt);
+  const delL = Object.keys(del).map(id => D.msgs[id] || gmAsMsg(id)).filter(Boolean).sort((a, b) => b.createdAt - a.createdAt);
   const tabs = [['fav', '收藏', favL.length], ['hid', '已隐藏', hidL.length], ['del', '已删除', clrL.length + delL.length]];
   const seg = `<div class="segc">${tabs.map(t => `<button class="${tab === t[0] ? 'on' : ''}" data-a="cvTab" data-arg="${t[0]}">${t[1]}${t[2] ? ' ' + t[2] : ''}</button>`).join('')}</div>`;
   const wk = (t, s, acts) => `<div class="wk"><div class="t"><b class="ell">${t}</b><span class="ell">${s}</span></div><div class="ac">${acts}</div></div>`;
@@ -312,7 +312,7 @@ Object.assign(ACT, {
   cvUnhide: async k => { const hide = Object.assign({}, cvPrefs().hide || {}); delete hide[k]; await cvSave({ hide }); toast('已恢复到消息列表'); },
   cvUnclr: async k => { const clr = Object.assign({}, cvPrefs().clr || {}); delete clr[k]; await cvSave({ clr }); toast('已恢复这段对话'); },
   msgUndel: async id => {
-    const m = D.msgs[id], P = cvPrefs(); if (!m) return;
+    const m = D.msgs[id] || gmAsMsg(id), P = cvPrefs(); if (!m) return;
     if (((P.clr || {})[mkey(m)] || 0) >= m.createdAt) return toast('这段对话整体删除过，请先在上面恢复整段对话');
     const del = Object.assign({}, P.del || {}); delete del[id]; await cvSave({ del }); toast('已恢复这条消息');
   },

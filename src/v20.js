@@ -44,7 +44,7 @@ function grpItems(eid) {
     it.push({ t: o.createdAt || 0, k: 'post', o });
     if (isE || (a && members(o.id).includes(a.id))) grpOrderMsgs(o).forEach(m => it.push({ t: m.createdAt, k: 'om', m, o }));
   });
-  vals('gmsgs').forEach(m => { if (m.entId !== eid || m.conv) return; it.push({ t: m.createdAt, k: 'msg', m }); });
+  { const dl = cvPrefs().del || {}; vals('gmsgs').forEach(m => { if (m.entId !== eid || m.conv || dl[m.id]) return; it.push({ t: m.createdAt, k: 'msg', m }); }); }
   return it.sort((x, y) => (x.t - y.t) || String((x.o || x.m).id).localeCompare(String((y.o || y.m).id)));
 }
 const grpLive = o => o.status === 'open' && !isExpired(o);
@@ -104,13 +104,22 @@ function grpMsgHTML(m) {
     const a = A(), asked = a && (m.asks || {})[a.id];
     extra = `<div class="gmx">${asked ? '<span class="meta">已提醒企业，转成招聘后会通知你</span>' : `<button class="lnk" data-a="grpAskPost" data-arg="${esc(m.id)}">想报名？提醒企业转成招聘 ›</button>`}</div>`;
   }
-  return `<div class="cm ${mine ? 'me' : ''}">${avatar(e.name || '')}<div class="cb">${mine ? '' : `<div class="cn">${esc(e.name || '')} ${chip('企业', 'i')}</div>`}<div class="bub">${esc(m.text)}</div>${extra}</div></div>`;
+  return `<div class="cm ${mine ? 'me' : ''}">${avatar(e.name || '')}<div class="cb">${mine ? '' : `<div class="cn">${esc(e.name || '')} ${chip('企业', 'i')}</div>`}<div class="bub" data-lp="gmMenu" data-lpa="${esc(m.id)}">${esc(m.text)}</div>${extra}</div></div>`;
+}
+/* 群消息当成一条普通消息用（长按菜单、找回列表里用） */
+function gmAsMsg(id) { const g = D.gmsgs[id]; return g ? { id, oid: 'g-' + g.entId, ch: 'pub', kind: 'text', role: 'ent', fromId: g.entId, name: (D.ents[g.entId] || {}).name || '企业', text: g.text, createdAt: g.createdAt, recalled: g.recalled } : null; }
+/* “关于哪条招聘”的写法：岗位 · 地区 · 招几人；同一家企业有同名的几条时，再加上发布时间，免得分不清 */
+function postLabel(o) {
+  const same = vals('orders').filter(x => x.entId === o.entId && x.title === o.title).length > 1;
+  const bits = [o.title], ar = areaOf(o); if (ar) bits.push(ar); bits.push('招 ' + o.qty + ' 人'); if (same) bits.push(ago(o.createdAt) + '发布');
+  return bits.join(' · ');
 }
 function grpItemHTML(it) {
   if (it.k === 'post') return grpPostHTML(it.o);
   if (it.k === 'msg') return grpMsgHTML(it.m);
   /* 订单里企业发的通知卡、改价卡、群消息：关于哪张订单，写在上面 */
-  return `<div class="gtag">关于「${esc(it.o.title)}」</div>` + bubbles([it.m]).replace(/<div class="tm">[\s\S]*?<\/div>/, '');
+  const oid = esc(it.o.id);
+  return `<button class="gtag" data-a="grpJump" data-arg="${oid}">关于「${esc(postLabel(it.o))}」 ›</button>` + bubbles([it.m]).replace(/<div class="tm">[\s\S]*?<\/div>/, '').replace(/<div([^>]*?) class="cm/, `<div$1 data-a="grpJump" data-arg="${oid}" class="cm`);
 }
 function grpLiveBar(items) {
   const live = items.filter(i => i.k === 'post' && grpLive(i.o));
@@ -166,6 +175,21 @@ SHEETS.grpPlus = () => {
   const row = (i, t, sub, a, arg) => `<button class="li" data-a="${a}" data-arg="${esc(arg || '')}"><span class="oi sm">${ic(i, 20)}</span><span class="t"><b>${t}</b><span>${sub}</span></span>${ic('chevR', 18)}</button>`;
   return `<h2>发送</h2><div class="grp">${row('briefcase', '发招聘', '贴一段招聘话术，核对几项就能发出去', 'openNewPost')}${row('users', '邀请中介进群', '复制邀请码和邀请话术', 'openGrpInvite')}</div><div class="hint">发给整个群的话，直接写在输入框里发送就行。人选名片只能在私聊里发，群里所有中介都看得到。</div>`;
 };
+SHEETS.grpConv = () => {
+  const c = ui.gConv, m = c && (D.gmsgs || {})[c.id], e = E(); if (!c || !m || !e) return '';
+  let r = {}; try { r = parseJob(c.text); } catch (x) { }
+  const asks = Object.keys(m.asks || {}), visitors = asks.filter(aid => !isFull(aid, e.id)).length;
+  const mode = F('feeMode', 'hour'), feeLab = { hour: '元/小时', day: '元/天', month: '元/人/月', once: '元/人（一次性）' }[mode] || '元';
+  const brief = String(c.text).split('\n').map(x => x.trim()).filter(Boolean).slice(0, 3).join(' ／ ').slice(0, 90);
+  return `<h2>转成招聘</h2>
+  <div class="hint">就是群里这一条，补上返费就能发。${asks.length ? `${asks.length} 家中介想报，发出去会通知他们。` : ''}</div>
+  <div class="gcx">${esc(brief)}…</div>
+  <div class="chips">${chip(esc(r.title || ''))}${chip('招 ' + esc(r.qty || '') + ' 人')}${chip('工资 ' + esc(r.pay || '') + ' 元/' + esc(r.payUnit || ''))}</div>
+  <div class="fld"><label>中介返费方式</label>${opts('feeMode', [['hour', '按小时'], ['day', '按天'], ['month', '按月连返'], ['once', '一次性']], 'hour')}</div>
+  <div class="two"><div>${fld('返费金额（' + feeLab + '）', 'fee', { type: 'number', im: 'decimal', ph: '数字', r: 1 })}</div>${mode === 'month' ? fld('连续几个月', 'months', { type: 'number', im: 'numeric', def: '6', r: 1 }) : '<div></div>'}</div>${lastFeeHint()}
+  ${visitors ? chk('pubOut', `同时推广到群外（想报的里有 ${visitors} 家是看推广进来的，推广了他们才看得到）`, '', true) : ''}
+  ${btn('转成招聘', 'grpConvGo', null, 'block')}`;
+};
 SHEETS.grpAsk = () => {
   const t = String(ui.gAsk || '').trim(), r = parseJob(t);
   const got = [r.title && '岗位 ' + r.title, r.area && '地区 ' + r.area, +r.qty > 0 && '人数 ' + r.qty, +r.pay > 0 && '工资 ' + r.pay, +r.fee > 0 && '返费 ' + r.fee].filter(Boolean);
@@ -219,7 +243,22 @@ Object.assign(ACT, {
     notify('ent', m.entId, `${a.name} 想报你群里这条`, `「${String(m.text).replace(/\s+/g, ' ').slice(0, 30)}…」还没设置返费和名额，转成招聘后他才能报名。`, `gask-${id}`, false, { oid: 'g-' + m.entId, chat: 'grp' });
     toast('已提醒企业，转成招聘后会通知你');
   },
-  grpToPost: id => { const m = (D.gmsgs || {})[id], e = E(); if (!m || !e || m.entId !== e.id) return; ui.gConv = { id, text: m.text }; ui.gAsk = m.text; ACT.grpAsPost(); },
+  grpToPost: id => {
+    const m = (D.gmsgs || {})[id], e = E(); if (!m || !e || m.entId !== e.id) return;
+    ui.gConv = { id, text: m.text }; ui.gAsk = m.text;
+    let r = null; try { r = parseJob(m.text); } catch (x) { }
+    /* 岗位、人数、工资都认出来了：就在群里弹一个小弹层，只补返费，不用换页面；认不全的才进发招聘页 */
+    if (r && r.title && r.qty && r.pay) { ui.gAsk = ''; return openSheet('grpConv', { form: { feeMode: r.feeMode || 'hour', fee: r.fee || '', months: r.months || '6' } }); }
+    ACT.grpAsPost();
+  },
+  grpConvGo: async () => {
+    const c = ui.gConv, e = E(); if (!c || !e) return;
+    const fee = String(F('fee', '')).trim(), mode = F('feeMode', 'hour'), months = F('months', '6'), out = !!F('pubOut', false);
+    if (!(+fee > 0)) return toast('填一下返费，才能发给中介');
+    closeSheet(); ui.form = { ptext: c.text }; await ACT.parseGo();
+    Object.assign(ui.form, { fee, feeMode: mode }); if (mode === 'month') ui.form.months = months; if (out) ui.form.pubOut = true;
+    await ACT.publishGo();
+  },
   grpAsText: async () => { const t = String(ui.gAsk || '').trim(); ui.gAsk = ''; closeSheet(); if (t) await grpSay(t); },
   grpAsPost: () => { const t = String(ui.gAsk || '').trim(); ui.gAsk = ''; ui.sheet = null; ui.form = { ptext: t }; ui.nav.ent.push({ p: 'newpost' }); render(); ACT.parseGo(); },
   openGrpInvite: () => openSheet('grpInvite', {}),
@@ -309,11 +348,12 @@ Object.assign(ACT, {
     r0.apply(this, arguments);
     const g = grpCtx(); if (!g) { ui.gKey = null; return; }
     const s2 = document.querySelector('.scr'); if (!s2) return;
+    if (ui.gFlash && ui.gFlash.until > Date.now() && !ui.gJump) { const e2 = document.getElementById('gp-' + ui.gFlash.id); if (e2) e2.classList.add('gflash'); }   /* 闪的时候页面刷新了一下，接着闪 */
     const key = g.eid + '|' + sess.role;
     if (ui.gJump) {   /* 刚发的那张卡可能比页面晚一步写进来：找不到就留着，下次刷新再找，最多等几次 */
       if (ui.gJumpSeen !== ui.gJump) { ui.gJumpSeen = ui.gJump; ui.gJumpN = 0; }
       const el = document.getElementById('gp-' + ui.gJump);
-      if (el) { ui.gJump = null; ui.gJumpSeen = null; el.scrollIntoView({ block: 'start' }); ui.gBottom = false; ui.gKey = key; if (sess.role === 'agent') markGrpRead(g.eid); return; }
+      if (el) { ui.gFlash = { id: ui.gJump, until: Date.now() + 1800 }; ui.gJump = null; ui.gJumpSeen = null; el.scrollIntoView({ block: 'start' }); el.classList.add('gflash'); setTimeout(() => { if (el.classList) el.classList.remove('gflash'); }, 1800); ui.gBottom = false; ui.gKey = key; if (sess.role === 'agent') markGrpRead(g.eid); return; }
       if (++ui.gJumpN > 8) { ui.gJump = null; ui.gJumpSeen = null; }
     }
     if (ui.gBottom || key !== k0 || wasB) s2.scrollTop = s2.scrollHeight;
@@ -321,4 +361,68 @@ Object.assign(ACT, {
     if (sess.role === 'agent') markGrpRead(g.eid);
   };
   document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing && ev.target && ev.target.id === 'f-gmsg') { ev.preventDefault(); ACT.grpSend(); } });
+})();
+
+/* ---------- 私聊按“企业 × 中介”一个：读一次，这一对的所有订单一起算已读 ---------- */
+(function () {
+  const m0 = markChatRead;
+  markChatRead = function (ctx) {
+    if (!ctx || !ctx.aid) return m0.apply(this, arguments);
+    const aid = ctx.aid, pseudo = String(ctx.oid).indexOf('d-') === 0, eid = pseudo ? ctx.oid.slice(2) : (D.orders[ctx.oid] || {}).entId;
+    if (!eid) return m0.apply(this, arguments);
+    const seen = {}; pairOrders(eid, aid).forEach(o => { seen[o.id] = 1; m0.call(this, { oid: o.id, aid }); });
+    if (!pseudo && !seen[ctx.oid]) m0.call(this, { oid: ctx.oid, aid });
+    const ms = pairMsgs(eid, aid), last = ms.length ? ms[ms.length - 1].createdAt : 0;
+    if (last > rdGet('d-' + eid, aid)) rdSet('d-' + eid, aid, last);
+  };
+})();
+
+/* ---------- 企业群里的消息：长按菜单（复制、就这条问企业、撤回、只删我这边） ---------- */
+LP.gmMenu = function (id, el) {
+  const ph = document.querySelector('.phone'), pr = ph ? ph.getBoundingClientRect() : null;
+  if (!el || !pr) return openSheet('gmMenu', { id });
+  const r = el.getBoundingClientRect(), xy = ui.lpXY; ui.lpXY = null;
+  const fx = xy ? xy.x - pr.left : r.left - pr.left + Math.min(r.width, 260) / 2, fy = xy ? xy.y - pr.top : r.top - pr.top, eTop = r.top - pr.top, eBot = r.bottom - pr.top;
+  openSheet('gmMenu', { id, px: Math.max(r.left - pr.left + 20, Math.min(r.right - pr.left - 20, fx)), top: Math.max(eTop, fy - 56), bot: Math.min(eBot, fy + 56), pw: pr.width, ph: pr.height });
+};
+SHEETS.gmPop = function (s) {
+  const g = D.gmsgs[s.id]; if (!g || g.recalled) return '';
+  const isE = sess.role === 'ent', mine = isE && E() && g.entId === E().id;
+  const it = (icn, t, a, bad) => `<button type="button" class="mpi${bad ? ' bad' : ''}" data-a="${a}" data-arg="${esc(g.id || s.id)}">${ic(icn, 20, 1.7)}<span>${t}</span></button>`;
+  const L = [it('copy', '复制', 'gmCopy')];
+  if (!isE) L.push(it('quote', '就这条问企业', 'gmAsk'));
+  if (mine && g.createdAt + PK_UNDO > T()) L.push(it('undo', '撤回', 'grpRecall'));
+  L.push(it('trash', '删除', 'gmDelMine', true));
+  const pw = s.pw || 390, cols = Math.min(5, L.length), w = Math.min(pw - 16, cols * 58 + 16), h = Math.ceil(L.length / 5) * 58 + 16;
+  const below = s.top != null && s.top < h + 60;
+  const left = Math.max(8, Math.min(pw - w - 8, (s.px || pw / 2) - w / 2));
+  const top = s.top == null ? 120 : below ? Math.min((s.ph || 700) - h - 12, s.bot + 8) : s.top - h - 8;
+  const ax = Math.max(14, Math.min(w - 14, (s.px || pw / 2) - left));
+  return `<div class="mpbk" data-a="closeSheet" data-self="1"><div class="mpop${below ? ' dn' : ''}" role="menu" style="left:${left}px;top:${top}px;width:${w}px;grid-template-columns:repeat(${cols},1fr);--ax:${ax}px">${L.join('')}</div></div>`;
+};
+Object.assign(ACT, {
+  gmCopy: async id => { const g = D.gmsgs[id]; if (!g) return; if (ui.sheet) closeSheet(); try { await navigator.clipboard.writeText(g.text); toast('已复制'); } catch (e) { toast('复制失败，请手动选中文字复制'); } },
+  gmDelMine: async id => { const del = Object.assign({}, cvPrefs().del || {}); del[id] = 1; if (ui.sheet) closeSheet(); await cvSave({ del }); toast('已删除，只在你这边；想找回：消息页“找回 / 收藏”'); },
+  gmAsk: id => {
+    const g = D.gmsgs[id], a = A(); if (!g || !a) return;
+    if (ui.sheet) closeSheet();
+    let oid = pairFocus(g.entId, a.id);
+    if (!oid) { const o = vals('orders').filter(x => x.entId === g.entId && grpLive(x) && (x.pub || isFull(a.id, g.entId) || members(x.id).includes(a.id))).sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0))[0]; oid = o && o.id; }
+    if (!oid) return toast('这家企业现在没有在招的订单，先等企业发招聘');
+    ACT.openDm(oid);
+    ui.quote = { id, oid, aid: a.id, name: (D.ents[g.entId] || {}).name || '企业', text: String(g.text || '').replace(/\s+/g, ' ').slice(0, 40) };
+    render();
+    setTimeout(() => { const el = document.getElementById('f-cmsg'); if (el) el.focus(); }, 80);
+  },
+});
+
+/* 一对私聊里不止一张订单时：输入框上方第一个小按钮写着“聊：电子厂普工 ▾”，点一下换订单（发出的话、名片都记在这一单上） */
+(function () {
+  const dc0 = dmComposer;
+  dmComposer = function (oid, aid) {
+    const h = dc0.apply(this, arguments), o = D.orders[oid]; if (!o || !h) return h;
+    const ors = pairOrders(o.entId, aid); if (!(ors.length > 1 || (ors.length === 1 && ors[0].id !== oid))) return h;
+    const b = `<button class="qc fc" data-a="openDmFocus" data-arg="${esc(oid + '|' + aid)}">聊：${esc(o.title)} ▾</button>`;
+    return h.indexOf('<div class="qr">') >= 0 ? h.replace('<div class="qr">', '<div class="qr">' + b) : `<div class="qr">${b}</div>` + h;
+  };
 })();

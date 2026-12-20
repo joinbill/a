@@ -284,7 +284,7 @@ function phoneHTML() {
   if (dbState === 'error') return `<div class="phone"><div class="scr"><div class="empty"><b>数据库连接中断</b>请刷新页面再试。</div></div></div>`;
   if (!ready) return `<div class="phone"><div class="scr"><div class="empty"><b>正在连接…</b>首次打开会自动准备演示数据</div></div></div>`;
   const v = ({ agent: agentView, ent: entView, worker: workerView, ops: opsView })[sess.role]();
-  const sheet = ui.sheet && ui.sheet.k === 'msgMenu' && SHEETS.msgPop ? SHEETS.msgPop(ui.sheet) : ui.sheet && SHEETS[ui.sheet.k] ? `<div class="sw" data-a="closeSheet" data-self="1"><div class="sh" role="dialog" aria-modal="true"><div class="gb"></div>${SHEETS[ui.sheet.k](ui.sheet)}</div></div>` : '';
+  const sheet = ui.sheet && ui.sheet.k === 'msgMenu' && SHEETS.msgPop ? SHEETS.msgPop(ui.sheet) : ui.sheet && ui.sheet.k === 'gmMenu' && SHEETS.gmPop ? SHEETS.gmPop(ui.sheet) : ui.sheet && SHEETS[ui.sheet.k] ? `<div class="sw" data-a="closeSheet" data-self="1"><div class="sh" role="dialog" aria-modal="true"><div class="gb"></div>${SHEETS[ui.sheet.k](ui.sheet)}</div></div>` : '';
   return `<div class="phone ${wide ? 'wide' : ''}"><div class="scr">${v[0]}</div>${v[1] || ''}${sheet}${ui.busy ? `<div class="busy">${esc(ui.busy)}</div>` : ''}${toastH}</div>`;
 }
 const SHEETS = {};
@@ -438,7 +438,9 @@ const myClaims = (a, all) => vals('claims').filter(c => c.agentId === a.id && (a
 function todos(a) {
   const L = [], t = T();
   vals('orders').forEach(o => { const n = members(o.id).includes(a.id) ? pendingAsks(o.id, a.id) : 0; if (n) L.push({ p: 0, k: 'w', i: 'alert', t: `${o.title}：企业有 ${n} 件事等你回复`, s: '在订单群里点按钮回复，只有企业看得到', a: 'openChat', arg: o.id, u: 1, o: o.id, lab: `企业等你回复 ${n} 件` }); });
-  unreadThreads().forEach(c => { const o = D.orders[c.oid]; if (o) L.push({ p: 1, k: 'i', i: 'msg', t: c.aid ? `${o.entName}：${c.un} 条新消息` : `${o.title} 订单群：${c.un} 条新消息`, s: c.aid ? `「${o.title}」私聊，点开回复` : '企业在群里发了消息或改了订单，点开看看', a: c.aid ? 'openDm' : 'openChat', arg: c.oid, u: 1, o: c.oid, lab: (c.aid ? '私聊 ' : '订单群 ') + c.un + ' 条新消息' }); });
+  unreadThreads().forEach(c => {
+    if (c.pair) { const lo = c.last && D.orders[c.last.oid], nm = sess.role === 'ent' ? (D.agents[c.aid] || {}).name : (D.ents[c.pair] || {}).name; L.push({ p: 1, k: 'i', i: 'msg', t: `${nm || '对方'}：${c.un} 条新消息`, s: lo ? `「${lo.title}」私聊，点开回复` : '私聊，点开回复', a: 'openDm', arg: sess.role === 'ent' ? c.oid + '|' + c.aid : c.oid, u: 1, o: lo ? lo.id : c.oid, lab: '私聊 ' + c.un + ' 条新消息' }); return; }
+    const o = D.orders[c.oid]; if (o) L.push({ p: 1, k: 'i', i: 'msg', t: c.aid ? `${o.entName}：${c.un} 条新消息` : `${o.title} 订单群：${c.un} 条新消息`, s: c.aid ? `「${o.title}」私聊，点开回复` : '企业在群里发了消息或改了订单，点开看看', a: c.aid ? 'openDm' : 'openChat', arg: c.oid, u: 1, o: c.oid, lab: (c.aid ? '私聊 ' : '订单群 ') + c.un + ' 条新消息' }); });
   myClaims(a).forEach(c => {
     const o = D.orders[c.orderId]; if (!o) return;
     const s = cstat(c.id), sts = vals('statements').filter(x => x.claimId === c.id);
@@ -1118,16 +1120,19 @@ function orderProgress(o) {
   return { claimed: sum(cl.map(c => c.qty)), agents: cl.length, signup: sg.filter(g => LIVE.includes(g.status)).length, rec: n('recommended'), arr: n('arrived') };
 }
 function entOrders(e) {
-  const list = vals('orders').filter(o => o.entId === e.id).sort(byNew);
+  const all = vals('orders').filter(o => o.entId === e.id).sort(byNew);
+  const list = all.slice().sort((x, y) => (orderProgress(y).rec > 0) - (orderProgress(x).rec > 0) || byNew(x, y));   /* 有人待确认的排最前 */
+  const pend = sum(list.map(o => orderProgress(o).rec));
   return `${hdr('订单', esc(e.name), bellBtn())}
   ${verifyBanner(e)}
   ${tip('ent-orders', '你发的每张单都在这里：几家中介接了、报了几个人、人到了没有，一眼看清。')}
+  ${pend ? `<div class="pendbar"><span class="rpill">${pend}</span><span>人等你确认，在下面带红标的订单里</span></div>` : ''}
   ${list.length ? `<div class="stack">${list.map(o => { const p = orderProgress(o); return `<button class="card oc" style="border:0;text-align:left;width:100%;color:inherit" data-a="goOrder" data-arg="${esc(o.id)}">
-    <div class="rowx"><div class="oi">${ic(orderIcon(o.title), 24)}</div><div class="sp"><div class="rowx" style="gap:6px;flex-wrap:wrap"><span class="ot">${esc(o.title)}</span>${ORDER_CHIP(o)}${o.urgent ? chip('加急', 'w') : ''}${hotChip(o, 1)}${expChip(o)}${threadUnread(o.id) ? chip(threadUnread(o.id) + ' 条新消息', 'w') : ''}</div><div class="meta">${esc(o.area)} · 招 ${o.qty} 人 · ${ago(o.createdAt)}发布</div></div>${ic('chevR', 18)}</div>
+    <div class="rowx"><div class="oi">${ic(orderIcon(o.title), 24)}</div><div class="sp"><div class="rowx" style="gap:6px;flex-wrap:wrap"><span class="ot">${esc(o.title)}</span>${ORDER_CHIP(o)}${o.urgent ? chip('加急', 'w') : ''}${hotChip(o, 1)}${expChip(o)}${threadUnread(o.id) ? chip(threadUnread(o.id) + ' 条新消息', 'w') : ''}</div><div class="meta">${esc(areaOf(o) || '见招聘信息')} · 招 ${o.qty} 人 · ${ago(o.createdAt)}发布</div></div>${p.rec ? `<span class="rpill">${p.rec} 人待确认</span>` : ''}${ic('chevR', 18)}</div>
     <div class="prow"><div class="meta">工资 ${esc(payTxt(o.pay))} · 返费 ${esc(feeTxt(o.fee))}</div>${promoPill(o, 'span')}</div>
     ${o.status === 'open' ? `<div class="sts"><div><b class="num">${p.agents}</b><span>家中介</span></div><div><b class="num">${p.claimed}/${o.qty}</b><span>已接</span></div><div><b class="num">${p.signup}</b><span>报名</span></div><div><b class="num ${p.arr ? 'g' : ''}">${p.arr}/${o.qty}</b><span>到岗</span></div></div>${p.rec ? `<div class="chips">${chip(p.rec + ' 人待确认到岗', 'w')}</div>` : ''}` : o.status === 'review' ? '<div class="meta">平台复核中，通过后上线</div>' : ''}</button>`; }).join('')}</div>` : empty('还没有发布过订单', '贴一段招聘文字，几秒就能发出去')}
   ${btn(ic('plus', 20) + '发招聘', 'openNewPost', null, 'block')}
-  ${list.length ? btn(ic('refresh', 18) + '再发一单（照着最近一张）', 'repost', list[0].id, 'sec block') : ''}`;
+  ${all.length ? btn(ic('refresh', 18) + '再发一单（照着最近一张）', 'repost', all[0].id, 'sec block') : ''}`;
 }
 
 function entOrderPage(id) {
@@ -1271,7 +1276,15 @@ async function doPublish(f, e, src) {
   const favs = F('prio', false) ? myFavs(e.id) : [];
   if (favs.length) { doc.priorityUntil = T() + 15 * 60e3; doc.priorityAgents = favs; }
   await put('orders', oid, doc);
-  if (ui.gConv && src && String(src).trim() === String(ui.gConv.text).trim()) { try { await patch('gmsgs', ui.gConv.id, { conv: oid }); } catch (e) { } }   /* 从群里一条普通消息转成的招聘：原来那条消息收起来，免得重复 */
+  /* 群里有一条一样的普通消息（不管是点“转成招聘”来的，还是企业又把原文贴了一遍）：把它收起来，免得群里出现两份；想报名的中介收到通知 */
+  try {
+    const nz = t => String(t || '').replace(/[\s\u3000，。,.;；:：!！?？、]/g, ''), k = src ? nz(src) : '';
+    const hits = k ? vals('gmsgs').filter(m => m.entId === e.id && !m.conv && !m.recalled && nz(m.text) === k) : [];
+    for (const m of hits) {
+      await patch('gmsgs', m.id, { conv: oid });
+      for (const aid of Object.keys(m.asks || {})) if (D.agents[aid]) notify('agent', aid, '你想报的那条，企业已转成招聘', `${e.name}：${f.title} · 招 ${f.qty} 人，点开就能接单。`, 'gconv-' + oid + '-' + aid, false, { oid, chat: 'grp' });
+    }
+  } catch (e2) { }
   ui.gConv = null;
   const first = (src ? stripFee(src) : '') || `招 ${f.qty} 个${f.title}${f.area ? '，' + f.area : ''}，${f.pay} 元/${f.payUnit}${f.tags.length ? '，' + f.tags.join('、') : ''}，返 ${f.fee} ${feeUnit(fee)}${f.when ? '，' + f.when : ''}`;
   ui.feeCut = !!src && stripFee(src) !== String(src).trim();
@@ -1377,7 +1390,12 @@ const myName = () => sess.role === 'agent' ? (A() || {}).name : sess.role === 'e
 const cmpT = (a, b) => (a.createdAt - b.createdAt) || String(a.id).localeCompare(String(b.id));
 const pubMsgs = oid => vals('msgs').filter(m => m.oid === oid && m.ch !== 'dm').sort(cmpT);
 const dmMsgs = (oid, aid) => vals('msgs').filter(m => m.oid === oid && m.ch === 'dm' && m.aid === aid).sort(cmpT);
-const convMsgs = (oid, aid) => (typeof grpConvMsgs === 'function' && String(oid).indexOf('g-') === 0) ? grpConvMsgs(String(oid).slice(2)) : (aid ? dmMsgs(oid, aid) : pubMsgs(oid));
+/* 第七版：私聊按“一家企业 × 一家中介”只有一个。这家企业所有订单里和这家中介的私聊合在一起，伪订单号 d-企业id */
+const pairOrders = (eid, aid) => { const seen = {}; vals('msgs').forEach(m => { if (m.ch === 'dm' && m.aid === aid) { const o = D.orders[m.oid]; if (o && o.entId === eid && !isBlocked(o.id, aid)) seen[o.id] = Math.max(seen[o.id] || 0, m.createdAt || 0); } }); return Object.keys(seen).sort((a, b) => seen[b] - seen[a]).map(id => D.orders[id]); };
+const pairMsgs = (eid, aid) => { const ok = {}; pairOrders(eid, aid).forEach(o => { ok[o.id] = 1; }); return vals('msgs').filter(m => m.ch === 'dm' && m.aid === aid && ok[m.oid]).sort(cmpT); };
+/* 点进私聊时默认聊哪一张订单：最近有消息且还在招的，没有就最近有消息的 */
+const pairFocus = (eid, aid) => { const os = pairOrders(eid, aid); const live = os.find(o => orderLive(o)); return (live || os[0] || {}).id || null; };
+const convMsgs = (oid, aid) => String(oid).indexOf('d-') === 0 ? pairMsgs(String(oid).slice(2), aid) : (typeof grpConvMsgs === 'function' && String(oid).indexOf('g-') === 0) ? grpConvMsgs(String(oid).slice(2)) : (aid ? dmMsgs(oid, aid) : pubMsgs(oid));
 const isMine = m => m.role === sess.role && m.fromId === myId();
 const hm = ts => { const d = new Date(ts); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
 const tlabel = ts => ymd(ts) === ymd(T()) ? hm(ts) : fmtDate(ts);
@@ -1426,16 +1444,14 @@ function convs() {
   if (sess.role === 'ent' && E()) {
     /* 第七版：企业的“消息”= 自己的群（一行，置顶在前）+ 每家中介的私聊 */
     { const ms = convMsgs('g-' + E().id, null); out.push({ oid: 'g-' + E().id, aid: null, grp: E().id, last: last(ms), un: 0, top: 1 }); }
-    vals('orders').filter(o => o.entId === E().id).forEach(o => dmAgents(o.id).forEach(aid => { if (D.agents[aid] && !isBlocked(o.id, aid)) out.push({ oid: o.id, aid, last: last(dmMsgs(o.id, aid)), un: unreadIn(o.id, aid) }); }));
+    { const by = {}; vals('orders').filter(o => o.entId === E().id).forEach(o => dmAgents(o.id).forEach(aid => { if (D.agents[aid] && !isBlocked(o.id, aid)) by[aid] = 1; }));
+      Object.keys(by).forEach(aid => { const oid = 'd-' + E().id; out.push({ oid, aid, pair: E().id, last: last(pairMsgs(E().id, aid)), un: unreadIn(oid, aid) }); }); }
   } else if (sess.role === 'agent' && A()) {
     const me = A().id;
     /* 第七版：每家企业一个群，一行（原来每张订单一个群的行并进来了） */
     if (typeof myGroups === 'function') myGroups().forEach(e => { const ms = convMsgs('g-' + e.id, null); out.push({ oid: 'g-' + e.id, aid: null, grp: e.id, last: last(ms), un: unreadIn('g-' + e.id, null) }); });
-    vals('orders').forEach(o => {
-      if (isBlocked(o.id, me)) return;
-      const dm = dmMsgs(o.id, me);
-      if (dm.length) out.push({ oid: o.id, aid: me, last: last(dm), un: unreadIn(o.id, me) });
-    });
+    { const by = {}; vals('orders').forEach(o => { if (!isBlocked(o.id, me) && dmMsgs(o.id, me).length) by[o.entId] = 1; });
+      Object.keys(by).forEach(eid => { const oid = 'd-' + eid; out.push({ oid, aid: me, pair: eid, last: last(pairMsgs(eid, me)), un: unreadIn(oid, me) }); }); }
   }
   return out.sort((x, y) => ((y.top || 0) - (x.top || 0)) || ((y.last ? y.last.createdAt : 0) - (x.last ? x.last.createdAt : 0)));
 }
@@ -1577,13 +1593,25 @@ function dmPage(oid, aid) {
   const o = D.orders[oid], ag = D.agents[aid]; if (!o || !ag) return navbar('私聊') + empty('找不到这个会话');
   const isE = sess.role === 'ent';
   if (sess.role === 'agent' && isBlocked(oid, aid)) return navbar('私聊') + empty('你已被企业移出这张订单', '其他订单不受影响') + rejoinBox(oid, aid);
-  const peer = isE ? ag.name : o.entName, msgs = dmMsgs(oid, aid), got = claimedBy(oid, aid);
+  const peer = isE ? ag.name : o.entName, ors = pairOrders(o.entId, aid), msgs = pairMsgs(o.entId, aid);
+  const many = ors.length > 1 || (ors.length === 1 && ors[0].id !== oid);   /* 这一对之间不止一张订单：消息按订单分段，上面可以切换“现在聊哪一单” */
   const right = isE ? `<button class="lnk" data-a="openDmMore" data-arg="${esc(oid + '|' + aid)}">更多</button>` : (tabsOn(oid) ? '' : `<button class="lnk" data-a="openChat" data-arg="${esc(oid)}">订单群</button>`);
   return `<div class="nb stick"><button class="back" data-a="back">${ic('chevL', 22)}返回</button><div class="nt">${esc(peer)}</div><span class="nbr">${right}</span></div>
   ${dbar(oid, aid)}
-  ${bubbles(msgs)}
+  ${many ? dmRuns(msgs, oid, aid) : bubbles(msgs)}
   ${msgs.some(m => m.kind !== 'sys') ? '' : `<div class="hint" style="text-align:center">${isE ? '还没说话。' : '问问企业：年龄、班次、宿舍、能不能先上岗。'}</div>`}`;
 }
+/* 一对私聊里有几张订单的消息：按订单分成几段，每段上面写“关于「订单」”，点一下就把现在聊的订单换成它 */
+function dmRuns(msgs, cur, aid) {
+  const runs = []; msgs.forEach(m => { const r = runs[runs.length - 1]; if (r && r.oid === m.oid) r.ms.push(m); else runs.push({ oid: m.oid, ms: [m] }); });
+  return runs.map(r => `<button class="gtag" data-a="dmFocus" data-arg="${esc(r.oid + '|' + aid)}">关于「${esc(postLabel(D.orders[r.oid] || {}))}」${r.oid === cur ? '' : ' · 点这里聊这一单'} ›</button>` + bubbles(r.ms)).join('');
+}
+SHEETS.dmFocus = s => {
+  const o = D.orders[s.id]; if (!o) return '';
+  const seen = {}, L = [];
+  pairOrders(o.entId, s.aid).concat([o]).concat(vals('orders').filter(x => x.entId === o.entId && orderLive(x) && members(x.id).includes(s.aid))).forEach(x => { if (!seen[x.id]) { seen[x.id] = 1; L.push(x); } });
+  return `<h2>现在聊哪一张订单</h2><div class="hint">你们之间只有一个私聊。选一张订单，发出的名片、通知、对账就关联到它。</div><div class="grp">${L.map(x => `<button class="li" data-a="dmFocus" data-arg="${esc(x.id + '|' + s.aid)}"><span class="t"><b>${esc(postLabel(x))}</b><span>${orderLive(x) ? '招聘中' : '已结束'}${x.id === s.id ? ' · 现在聊的' : ''}</span></span>${x.id === s.id ? ic('check', 18) : ic('chevR', 18)}</button>`).join('')}</div>${btn('关闭', 'closeSheet', null, 'sec block')}`;
+};
 function dmComposer(oid, aid) {
   const o = D.orders[oid]; if (!o) return '';
   if (!canPostDm(oid, aid)) {
@@ -1605,6 +1633,12 @@ function chatsPage() {
       const e = D.ents[c.grp] || {}, live = vals('orders').filter(o => o.entId === c.grp && grpLive(o) && (isE || isFull(myId(), c.grp) || o.pub)).length;
       const pv = l ? (l.kind === 'sys' ? l.text : (isE && isMine(l) ? '我：' : '') + mpv(l)) : (isE ? '还没发招聘，点进来发第一条' : '企业还没发招聘');
       return `<button class="cv" data-a="openChat" data-arg="${esc(c.oid)}">${avatar(e.name)}<span class="t"><b><span>${esc(isE ? '我的招聘群' : e.name + ' 的招聘群')}</span><small>${l ? ago(l.createdAt) : ''}</small></b><span class="s">招聘中 ${live} 条</span><span class="s">${esc(pv)}</span></span>${c.un ? `<span class="n">${c.un}</span>` : ''}</button>`;
+    }
+    if (c.pair) {
+      const e = D.ents[c.pair] || {}, title = isE ? (D.agents[c.aid] || {}).name : e.name, os = pairOrders(c.pair, c.aid), lo = l && D.orders[l.oid] || os[0] || {};
+      const pv = l ? (l.kind === 'sys' ? l.text : (isMine(l) ? '我：' : '') + mpv(l)) : '暂无消息', arg = isE ? c.oid + '|' + c.aid : c.oid;
+      const sub = lo.title ? lo.title + (os.length > 1 ? ' 等 ' + os.length + ' 张订单' : '') : '';
+      return `<button class="cv" data-a="openDm" data-arg="${esc(arg)}">${avatar(title)}<span class="t"><b><span>${esc(title)}</span><small>${l ? ago(l.createdAt) : ''}</small></b><span class="s">${esc(sub)}</span><span class="s">${esc(pv)}</span></span>${c.un ? `<span class="n">${c.un}</span>` : ''}</button>`;
     }
     const o = D.orders[c.oid] || {};
     const title = isE ? (D.agents[c.aid] || {}).name : o.entName;
@@ -1682,8 +1716,10 @@ function goChat(page) {
 Object.assign(ACT, {
   openChat: oid => goChat({ p: 'chat', id: oid }),
   openDm: a => {
-    const [oid, aid0] = String(a).split('|'), aid = sess.role === 'agent' ? sess.agent : aid0;
+    let [oid, aid0] = String(a).split('|'); const aid = sess.role === 'agent' ? sess.agent : aid0;
     if (!oid || !aid) return;
+    if (oid.indexOf('d-') === 0) oid = pairFocus(oid.slice(2), aid);   /* 从消息列表点进来：落在这家最近的一张订单上 */
+    if (!oid) return;
     goChat({ p: 'dm', id: oid + '|' + aid });
   },
   openNote: a => { const [oid, ch, aid] = String(a).split('|'); if (ch === 'dm') ACT.openDm(sess.role === 'ent' ? oid + '|' + aid : oid); else ACT.openChat(oid); },
@@ -1696,6 +1732,8 @@ Object.assign(ACT, {
   openEdit: oid => openSheet('edit', { id: oid }),
   openMembers: oid => openSheet('members', { id: oid }),
   openKick: a => { const [oid, aid] = String(a).split('|'); openSheet('kick', { id: oid, aid }); },
+  openDmFocus: a => { const [oid, aid] = String(a).split('|'); openSheet('dmFocus', { id: oid, aid }); },
+  dmFocus: a => { const [oid, aid] = String(a).split('|'), n = nav(), t = n[n.length - 1]; if (!t || t.p !== 'dm' || !D.orders[oid]) return; t.id = oid + '|' + aid; ui.sheet = null; ui.form = {}; render(); toast('现在聊的是「' + postLabel(D.orders[oid]) + '」'); },
   openDmMore: a => { const [oid, aid] = String(a).split('|'); openSheet('dmMore', { id: oid, aid }); },
   kickGo: async a => {
     const [oid, aid] = String(a).split('|'), o = D.orders[oid], e = E();
