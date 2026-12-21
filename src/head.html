@@ -922,7 +922,13 @@ html.big{--fs:1.22}
 .cm.me .gps{color:var(--bub-me-ink)}
 .cm.me .gps b{color:var(--bub-me-ink)}
 .cm.me .gpf .btn{background:var(--bub-me-btn);color:var(--bub-me-btn-ink);border-color:transparent}
-.gtag{align-self:flex-start;font-size:calc(12px*var(--fs));color:var(--ink2);padding:0 2px;margin:2px 0 -6px}
+.gtag{align-self:flex-start;font-size:calc(12px*var(--fs));color:var(--ink2);padding:0 2px;margin:2px 0 -6px;max-width:100%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.qrbox{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 12px;margin:10px 0;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.qrbox img{width:200px;height:200px;max-width:100%;border-radius:6px;background:#fff;image-rendering:pixelated}
+.qrbox .meta{text-align:center}
+.qrbox .qrl{word-break:break-all;font-size:calc(11px*var(--fs));color:var(--ink2);user-select:all}
+.piBox{margin:8px 0 12px;max-height:52vh;overflow:auto;border-radius:10px}
+.piBox .mc{max-width:100%}
 button.sysm{border:0;font:inherit;font-size:calc(12px*var(--fs));cursor:pointer}
 .gfeed{gap:14px}
 .glive{position:sticky;top:-14px;z-index:5;margin:0 -12px;padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--line)}

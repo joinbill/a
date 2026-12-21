@@ -44,7 +44,7 @@ function grpItems(eid) {
     it.push({ t: o.createdAt || 0, k: 'post', o });
     if (isE || (a && members(o.id).includes(a.id))) grpOrderMsgs(o).forEach(m => it.push({ t: m.createdAt, k: 'om', m, o }));
   });
-  { const dl = cvPrefs().del || {}; vals('gmsgs').forEach(m => { if (m.entId !== eid || m.conv || dl[m.id]) return; it.push({ t: m.createdAt, k: 'msg', m }); }); }
+  { const dl = cvPrefs().del || {}, seeMsgs = isE || (a && isFull(a.id, eid)); vals('gmsgs').forEach(m => { if (!seeMsgs || m.entId !== eid || m.conv || dl[m.id]) return;   /* 没有邀请码、只是看推广进来的中介：只看到推广的招聘，群里的普通消息也不给看 */ it.push({ t: m.createdAt, k: 'msg', m }); }); }
   return it.sort((x, y) => (x.t - y.t) || String((x.o || x.m).id).localeCompare(String((y.o || y.m).id)));
 }
 const grpLive = o => o.status === 'open' && !isExpired(o);
@@ -141,7 +141,7 @@ function grpPage(eid) {
 const grpTab = e => grpPage(e.id);
 const grpBar = eid => {
   const a = A();
-  if (a && eid && !isFull(a.id, eid)) return `<div class="cmp"><div class="hint" style="flex:1">你是看推广进来的，这里只显示企业推广的招聘。有邀请码就能看到全部。</div>${btn('输入邀请码', 'openGrpJoin', null, 'sm sec')}</div>`;
+  if (a && eid && !isFull(a.id, eid)) { const hid = vals('orders').filter(o => o.entId === eid && grpLive(o) && !o.pub && !liveClaims(o.id).some(c => c.agentId === a.id)).length; return `<div class="cmp"><div class="hint" style="flex:1">你是看推广进来的，这里只显示企业推广的招聘${hid ? `；还有 <b>${hid}</b> 条只在群里发的，有邀请码才能看` : ''}。</div>${btn('输入邀请码', 'openGrpJoin', null, 'sm sec')}</div>`; }
   return `<div class="cmp"><div class="hint" style="flex:1;text-align:center">群里只有企业能发言。看到合适的招聘，直接点“接这单”</div></div>`;
 };
 function grpComposer(e) {

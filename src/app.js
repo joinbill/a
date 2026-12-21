@@ -1604,7 +1604,7 @@ function dmPage(oid, aid) {
 /* 一对私聊里有几张订单的消息：按订单分成几段，每段上面写“关于「订单」”，点一下就把现在聊的订单换成它 */
 function dmRuns(msgs, cur, aid) {
   const runs = []; msgs.forEach(m => { const r = runs[runs.length - 1]; if (r && r.oid === m.oid) r.ms.push(m); else runs.push({ oid: m.oid, ms: [m] }); });
-  return runs.map(r => `<button class="gtag" data-a="dmFocus" data-arg="${esc(r.oid + '|' + aid)}">关于「${esc(postLabel(D.orders[r.oid] || {}))}」${r.oid === cur ? '' : ' · 点这里聊这一单'} ›</button>` + bubbles(r.ms)).join('');
+  return runs.map(r => `<button class="gtag" data-a="openPostInfo" data-arg="${esc(r.oid + '|' + aid)}">关于「${esc(postLabel(D.orders[r.oid] || {}))}」 ›</button>` + bubbles(r.ms)).join('');
 }
 SHEETS.dmFocus = s => {
   const o = D.orders[s.id]; if (!o) return '';
