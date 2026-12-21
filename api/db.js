@@ -16,7 +16,7 @@ const URL_ = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL |
 const TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || '';
 const NS = (process.env.DB_NS || 'zj').replace(/[^A-Za-z0-9_-]/g, '') || 'zj';
 
-const COLS = new Set(['agents', 'ents', 'orders', 'claims', 'signups', 'statements', 'notices', 'priceReqs', 'tickets', 'msgs', 'blocks', 'people', 'replies', 'follows', 'media', 'xfers', 'logs', 'looks', 'watches', 'gmem', 'gmsgs', 'meta']);
+const COLS = new Set(['agents', 'ents', 'orders', 'claims', 'signups', 'statements', 'notices', 'priceReqs', 'tickets', 'msgs', 'blocks', 'people', 'replies', 'follows', 'media', 'xfers', 'logs', 'looks', 'watches', 'gmem', 'gmsgs', 'greqs', 'meta']);
 const ID_RE = /^[A-Za-z0-9_\-.:@]{1,160}$/;
 const MAX_OPS = 200;
 const MAX_DOC = 300 * 1024; // 单个文档上限（照片已在页面里压到 150KB 以内）

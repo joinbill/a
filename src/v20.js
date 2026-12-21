@@ -130,18 +130,18 @@ function grpLiveBar(items) {
 function grpPage(eid) {
   const e = D.ents[eid]; if (!e) return navbar('企业群') + empty('找不到这个群');
   const isE = sess.role === 'ent', items = grpItems(eid), mem = grpMembers(eid);
-  const head = `<div class="nb stick"><button class="back" data-a="back">${ic('chevL', 22)}返回</button><div class="nt">${esc(isE ? '我的招聘群' : e.name + ' 的招聘群')}${isE ? ` <small class="meta">${mem.length} 家中介</small>` : ''}</div><span class="nbr">${isE ? `<button class="lnk" data-a="openGrpInvite">邀请</button>` : ''}</span></div>`;
+  const head = `<div class="nb stick"><button class="back" data-a="back">${ic('chevL', 22)}返回</button><div class="nt">${esc(isE ? '我的招聘群' : e.name + ' 的招聘群')}${isE ? ` <small class="meta">${mem.length} 家中介</small>` : ''}</div><span class="nbr">${isE ? `<button class="lnk" data-a="openGrpInvite">邀请${greqPending(eid).length ? `<i class="rbadge">${greqPending(eid).length}</i>` : ''}</button>` : ''}</span></div>`;
   let out = '', last = 0;
   items.forEach(it => { if (it.t - last > 10 * 60e3) out += `<div class="tm">${tlabel(it.t)}</div>`; last = it.t; out += grpItemHTML(it); });
   const empt = items.length ? '' : isE
     ? `<div class="gempty"><b>你的群建好了</b><p>点下面的“+”选“发招聘”，贴一段招聘话术就能发出去，也可以直接在输入框里贴。把邀请码发给合作的中介，他们进群后能直接点“接这单”报名。</p>${btn('邀请中介进群', 'openGrpInvite', null, 'sm')}</div>`
     : `<div class="gempty"><b>企业还没发招聘</b><p>有新招聘时，你会在这里收到提醒。</p></div>`;
-  return `${head}${isE ? verifyBanner(e) : ''}${grpLiveBar(items)}<div class="chat gfeed">${out}</div>${empt}`;
+  return `${head}${isE ? verifyBanner(e) + greqBar(eid) : ''}${grpLiveBar(items)}<div class="chat gfeed">${out}</div>${empt}`;
 }
 const grpTab = e => grpPage(e.id);
 const grpBar = eid => {
   const a = A();
-  if (a && eid && !isFull(a.id, eid)) { const hid = vals('orders').filter(o => o.entId === eid && grpLive(o) && !o.pub && !liveClaims(o.id).some(c => c.agentId === a.id)).length; return `<div class="cmp"><div class="hint" style="flex:1">你是看推广进来的，这里只显示企业推广的招聘${hid ? `；还有 <b>${hid}</b> 条只在群里发的，有邀请码才能看` : ''}。</div>${btn('输入邀请码', 'openGrpJoin', null, 'sm sec')}</div>`; }
+  if (a && eid && !isFull(a.id, eid)) { const hid = vals('orders').filter(o => o.entId === eid && grpLive(o) && !o.pub && !liveClaims(o.id).some(c => c.agentId === a.id)).length; return grpVisitorBar(eid, a, hid); }
   return `<div class="cmp"><div class="hint" style="flex:1;text-align:center">群里只有企业能发言。看到合适的招聘，直接点“接这单”</div></div>`;
 };
 function grpComposer(e) {
