@@ -35,16 +35,11 @@ function grpItems(eid) {
   vals('orders').forEach(o => {
     if (o.entId !== eid) return;
     if (isE) { if (o.status === 'cancelled' || o.status === 'rejected') return; }
-    else {
-      if (!a || isBlocked(o.id, a.id)) return;
-      const mine = liveClaims(o.id).some(c => c.agentId === a.id);
-      if (!mine && !(o.status === 'open' && !isExpired(o))) return;
-      if (!mine && !o.pub && !isFull(a.id, eid)) return;
-    }
+    else if (!ordSeen(o, a)) return;      /* 谁能看到哪条招聘，统一由 ordSeen 判断（群类型、推广、指定中介、核心先看、拉黑） */
     it.push({ t: o.createdAt || 0, k: 'post', o });
     if (isE || (a && members(o.id).includes(a.id))) grpOrderMsgs(o).forEach(m => it.push({ t: m.createdAt, k: 'om', m, o }));
   });
-  { const dl = cvPrefs().del || {}, seeMsgs = isE || (a && isFull(a.id, eid)); vals('gmsgs').forEach(m => { if (!seeMsgs || m.entId !== eid || m.conv || dl[m.id]) return;   /* 没有邀请码、只是看推广进来的中介：只看到推广的招聘，群里的普通消息也不给看 */ it.push({ t: m.createdAt, k: 'msg', m }); }); }
+  { const dl = cvPrefs().del || {}, seeMsgs = isE || (a && isFull(a.id, eid)), g0 = a && (D.gmem || {})[gmId(eid, a.id)], since = isE ? 0 : ((g0 && g0.at) || 0); vals('gmsgs').forEach(m => { if (!seeMsgs || m.entId !== eid || m.conv || dl[m.id] || m.createdAt < since) return;   /* 新成员只看进群之后的群消息，不给历史 */   /* 没有邀请码、只是看推广进来的中介：只看到推广的招聘，群里的普通消息也不给看 */ it.push({ t: m.createdAt, k: 'msg', m }); }); }
   return it.sort((x, y) => (x.t - y.t) || String((x.o || x.m).id).localeCompare(String((y.o || y.m).id)));
 }
 const grpLive = o => o.status === 'open' && !isExpired(o);
@@ -55,7 +50,7 @@ function grpConvMsgs(eid) {
   return grpItems(eid).map(it => {
     if (it.k !== 'post') return it.m;
     const id = 'gi-' + it.o.id;
-    return (grpPseudo[id] = { id, oid: 'g-' + eid, entId: eid, ch: 'pub', kind: 'card', role: 'ent', fromId: eid, name: it.o.entName, text: '', card: { title: '新招聘：' + it.o.title + (areaOf(it.o) ? ' · ' + areaOf(it.o) : '') + ' · 返 ' + feeTxt(it.o.fee) }, createdAt: it.t });
+    return (grpPseudo[id] = { id, oid: 'g-' + eid, entId: eid, ch: 'pub', kind: 'card', role: 'ent', fromId: eid, name: it.o.entName, text: '', card: { title: '新招聘：' + it.o.title + (areaOf(it.o) ? ' · ' + areaOf(it.o) : '') + ' · 返 ' + feeShow(it.o) }, createdAt: it.t });
   });
 }
 const grpUnread = eid => unreadIn('g-' + eid, null);
@@ -77,8 +72,8 @@ function grpPostHTML(o) {
   const cl = a ? liveClaims(o.id).filter(c => c.agentId === a.id) : [], left = orderLeft(o);
   let acts = '', st = '';
   if (isE) {
-    st = o.status === 'review' ? `<span>${chip('审核中', 'w')} 通过后中介才能看到</span>` : `<span>还剩 <b>${Math.max(0, left)}</b>/${o.qty} 个名额</span><span>${o.pub ? chip('已推广', 'g') : chip('仅群内')}</span>`;
-    acts = btn('报名和订单', 'goOrder', o.id, 'sm') + (o.status === 'open' ? btn(o.pub ? '取消推广' : '推广到群外', 'grpPromote', o.id, 'sm sec') : '') + (canPostPub(o.id) ? btn('改', 'openEdit', o.id, 'sm sec') : '');
+    st = o.status === 'review' ? `<span>${chip('审核中', 'w')} 通过后中介才能看到</span>` : `<span>还剩 <b>${Math.max(0, left)}</b>/${o.qty} 个名额</span><span>${o.pub ? chip('已推广', 'g') : chip('仅群内')}</span>${o.status === 'open' ? visLink(o) : ''}`;
+    acts = btn('报名和订单', 'goOrder', o.id, 'sm') + (o.status === 'open' ? btn(o.pub ? '取消推广' : '推广到群外', 'grpPromote', o.id, 'sm sec', !o.pub && promoOff(o) ? 'aria-disabled="true"' : '') : '') + (canPostPub(o.id) ? btn('改', 'openEdit', o.id, 'sm sec') : '');
   } else if (cl.length) {
     const un = unreadIn(o.id, null);
     const c0 = cl[0], s0 = cstat(c0.id), rep = s0.rec + s0.arr, wt = s0.signup, done = rep >= c0.qty && !wt;
@@ -125,17 +120,17 @@ function grpLiveBar(items) {
   const live = items.filter(i => i.k === 'post' && grpLive(i.o));
   if (!live.length) return '';
   const open = !!ui.gLive, need = sum(live.map(i => Math.max(0, orderLeft(i.o))));
-  return `<div class="glive g2"><button class="glb" data-a="gLiveTog" aria-expanded="${open}"><b>招聘中 ${live.length} 条</b><span>还差 ${need} 人 ${open ? '▴' : '▾'}</span></button>${open ? `<div class="gll">${live.slice().reverse().map(i => `<button class="glr" data-a="grpJump" data-arg="${esc(i.o.id)}"><span class="t">${esc(i.o.title)}<small>${esc(i.o.area)} · 返 ${esc(feeTxt(i.o.fee))}</small></span><span class="n">${orderLeft(i.o) > 0 ? '剩 ' + orderLeft(i.o) : '满了'}</span></button>`).join('')}</div>` : ''}</div>`;
+  return `<div class="glive g2"><button class="glb" data-a="gLiveTog" aria-expanded="${open}"><b>招聘中 ${live.length} 条</b><span>还差 ${need} 人 ${open ? '▴' : '▾'}</span></button>${open ? `<div class="gll">${live.slice().reverse().map(i => `<button class="glr" data-a="grpJump" data-arg="${esc(i.o.id)}"><span class="t">${esc(i.o.title)}<small>${esc(i.o.area)} · 返 ${esc(feeShow(i.o))}</small></span><span class="n">${orderLeft(i.o) > 0 ? '剩 ' + orderLeft(i.o) : '满了'}</span></button>`).join('')}</div>` : ''}</div>`;
 }
 function grpPage(eid) {
   const e = D.ents[eid]; if (!e) return navbar('企业群') + empty('找不到这个群');
   const isE = sess.role === 'ent', items = grpItems(eid), mem = grpMembers(eid);
-  const head = `<div class="nb stick"><button class="back" data-a="back">${ic('chevL', 22)}返回</button><div class="nt">${esc(isE ? '我的招聘群' : e.name + ' 的招聘群')}${isE ? ` <small class="meta">${mem.length} 家中介</small>` : ''}</div><span class="nbr">${isE ? `<button class="lnk" data-a="openGrpInvite">邀请${greqPending(eid).length ? `<i class="rbadge">${greqPending(eid).length}</i>` : ''}</button>` : ''}</span></div>`;
+  const head = `<div class="nb stick"><button class="back" data-a="back">${ic('chevL', 22)}返回</button><div class="nt">${esc(isE ? '我的招聘群' : e.name + ' 的招聘群')}${isE ? ` <small class="meta">${mem.length} 家中介</small>` : ''}</div><span class="nbr">${isE ? `<button class="lnk" data-a="openGrpSet">设置</button> <button class="lnk" data-a="openGrpInvite">邀请${greqPending(eid).length ? `<i class="rbadge">${greqPending(eid).length}</i>` : ''}</button>` : ''}</span></div>`;
   let out = '', last = 0;
   items.forEach(it => { if (it.t - last > 10 * 60e3) out += `<div class="tm">${tlabel(it.t)}</div>`; last = it.t; out += grpItemHTML(it); });
   const empt = items.length ? '' : isE
     ? `<div class="gempty"><b>你的群建好了</b><p>点下面的“+”选“发招聘”，贴一段招聘话术就能发出去，也可以直接在输入框里贴。把邀请码发给合作的中介，他们进群后能直接点“接这单”报名。</p>${btn('邀请中介进群', 'openGrpInvite', null, 'sm')}</div>`
-    : `<div class="gempty"><b>企业还没发招聘</b><p>有新招聘时，你会在这里收到提醒。</p></div>`;
+    : (typeof grpLockHTML === 'function' && grpLockHTML(e)) || `<div class="gempty"><b>企业还没发招聘</b><p>有新招聘时，你会在这里收到提醒。</p></div>`;
   return `${head}${isE ? verifyBanner(e) + greqBar(eid) : ''}${grpLiveBar(items)}<div class="chat gfeed">${out}</div>${empt}`;
 }
 const grpTab = e => grpPage(e.id);
@@ -161,6 +156,7 @@ function agentTop(a) {
 /* ---------- 发招聘：贴的是招聘话术就问一句；推广开关 ---------- */
 function looksLikePost(t) { t = String(t || '').trim(); if (t.length < 25) return false; try { return parseJob(t)._miss.length <= 1; } catch (e) { return false; } }
 function pubOutBox(e) {
+  if (!gOpen(e)) return `<button type="button" class="chk" aria-disabled="true" data-a="grpPromoteHint"><span class="bx"></span><span class="t"><b>同时推广到群外</b><span>${gType(e) === 'invite' ? '邀请制' : '封闭'}的群不能推广。要推广，先在群里点“设置”改成开放</span></span></button>`;
   const none = grpMembers(e.id).length === 0, left = Math.max(0, GRP_FREE_PROMO - promoUsed(e.id));
   const sub = none ? '你的群里还没有中介，不推广就没人看到。' : e.vip ? '群外的中介也能在“单子”和首页看到。' : `群外的中介也能在“单子”和首页看到。免费版每月 ${GRP_FREE_PROMO} 条，本月还剩 ${left} 条。`;
   return chk('pubOut', '同时推广到群外', sub, none);
@@ -201,13 +197,15 @@ SHEETS.grpAsk = () => {
 /* ---------- 邀请、成员 ---------- */
 SHEETS.grpInvite = () => {
   const e = E(); if (!e) return '';
-  const mem = grpMembers(e.id), kicked = vals('gmem').filter(g => g.entId === e.id && g.kicked && D.agents[g.aid]), used = promoUsed(e.id);
+  const mem = grpMembers(e.id), used = promoUsed(e.id);
+  const outs = vals('gmem').filter(g => g.entId === e.id && g.kicked && D.agents[g.aid]).map(g => ({ aid: g.aid, at: g.at, black: hasF('be', e.id, g.aid) }));
+  vals('follows').forEach(f => { if (f.k === 'be' && f.from === e.id && D.agents[f.to] && !outs.some(x => x.aid === f.to)) outs.push({ aid: f.to, at: f.at, black: true }); });
   return `<h2>邀请中介进群</h2><div class="hint">把邀请码或下面那段话发给你合作的中介，他们在“消息”里点“加入企业群”输入就行。群里只有你能发言，中介互相看不到。</div>
-  <div class="card flat" style="text-align:center"><div class="meta">邀请码</div><b class="num" style="font-size:30px;letter-spacing:5px">${esc(entCode(e))}</b></div>
+  <div class="card flat" style="text-align:center"><div class="meta">邀请码</div><b class="num" style="font-size:30px;letter-spacing:5px">${esc(entCode(e))}</b><div class="meta" style="margin-top:4px">${esc(codeLine(e))}</div><button class="lnk" data-a="openGrpSet">邀请码和入群设置 ›</button></div>
   ${btn('复制邀请话术', 'grpCopyInvite', null, 'block')}
   ${sech('群成员', mem.length + ' 家')}
-  ${mem.length ? `<div class="grp">${mem.map(aid => { const a = D.agents[aid], got = sum(vals('claims').filter(c => c.agentId === aid && c.entId === e.id && c.status === 'active').map(c => c.qty)); return `<div class="wk" style="flex-wrap:wrap">${avatar(a.name)}<div class="t"><b>${esc(a.name)} ${got ? chip('接单 ' + got + ' 人', 'g') : ''}</b><span>${a.cert === 'verified' ? '已认证' : '未认证'}</span></div><div class="ac">${got ? '<span class="meta">已接单，受保护</span>' : btn('移出', 'grpKick', aid, 'sm sec')}</div></div>`; }).join('')}</div>` : empty('群里还没有中介', '发出邀请码，或者把招聘“推广到群外”，接单的中介会自动进群')}
-  ${kicked.length ? `${sech('已移出', kicked.length + ' 家')}<div class="grp">${kicked.map(g => `<div class="wk">${avatar(D.agents[g.aid].name)}<div class="t"><b>${esc(D.agents[g.aid].name)}</b><span>${ago(g.at)}移出</span></div><div class="ac">${btn('恢复', 'grpUnkick', g.aid, 'sm sec')}</div></div>`).join('')}</div>` : ''}
+  ${mem.length ? `<div class="grp">${mem.map(aid => { const a = D.agents[aid], got = sum(vals('claims').filter(c => c.agentId === aid && c.entId === e.id && c.status === 'active').map(c => c.qty)), core = isCoreOf(e.id, aid), tr = agentTier(a); return `<div class="wk" style="flex-wrap:wrap">${avatar(a.name)}<div class="t"><b>${esc(a.name)} ${core ? chip('核心', 'g') : ''}${got ? chip('接单 ' + got + ' 人', 'g') : ''}</b><span>${a.cert === 'verified' ? '已认证' : '未认证'} · ${esc(tr.t)}${tr.n >= 5 ? '，到岗率 ' + tr.rate + '%' : ''}</span></div><div class="ac">${btn(core ? '取消核心' : '设为核心', 'grpCore', aid, 'sm sec')} ${btn('移出', 'grpKickAsk', aid, 'sm sec')}</div></div>`; }).join('')}</div>` : empty('群里还没有中介', '发出邀请码，或者把招聘“推广到群外”，接单的中介会自动进群')}
+  ${outs.length ? `${sech('已移出 / 已拉黑', outs.length + ' 家')}<div class="grp">${outs.map(x => `<div class="wk" style="flex-wrap:wrap">${avatar(D.agents[x.aid].name)}<div class="t"><b>${esc(D.agents[x.aid].name)} ${x.black ? chip('已拉黑', 'b') : ''}</b><span>${x.black ? '看不到你的任何招聘，也不能申请' : ago(x.at) + '移出'}</span></div><div class="ac">${x.black ? btn('解除拉黑', 'blockAgent', x.aid, 'sm sec') : btn('恢复', 'grpUnkick', x.aid, 'sm sec') + ' ' + btn('拉黑', 'blockAgent', x.aid, 'sm sec')}</div></div>`).join('')}</div>` : ''}
   <div class="alert">${ic('crown', 18)}<div><b>${e.vip ? 'VIP' : '免费版'}：1 个群${e.vip ? '' : `，每月推广 ${GRP_FREE_PROMO} 条（本月已用 ${used} 条）`}</b><br>想按品牌、城市分开建多个群、推广更多条，要升级 VIP。<div style="margin-top:8px">${btn('了解 VIP', 'grpVipInfo', null, 'sm')}</div></div></div>`;
 };
 SHEETS.grpJoin = () => `<h2>加入企业群</h2><div class="hint">向企业要邀请码，输入后就能在群里直接看招聘、点“接这单”。</div>
@@ -265,14 +263,14 @@ Object.assign(ACT, {
   grpCopyInvite: () => { const e = E(); if (!e) return; const url = String(location.href || '').split('#')[0]; copyText(`邀请你加入「${e.name}」的招聘群：打开 ${url} ，进入“消息”，点“加入企业群”，输入邀请码 ${entCode(e)}。进群后能直接看到我们的招聘，点“接这单”就能报名。`, '已复制，发给合作的中介吧'); },
   grpKick: async aid => {
     const e = E(); if (!e || !D.agents[aid]) return;
-    if (vals('claims').some(c => c.agentId === aid && c.entId === e.id && c.status === 'active')) return toast('他在你的群里接了单，受保护，不能直接移出');
     const g0 = (D.gmem || {})[gmId(e.id, aid)]; await put('gmem', gmId(e.id, aid), { entId: e.id, aid, at: T(), by: 'kick', kicked: true, was: (g0 && g0.by !== 'kick' && g0.by !== 'restore' ? g0.by : (g0 && g0.was)) || 'promo' });
-    toast('已移出，他看不到你的群了。还可以恢复');
+    closeSheet(); toast('已移出，他看不到你的群了。已接的单和没结的对账不受影响，还可以恢复');
   },
-  grpUnkick: async aid => { const e = E(); if (!e) return; const g0 = (D.gmem || {})[gmId(e.id, aid)]; await put('gmem', gmId(e.id, aid), { entId: e.id, aid, at: T(), by: (g0 && g0.was) || 'invite' }); toast('已恢复'); },
+  grpUnkick: async aid => { const e = E(); if (!e) return; if (hasF('be', e.id, aid)) return toast('他在你的黑名单里，先点“解除拉黑”'); const g0 = (D.gmem || {})[gmId(e.id, aid)]; await put('gmem', gmId(e.id, aid), { entId: e.id, aid, at: T(), by: (g0 && g0.was) || 'invite' }); toast('已恢复'); },
   grpPromote: async oid => {
     const o = D.orders[oid], e = E(); if (!o || !e || o.entId !== e.id) return;
     if (o.pub) { await patch('orders', oid, { pub: false }); return toast('已取消推广：群外的中介看不到了，已接单的不受影响'); }
+    if (promoOff(o)) return toast(!gOpen(e) ? '这个群是' + (gType(e) === 'invite' ? '邀请制' : '封闭') + '的，不能推广。要推广，先在群里点“设置”改成开放' : '这条只给指定的中介看，不能推广。要推广，先把“谁能看”改成全群');
     if (!e.vip && promoUsed(e.id) >= GRP_FREE_PROMO) return openSheet('grpVip', {});
     await patch('orders', oid, { pub: true, pubAt: T() });
     broadcastNewOrder(D.orders[oid]);
@@ -284,10 +282,17 @@ Object.assign(ACT, {
     const a = A(); if (!a) return; const code = String(F('jcode', '')).replace(/\s+/g, '').toUpperCase();
     if (!code) return toast('先输入邀请码');
     const e = vals('ents').find(x => entCode(x) === code && x.verify === 'verified');
-    if (!e) return toast('邀请码不对，请向企业确认');
+    if (!e) return toast('邀请码不对，或者已经失效，请向企业确认');
     const g = D.gmem[gmId(e.id, a.id)];
-    if (g && g.kicked) return toast('这家企业不再接受你进群，请联系企业');
-    if (!isFull(a.id, e.id)) await put('gmem', gmId(e.id, a.id), { entId: e.id, aid: a.id, at: T(), by: 'invite' });
+    if ((g && g.kicked) || hasF('be', e.id, a.id)) return toast('这家企业不再接受你进群，请联系企业');
+    if (!isFull(a.id, e.id)) {
+      const cs = codeState(e); if (!cs.ok) return toast(cs.why);
+      if (e.codeAsk) {   /* 企业设了“用码后仍要我同意”：邀请码有效，但要等企业点同意 */
+        if (greqState(e.id, a.id).k === 'pending') { closeSheet(); return toast('已经申请过了，等企业回复'); }
+        await greqCreate(e, a, '用邀请码申请'); closeSheet(); return toast('邀请码有效，企业同意后就能进群');
+      }
+      await put('gmem', gmId(e.id, a.id), { entId: e.id, aid: a.id, at: T(), by: 'invite', cv: e.codeVer || 0 });
+    }
     closeSheet(); toast(`已加入「${e.name}」的招聘群`); ACT.openGrp(e.id);
   }
 });

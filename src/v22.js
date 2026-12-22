@@ -12,30 +12,41 @@ const greqOf = (eid, aid) => (D.greqs || {})[greqId(eid, aid)] || null;
 const greqPending = eid => vals('greqs').filter(r => r.entId === eid && r.status === 'pending' && D.agents[r.aid] && !isFull(r.aid, eid)).sort((x, y) => (x.at || 0) - (y.at || 0));
 const greqMine = aid => vals('greqs').filter(r => r.aid === aid && r.status === 'pending');
 function greqState(eid, aid) {
-  const g = (D.gmem || {})[gmId(eid, aid)], r = greqOf(eid, aid);
-  if (g && g.kicked) return { k: 'kicked' };
+  const g = (D.gmem || {})[gmId(eid, aid)], r = greqOf(eid, aid), e = D.ents[eid], a = D.agents[aid];
+  if ((g && g.kicked) || hasF('be', eid, aid)) return { k: 'kicked' };
   if (isFull(aid, eid)) return { k: 'full' };
   if (r && r.status === 'pending') return { k: 'pending', r };
   if (r && r.status === 'rejected' && T() - (r.decidedAt || 0) < GREQ_RETRY) return { k: 'wait', left: Math.max(1, Math.ceil((GREQ_RETRY - (T() - (r.decidedAt || 0))) / DAY)) };
   if (greqMine(aid).length >= GREQ_MAX) return { k: 'max' };
+  if (gType(e) === 'closed') return { k: 'closed' };
+  const gc = gateCheck(a, e); if (!gc.ok) return { k: 'gate', miss: gc.miss };
   return { k: 'ok' };
+}
+async function greqCreate(e, a, msg) {
+  const id = greqId(e.id, a.id);
+  await put('greqs', id, { id, entId: e.id, aid: a.id, at: T(), msg, status: 'pending' });
+  notify('ent', e.id, '有中介申请加入你的招聘群', `${a.name}（${a.cert === 'verified' ? '已认证' : '未认证'}）想加入你的群${msg ? '：“' + msg + '”' : ''}。`, 'greq-new-' + e.id + '-' + a.id + '-' + T(), false);
 }
 
 /* ---------- 中介：群底部的提示条 ---------- */
 function grpVisitorBar(eid, a, hid) {
-  const st = greqState(eid, a.id);
-  const base = `你是看推广进来的，这里只显示企业推广的招聘${hid ? `；还有 <b>${hid}</b> 条只在群里发的，有邀请码才能看` : ''}`;
+  const st = greqState(eid, a.id), e0 = D.ents[eid] || {}, t0 = gType(e0);
+  const base = t0 === 'invite' ? '这是邀请制的群，群里的招聘和消息只有成员能看' : t0 === 'closed' ? '这是封闭的群，只能凭企业的邀请进入' : `你是看推广进来的，这里只显示企业推广的招聘${hid ? `；还有 <b>${hid}</b> 条只在群里发的，有邀请码才能看` : ''}`;
   const code = btn('输入邀请码', 'openGrpJoin', null, 'sm sec');
   const bar = (hint, btns) => `<div class="cmp vb"><div class="hint">${hint}</div>${btns ? `<div class="vbb">${btns}</div>` : ''}</div>`;
   if (st.k === 'pending') return bar('已申请进群，等企业回复。同意后会通知你，就能看到群里所有的招聘。', btn('撤回申请', 'grpApplyCancel', eid, 'sm sec'));
   if (st.k === 'wait') return bar(`${base}。企业暂时没有同意你的申请，${st.left} 天后可以再申请。`, code);
   if (st.k === 'kicked') return bar('这家企业不再接受你进群，有疑问请联系企业。', '');
   if (st.k === 'max') return bar(`${base}。你有 ${GREQ_MAX} 个申请还在等回复，等企业处理后再申请新的。`, code);
-  return bar(`${base}，也可以申请进群。`, code + btn('申请进群', 'grpApplyOpen', eid, 'sm'));
+  if (st.k === 'closed') return bar(`${base}。`, code);
+  if (st.k === 'gate') return bar(`${base}。进群要求：${gateText(e0)}。你现在：${st.miss.join('；')}。`, code);
+  return bar(`${base}，也可以申请进群${gateOf(e0).auto ? '（达到条件会自动加入）' : ''}。`, code + btn('申请进群', 'grpApplyOpen', eid, 'sm'));
 }
 SHEETS.grpApply = s => {
   const e = D.ents[s.eid]; if (!e) return '';
-  return `<h2>申请加入「${esc(e.name)}」的群</h2><div class="hint">企业同意后，你就能看到群里所有的招聘（包括只在群里发的），点“接这单”报名。</div>
+  const gc = gateCheck(A(), e), gl = gateOf(e);
+  const cond = gl.lvl ? `<div class="card flat"><div class="meta">这家企业的进群要求</div><div style="margin-top:4px"><b>${esc(gateText(e))}</b></div><div class="meta" style="margin-top:4px">${gc.ok ? '你现在符合要求' : '你现在：' + esc(gc.miss.join('；'))}。${gl.auto && gc.ok ? '符合要求会自动加入。' : '符合要求后，还要等企业点同意。'}</div></div>` : (gl.auto ? '<div class="hint">这家企业设了自动通过，点发送就会加入。</div>' : '');
+  return `<h2>申请加入「${esc(e.name)}」的群</h2><div class="hint">${gl.auto && gc.ok ? '发送后会自动加入，' : '企业同意后，'}你就能看到群里所有在招的招聘（包括只在群里发的），点“接这单”报名。看不到进群之前的群消息。</div>${cond}
   ${fld('一句话介绍（选填）', 'gmsg', { ph: '例如：做保安和仓库，手里常备 30 人', max: 60 })}
   <div class="hint">企业会看到你的中介名称、认证状态和这句话，看不到你的人选。</div>
   ${btn('发送申请', 'grpApplyGo', s.eid, 'block')}`;
@@ -50,7 +61,7 @@ SHEETS.grpApply = s => {
 function greqBar(eid) { const n = greqPending(eid).length; return n ? `<button class="gq" data-a="openGrpInvite"><b>${n} 家中介申请进群</b><span>去处理 ›</span></button>` : ''; }
 function greqRowsHTML(eid) {
   const list = greqPending(eid); if (!list.length) return '';
-  return `${sech('申请进群', list.length + ' 家')}<div class="grp">${list.map(r => { const a = D.agents[r.aid], n = coopN(a.id, eid); return `<div class="wk" style="flex-wrap:wrap">${avatar(a.name)}<div class="t"><b>${esc(a.name)} ${a.cert === 'verified' ? chip('已认证', 'g') : chip('未认证')}</b><span>${n ? '合作过 ' + n + ' 次 · ' : ''}${ago(r.at)}${r.msg ? '<br>“' + esc(r.msg) + '”' : ''}</span></div><div class="ac">${btn('不同意', 'grpReject', a.id, 'sm sec')} ${btn('同意', 'grpApprove', a.id, 'sm')}</div></div>`; }).join('')}</div>`;
+  return `${sech('申请进群', list.length + ' 家')}<div class="grp">${list.map(r => { const a = D.agents[r.aid], n = coopN(a.id, eid); return `<div class="wk" style="flex-wrap:wrap">${avatar(a.name)}<div class="t"><b>${esc(a.name)} ${a.cert === 'verified' ? chip('已认证', 'g') : chip('未认证')} ${tierChip(a)}</b><span>${n ? '合作过 ' + n + ' 次 · ' : ''}${ago(r.at)}${r.msg ? '<br>“' + esc(r.msg) + '”' : ''}</span></div><div class="ac">${btn('不同意', 'grpReject', a.id, 'sm sec')} ${btn('同意', 'grpApprove', a.id, 'sm')}</div></div>`; }).join('')}</div>`;
 }
 (function () {
   const i0 = SHEETS.grpInvite;
@@ -69,6 +80,8 @@ Object.assign(ACT, {
     if (st.k === 'max') return toast('你有 ' + GREQ_MAX + ' 个申请还在等回复，等企业处理后再申请');
     if (st.k === 'kicked') return toast('这家企业不再接受你进群');
     if (st.k === 'full') return toast('你已经在这个群里了');
+    if (st.k === 'closed') return toast('这是封闭的群，只能凭企业的邀请进入');
+    if (st.k === 'gate') return toast('还没达到进群要求：' + st.miss.join('；'));
     openSheet('grpApply', { eid });
   },
   grpApplyGo: async eid => {
@@ -76,8 +89,13 @@ Object.assign(ACT, {
     if (e.verify !== 'verified') return toast('这家企业还没通过核验，暂时不能申请');
     if (greqState(eid, a.id).k !== 'ok') { closeSheet(); return toast('现在不能申请，请稍后再试'); }
     const msg = String(F('gmsg', '')).trim().slice(0, 60), id = greqId(eid, a.id);
-    await put('greqs', id, { id, entId: eid, aid: a.id, at: T(), msg, status: 'pending' });
-    notify('ent', eid, '有中介申请加入你的招聘群', `${a.name}（${a.cert === 'verified' ? '已认证' : '未认证'}）想加入你的群${msg ? '：“' + msg + '”' : ''}。`, 'greq-new-' + eid + '-' + a.id + '-' + T(), false);
+    if (gateOf(e).auto) {   /* 企业设了“达标自动通过”：符合条件，直接成为完整成员，企业收到一条通知 */
+      await put('greqs', id, { id, entId: eid, aid: a.id, at: T(), msg, status: 'approved', decidedAt: T(), auto: true });
+      await put('gmem', gmId(eid, a.id), { entId: eid, aid: a.id, at: T(), by: 'apply' });
+      notify('ent', eid, '有中介达到条件，已自动加入群', `${a.name}（${a.cert === 'verified' ? '已认证' : '未认证'}，${agentTier(a).t}）达到你设的进群条件，已自动加入${msg ? '：“' + msg + '”' : ''}。`, 'greq-auto-' + eid + '-' + a.id + '-' + T(), false);
+      closeSheet(); return toast('已加入「' + e.name + '」的群，现在能看到群里所有在招的招聘');
+    }
+    await greqCreate(e, a, msg);
     closeSheet(); toast('申请已发给企业，同意后会通知你');
   },
   grpApplyCancel: async eid => {
@@ -107,9 +125,9 @@ Object.assign(ACT, {
 (function () {
   const n0 = noteDest;
   noteDest = function (n) {
-    const m = String((n && n.id) || '').match(/^greq-(new|ok|no)-([^-]+)-([^-]+)-/);
+    const m = String((n && n.id) || '').match(/^greq-(new|ok|no|auto)-([^-]+)-([^-]+)-/);
     if (m) {
-      if (m[1] === 'new') return { a: 'openGrpInvite', arg: '', label: '去处理 ›' };
+      if (m[1] === 'new' || m[1] === 'auto') return { a: 'openGrpInvite', arg: '', label: '去处理 ›' };
       if (m[1] === 'ok') return { a: 'openGrp', arg: m[2], label: '进群看看 ›' };
       return { a: 'noteGo', arg: 'tab|agent|pool', label: '去看看别的单 ›' };
     }
