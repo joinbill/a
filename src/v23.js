@@ -98,8 +98,9 @@ function visProblem(e) {
 /* ---------- 返费：没认证的中介看不到数字 ---------- */
 const feeMasked = o => { if (sess.role !== 'agent' || !o || !o.fee) return false; const a = A(); return !!a && a.cert !== 'verified' && !isFull(a.id, o.entId) && !liveClaims(o.id).some(c => c.agentId === a.id); };
 const feeShow = o => feeMasked(o) ? '认证后可见' : feeTxt(o.fee);
-const FEE_RE = /(返费|返佣|返点|佣金|介绍费|推荐费|中介费|返)\s*[:：]?\s*\d+(?:\.\d+)?\s*(?:元|块钱?|rmb|RMB)?(?:\s*[\/／每]\s*(?:人|小时|时|天|日|月))*(?:[，,、]?\s*(?:连返|连续返)\s*\d+\s*(?:个)?月)?/g;
-const maskFeeText = t => String(t || '').replace(FEE_RE, '$1 认证后可见');
+const FEE_RE = /(返费|返佣|返点|佣金|介绍费|推荐费|中介费|返)(?:[:：\u3000 \t]|每|一|个|月|天|日|小时|时|人|位|约|大概|按)*\d+(?:\.\d+)?[ \t\u3000]*(?:元|块钱?|rmb|RMB)?(?:[ \t\u3000]*(?:[\/／]|每|一|个)[ \t\u3000]*(?:人|位|小时|时|天|日|月))*(?:[，,、]?[ \t\u3000]*(?:连返|连续返)[ \t\u3000]*\d+[ \t\u3000]*(?:个)?月)?/g;
+const FEE_RE2 = /\d+(?:\.\d+)?[ \t\u3000]*(?:元|块钱?)[ \t\u3000]*(?:[\/／]|每|一|个)?[ \t\u3000]*(?:人|位|小时|时|天|日|月)?[ \t\u3000]*的?[ \t\u3000]*(?:返费|返佣|佣金|介绍费|中介费|推荐费)/g;
+const maskFeeText = t => String(t || '').replace(FEE_RE, '$1 认证后可见').replace(FEE_RE2, '返费 认证后可见');
 (function () {
   const mb0 = moneyBlock;
   moneyBlock = function (o, role) {

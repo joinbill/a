@@ -82,15 +82,16 @@ const QR = (function () {
 
 /* ---------- 邀请链接、扫码进来 ---------- */
 const SITE_ART = 'https://claude.ai/artifact/HAz8JYUGeDhcexo6TL2J1a';   /* 测试站（嵌在 Claude 里打开时用这个地址） */
-function inviteLink(code) {
+function inviteLink(code, oid) {
   let framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
-  if (framed) return SITE_ART + '#join-' + code;
-  return String(location.href || '').split(/[?#]/)[0] + '?join=' + encodeURIComponent(code);
+  if (framed) return SITE_ART + '#join-' + code + (oid ? '-' + oid : '');
+  return String(location.href || '').split(/[?#]/)[0] + '?join=' + encodeURIComponent(code) + (oid ? '&post=' + encodeURIComponent(oid) : '');
 }
 (function () {
   let code = '';
-  try { const q = new URLSearchParams(location.search).get('join'); const h = String(location.hash || '').match(/^#join-([A-Za-z0-9]+)$/); code = q || (h ? h[1] : ''); } catch (e) {}
-  if (code) ui.pendJoin = String(code).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
+  let post = '';
+  try { const sp = new URLSearchParams(location.search), q = sp.get('join'); const h = String(location.hash || '').match(/^#join-([A-Za-z0-9]+)(?:-([A-Za-z0-9]+))?$/); code = q || (h ? h[1] : ''); post = sp.get('post') || (h && h[2]) || ''; } catch (e) {}
+  if (code) { ui.pendJoin = String(code).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20); if (post) ui.pendPost = String(post).replace(/[^A-Za-z0-9]/g, '').slice(0, 30); }
 })();
 /* 扫码进来的一定是中介：切到中介，直接弹出“加入企业群”，邀请码已填好 */
 (function () {

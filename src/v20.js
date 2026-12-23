@@ -72,8 +72,8 @@ function grpPostHTML(o) {
   const cl = a ? liveClaims(o.id).filter(c => c.agentId === a.id) : [], left = orderLeft(o);
   let acts = '', st = '';
   if (isE) {
-    st = o.status === 'review' ? `<span>${chip('审核中', 'w')} 通过后中介才能看到</span>` : `<span>还剩 <b>${Math.max(0, left)}</b>/${o.qty} 个名额</span><span>${o.pub ? chip('已推广', 'g') : chip('仅群内')}</span>${o.status === 'open' ? visLink(o) : ''}`;
-    acts = btn('报名和订单', 'goOrder', o.id, 'sm') + (o.status === 'open' ? btn(o.pub ? '取消推广' : '推广到群外', 'grpPromote', o.id, 'sm sec', !o.pub && promoOff(o) ? 'aria-disabled="true"' : '') : '') + (canPostPub(o.id) ? btn('改', 'openEdit', o.id, 'sm sec') : '');
+    st = o.status === 'review' ? `<span>${chip('审核中', 'w')} 通过后中介才能看到</span>` : `<span class="nw">还剩 <b>${Math.max(0, left)}</b>/${o.qty} 个名额</span><span class="nw">${o.pub ? chip('已推广', 'g') : chip('仅群内')}${visChip(o)}</span>`;
+    acts = btn('报名和订单', 'goOrder', o.id, 'sm') + (o.status === 'open' ? btn('海报', 'openPoster', o.id, 'sm sec') + btn('设置', 'openPostSet', o.id, 'sm sec') : '');
   } else if (cl.length) {
     const un = unreadIn(o.id, null);
     const c0 = cl[0], s0 = cstat(c0.id), rep = s0.rec + s0.arr, wt = s0.signup, done = rep >= c0.qty && !wt;
@@ -125,7 +125,7 @@ function grpLiveBar(items) {
 function grpPage(eid) {
   const e = D.ents[eid]; if (!e) return navbar('企业群') + empty('找不到这个群');
   const isE = sess.role === 'ent', items = grpItems(eid), mem = grpMembers(eid);
-  const head = `<div class="nb stick"><button class="back" data-a="back">${ic('chevL', 22)}返回</button><div class="nt">${esc(isE ? '我的招聘群' : e.name + ' 的招聘群')}${isE ? ` <small class="meta">${mem.length} 家中介</small>` : ''}</div><span class="nbr">${isE ? `<button class="lnk" data-a="openGrpSet">设置</button> <button class="lnk" data-a="openGrpInvite">邀请${greqPending(eid).length ? `<i class="rbadge">${greqPending(eid).length}</i>` : ''}</button>` : ''}</span></div>`;
+  const head = `<div class="nb stick"><button class="back" data-a="back">${ic('chevL', 22)}返回</button><div class="nt">${esc(isE ? '我的招聘群' : e.name + ' 的招聘群')}${isE ? ` <small class="meta">${mem.length} 家中介</small>` : ''}</div><span class="nbr">${isE ? `<button class="lnk" data-a="openGrpSet">群设置</button> <button class="lnk" data-a="openGrpInvite">邀请进群${greqPending(eid).length ? `<i class="rbadge">${greqPending(eid).length}</i>` : ''}</button>` : ''}</span></div>`;
   let out = '', last = 0;
   items.forEach(it => { if (it.t - last > 10 * 60e3) out += `<div class="tm">${tlabel(it.t)}</div>`; last = it.t; out += grpItemHTML(it); });
   const empt = items.length ? '' : isE

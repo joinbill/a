@@ -289,10 +289,10 @@ th{font-size:calc(12px*var(--fs));color:var(--ink2);font-weight:500;border-top:0
 .ell{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sumb{width:100%;border:0;text-align:left;color:inherit;padding:10px 12px}
 .oi.sm{width:36px;height:36px}
-.chat{display:flex;flex-direction:column;gap:12px}
+.chat{display:flex;flex-direction:column;gap:12px;width:100%;max-width:760px;margin-left:auto;margin-right:auto}
 .cm{display:flex;gap:8px;align-items:flex-start}
 .cm.me{flex-direction:row-reverse}
-.cb{display:flex;flex-direction:column;min-width:0;max-width:78%}
+.cb{display:flex;flex-direction:column;min-width:0;max-width:min(68%,400px)}
 .cm.me .cb{align-items:flex-end}
 .cn{font-size:calc(12px*var(--fs));color:var(--ink2);margin:0 0 3px 2px;display:flex;align-items:center;gap:4px}
 .bub{display:inline-block;padding:9px 12px;border-radius:6px;background:var(--card);font-size:calc(15.5px*var(--fs));line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -912,7 +912,7 @@ html.big{--fs:1.22}
 
 /* ---- 第七版：企业群 ---- */
 .cm.gp{width:100%;scroll-margin-top:96px}
-.cm.gp .cb{max-width:calc(100% - 44px);width:100%}
+.cm.gp .cb{max-width:min(78%,440px);width:auto}
 .cm.gp.me .cb{align-items:stretch}
 .cm.gp .mc.fpc{width:100%}
 .gps{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--line);font-size:calc(13px*var(--fs));color:var(--ink2)}
@@ -970,4 +970,14 @@ button.gtag{border:0;background:none;font:inherit;text-align:left;cursor:pointer
 .cmp.vb{flex-direction:column;align-items:stretch;gap:8px}
 .vbb{display:flex;gap:8px}
 .vbb .btn{flex:1}
+
+/* ---- 第七版第七轮：聊天像微信、每条招聘自己的设置、海报、批量处理申请 ---- */
+.nw{white-space:nowrap}
+.gps{flex-wrap:wrap;row-gap:4px}
+.selk{flex:none;width:24px;height:24px;border-radius:12px;border:1.5px solid var(--ink3);background:var(--card);color:#fff;font-size:calc(14px*var(--fs));line-height:21px;text-align:center;padding:0;align-self:center}
+.selk.on{background:var(--accent);border-color:var(--accent)}
+.gsel{display:flex;align-items:center;gap:10px;margin:0 0 8px;flex-wrap:wrap}
+.gsel .gbr{margin-left:auto;display:flex;gap:6px}
+.pstw{margin:8px 0 12px;display:flex;justify-content:center}
+.pst{display:block;width:100%;max-width:360px;height:auto;border-radius:10px;border:1px solid var(--line);-webkit-touch-callout:default}
 </style>
