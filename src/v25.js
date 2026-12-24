@@ -18,7 +18,7 @@ function disStats(e) {
 
 SHEETS.grpDis = () => {
   const e = E(); if (!e) return '';
-  if (gDis(e)) return `<h2>这个群已经解散了</h2><div class="hint">想继续招人，重新开群就行。会换一个新的邀请码，原来的成员还在。</div>${btn('重新开群', 'grpReopen', null, 'block')}`;
+  if (gDis(e)) return `<h2>这个群已经解散了</h2><div class="hint">想继续招人，重新开群就行。会换一个新的邀请码，原来的成员还在。</div>${sbtn('重新开群', 'grpReopen', null, 'block', '稍等…')}`;
   const st = disStats(e), ask = !!F('_dis', false);
   return `<h2>解散这个群？</h2>
   <div class="hint">解散不会影响正在做的订单。</div>
@@ -26,7 +26,7 @@ SHEETS.grpDis = () => {
   <div class="card flat"><b>会结束</b><div class="meta" style="margin-top:6px;line-height:1.7">· 没人接的招聘（现在有 ${st.idle.length} 条）自动结束<br>· 邀请码、二维码、海报立刻作废<br>· ${st.pend ? `${st.pend} 家等你回复的申请会取消，并通知他们<br>· ` : ''}群里不能再发招聘和消息，没接单的中介看不到这个群了；${st.mem} 家中介会收到通知</div></div>
   <div class="hint">之后想继续招人，点“重新开群”就行。</div>
   ${ask
-    ? `<div class="alert w">${ic('alert', 18)}<div>确定解散吗？解散后你的群会变成只读。<div class="btns" style="margin-top:8px">${btn('确定解散', 'grpDissolve', null, 'sm bad')}${btn('再想想', 'grpDisNo', null, 'sm sec')}</div></div></div>`
+    ? `<div class="alert w">${ic('alert', 18)}<div>确定解散吗？解散后你的群会变成只读。<div class="btns" style="margin-top:8px">${sbtn('确定解散', 'grpDissolve', null, 'sm bad', '稍等…')}${btn('再想想', 'grpDisNo', null, 'sm sec')}</div></div></div>`
     : btn('解散这个群', 'grpDisAsk', null, 'bad block')}`;
 };
 
@@ -40,7 +40,7 @@ SHEETS.grpDis = () => {
   };
   const i1 = SHEETS.grpInvite;
   SHEETS.grpInvite = function () {
-    const e = E(); if (e && gDis(e)) return `<h2>群已解散</h2><div class="hint">邀请码和二维码已经作废。重新开群后会换一个新的邀请码。</div>${btn('重新开群', 'grpReopen', null, 'block')}`;
+    const e = E(); if (e && gDis(e)) return `<h2>群已解散</h2><div class="hint">邀请码和二维码已经作废。重新开群后会换一个新的邀请码。</div>${sbtn('重新开群', 'grpReopen', null, 'block', '稍等…')}`;
     const h = i1.apply(this, arguments); if (!h || !e) return h;
     return h.replace(/(<button class="btn sec block" data-a="grpCopyInvite"[^>]*>[^<]*<\/button>)/, '$1' + pinvBlock(e));
   };
@@ -54,7 +54,7 @@ SHEETS.grpDis = () => {
     const isE = sess.role === 'ent', n = e.gdisN || {};
     let ban;
     if (isE) {
-      ban = `<div class="alert w gdisb">${ic('alert', 18)}<div><b>这个群已解散</b><br>${ago(e.gdis)}解散的。${n.kept ? `有中介在做的 ${n.kept} 张订单照常做，在“订单”里报人、确认到岗、对账。` : ''}想继续招人，重新开群就行：会换一个新的邀请码，原来的成员还在。<div style="margin-top:8px">${btn('重新开群', 'grpReopen', null, 'sm')}</div></div></div>`;
+      ban = `<div class="alert w gdisb">${ic('alert', 18)}<div><b>这个群已解散</b><br>${ago(e.gdis)}解散的。${n.kept ? `有中介在做的 ${n.kept} 张订单照常做，在“订单”里报人、确认到岗、对账。` : ''}想继续招人，重新开群就行：会换一个新的邀请码，原来的成员还在。<div style="margin-top:8px">${sbtn('重新开群', 'grpReopen', null, 'sm', '稍等…')}</div></div></div>`;
       h = h.replace(/<button class="lnk" data-a="openGrpSet">群设置<\/button>\s*/, '').replace(/<button class="lnk" data-a="openGrpInvite">[\s\S]*?<\/button>/, '').replace(/ <small class="meta">\d+ 家中介<\/small>/, ' <small class="meta">已解散</small>').replace(/<div class="gempty">[\s\S]*?<\/div>/, '');
     } else ban = `<div class="alert w gdisb">${ic('alert', 18)}<div><b>这家企业的群已解散</b><br>你已接的单照常做：报人、到岗确认、对账和私聊都不受影响。群里其他的招聘已经关闭。</div></div>`;
     return h.replace(/(<div class="(?:glive g2|chat gfeed)">)/, ban + '$1');
@@ -143,7 +143,7 @@ function pinvBlock(e) {
   return `${sech('专属邀请链接', okN ? okN + ' 条可用' : '')}
   <div class="hint">给某一位中介单独做一条：只能用一次，用了就失效；用它进群不用再等你同意，你也能看出是谁带来的。</div>
   <div class="two"><div>${fld('给谁的', 'pnm', { ph: '例如：老周劳务', max: 12, r: 0 })}</div><div class="fld"><label>有效期</label>${opts('pdur', [['7', '7 天'], ['30', '30 天']], '7')}</div></div>
-  ${btn('做一条专属链接', 'pinvMake', null, 'sm')}
+  ${sbtn('做一条专属链接', 'pinvMake', null, 'sm', '稍等…')}
   ${invs.length ? `<div class="grp" style="margin-top:10px">${invs.slice(0, 8).map(row).join('')}</div>${invs.length > 8 ? `<div class="hint">只显示最近 8 条。</div>` : ''}` : ''}`;
 }
 const pinvText = (e, tok) => `邀请你加入「${e.name}」的招聘群（专属链接，只能用一次）：用微信打开 ${inviteLink(tok)} 就能直接加入，不用再等我同意。也可以进“消息”点“加入企业群”，输入 ${tok}。`;

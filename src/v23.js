@@ -150,15 +150,15 @@ SHEETS.grpSet = () => {
   <div class="fld"><label>有效期</label>${opts('cdur', [['0', '长期有效'], ['7', '7 天'], ['30', '30 天']], dur)}</div>
   <div class="fld"><label>最多能用几次</label>${opts('cmax', [['0', '不限'], ['10', '10 次'], ['50', '50 次']], String(e.codeMax || 0))}</div>
   ${chk('cask', '用邀请码后，还要我同意', '防止邀请码被转发后，什么人都能进来', !!e.codeAsk)}
-  ${F('_rc', false) ? `<div class="alert w">${ic('alert', 18)}<div>重置后，旧邀请码和旧二维码立刻失效，已经在群里的中介不受影响。<div class="btns" style="margin-top:8px">${btn('确定重置', 'grpCodeReset', null, 'sm')}${btn('不重置', 'grpCodeResetNo', null, 'sm sec')}</div></div></div>` : btn('重置邀请码', 'grpCodeReset', null, 'sec block')}
-  ${btn('保存', 'grpSetSave', null, 'block')}`;
+  ${F('_rc', false) ? `<div class="alert w">${ic('alert', 18)}<div>重置后，旧邀请码和旧二维码立刻失效，已经在群里的中介不受影响。<div class="btns" style="margin-top:8px">${sbtn('确定重置', 'grpCodeReset', null, 'sm', '稍等…')}${btn('不重置', 'grpCodeResetNo', null, 'sm sec')}</div></div></div>` : btn('重置邀请码', 'grpCodeReset', null, 'sec block')}
+  ${sbtn('保存', 'grpSetSave', null, 'block', '保存中…')}`;
 };
 SHEETS.grpKick = s => {
   const e = E(), a = D.agents[s.aid]; if (!e || !a) return '';
   const live = liveClaimN(e.id, s.aid);
   return `<h2>移出「${esc(a.name)}」？</h2><div class="hint">移出后，他立刻看不到你群里的任何内容，也不能再用邀请码进来。你可以随时恢复。${live ? `他已经接的 ${live} 单和没结的对账不受影响，还能做完。` : ''}</div>
-  ${btn('移出', 'grpKick', s.aid, 'block')}
-  ${live ? '<div class="hint">他还有在做的单，暂时不能拉黑；单做完后可以再拉黑。</div>' : `${btn('移出并拉黑', 'grpKickBlack', s.aid, 'sec block')}<div class="hint">拉黑：他看不到你的任何招聘（包括推广的），也不能申请、不能用邀请码。</div>`}
+  ${sbtn('移出', 'grpKick', s.aid, 'block', '稍等…')}
+  ${live ? '<div class="hint">他还有在做的单，暂时不能拉黑；单做完后可以再拉黑。</div>' : `${sbtn('移出并拉黑', 'grpKickBlack', s.aid, 'sec block', '稍等…')}<div class="hint">拉黑：他看不到你的任何招聘（包括推广的），也不能申请、不能用邀请码。</div>`}
   ${btn('取消', 'closeSheet', null, 'sec block')}`;
 };
 SHEETS.grpVis = s => {
