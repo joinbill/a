@@ -13,15 +13,16 @@ const liveClaimOf = (c, eid) => c.entId === eid && c.status !== 'cancelled' && c
 
 /* 成员：邀请码进群的，或者在这家企业接过单的（接了推广的单就自动进群）；被企业移出的不算 */
 function isMember(aid, eid) {
-  const g = (D.gmem || {})[gmId(eid, aid)];
-  if (g) return !g.kicked;
+  const g = (D.gmem || {})[gmId(eid, aid)], dis = !!((D.ents || {})[eid] || {}).gdis;
+  if (g && g.kicked) return false;
+  if (g && !dis) return true;                       /* 群解散后，只有还在做单的算成员 */
   return vals('claims').some(c => c.agentId === aid && liveClaimOf(c, eid));
 }
 /* 完整成员 = 邀请码进群的：能看到群里“仅群内”的招聘。通过推广进来的（点单子进群、接了推广的单）只能看到企业推广的招聘 */
-function isFull(aid, eid) { const g = (D.gmem || {})[gmId(eid, aid)]; return !!g && !g.kicked && g.by !== 'promo'; }
+function isFull(aid, eid) { const g = (D.gmem || {})[gmId(eid, aid)]; return !!g && !g.kicked && g.by !== 'promo' && !((D.ents || {})[eid] || {}).gdis; }
 function grpMembers(eid) {
   const s = new Set();
-  vals('gmem').forEach(g => { if (g.entId === eid && !g.kicked) s.add(g.aid); });
+  if (!((D.ents || {})[eid] || {}).gdis) vals('gmem').forEach(g => { if (g.entId === eid && !g.kicked) s.add(g.aid); });
   vals('claims').forEach(c => { if (liveClaimOf(c, eid) && !((D.gmem || {})[gmId(eid, c.agentId)] || {}).kicked) s.add(c.agentId); });
   return [...s].filter(a => D.agents[a]);
 }

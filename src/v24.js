@@ -33,7 +33,7 @@ function pWrap(g, s, maxW, font, maxLines) {
   g.font = font; const out = [];
   String(s == null ? '' : s).split(/\r?\n/).forEach(par => {
     let cur = '';
-    for (const ch of Array.from(par)) { if (cur && g.measureText(cur + ch).width > maxW) { out.push(cur); cur = ch; } else cur += ch; }
+    for (const ch of Array.from(par)) { if (cur && g.measureText(cur + ch).width > maxW && !/[，。、；：！？）」』】》”’…\/]/.test(ch)) { out.push(cur); cur = ch; } else cur += ch; }   /* 标点不放在行首 */
     out.push(cur);
   });
   if (maxLines && out.length > maxLines) { out.length = maxLines; out[maxLines - 1] = out[maxLines - 1].replace(/.?$/, '…'); }
@@ -41,9 +41,22 @@ function pWrap(g, s, maxW, font, maxLines) {
 }
 function pRR(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
-/* sp: {label, head:[], sub, blocks:[{t:'p'|'rows'|'chips'|'box'|'gap'|'rule'...}], qr, code, codeNote, steps:[], foot} */
+/* 海报版式：圆角渐变头图 + 头像压边 + 名称 + 说明 + 分隔线 + 左下品牌和扫码说明 + 右下二维码
+   sp: {label, head:[名称], name, initial, bio:[], blocks:[{t:'p'|'rows'|'chips'|'box'}], steps:[], qr, code, scan:[], codeNote, foot} */
+function qrDots(g, m, x, y, sc) {
+  const n = m.length, inF = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+  g.fillStyle = '#16191C';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (m[r][c] && !inF(r, c)) { g.beginPath(); g.arc(x + c * sc + sc / 2, y + r * sc + sc / 2, sc * 0.5, 0, 7); g.fill(); }
+  [[0, 0], [0, n - 7], [n - 7, 0]].forEach(([r0, c0]) => {
+    const fx = x + c0 * sc, fy = y + r0 * sc;
+    /* 定位块保持方正：圆角的定位块有些扫码软件认不出，数据点才用圆点 */
+    g.fillStyle = '#16191C'; g.fillRect(fx, fy, 7 * sc, 7 * sc);
+    g.fillStyle = '#fff'; g.fillRect(fx + sc, fy + sc, 5 * sc, 5 * sc);
+    g.fillStyle = '#16191C'; g.fillRect(fx + 2 * sc, fy + 2 * sc, 3 * sc, 3 * sc);
+  });
+}
 function posterDraw(sp) {
-  const W = 750, M = 36, PAD = 36, IW = W - 2 * M - 2 * PAD, X0 = M + PAD;
+  const W = 750, M = 20, HH = 300, HR = 46, X0 = 64, IW = W - 2 * X0, AD = 190;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = 200;
   const run = (g, dry, L) => {
     let y = 0;
@@ -53,54 +66,84 @@ function posterDraw(sp) {
       ls.forEach((l, i) => txt(l, align === 'center' ? W / 2 : X0, y + i * lh + (lh - size) / 2, size, color, weight, align));
       y += ls.length * lh; return ls.length;
     };
-    if (!dry) { g.fillStyle = '#EDEDED'; g.fillRect(0, 0, W, L.H); g.fillStyle = '#07C160'; g.fillRect(0, 0, W, L.bandH); }
-    /* 绿色头部 */
-    y = 64; txt(sp.label, M + 8, y, 27, 'rgba(255,255,255,.88)', 500); y += 27 + 26;
-    sp.head.forEach(h => { pWrap(g, h, W - 2 * M - 16, `700 52px ${PFONT}`).forEach(l => { txt(l, M + 8, y, 52, '#fff', 700); y += 68; }); });
-    if (sp.sub) { y += 4; pWrap(g, sp.sub, W - 2 * M - 16, `400 28px ${PFONT}`, 2).forEach(l => { txt(l, M + 8, y, 28, 'rgba(255,255,255,.9)', 400); y += 40; }); }
-    const bandH = y + 84, cardTop = bandH - 44;
-    if (!dry) { g.fillStyle = '#fff'; pRR(g, M, cardTop, W - 2 * M, L.cardBottom - cardTop, 24); g.fill(); }
-    y = cardTop + PAD + 4;
+    const rule = () => { if (!dry) { g.fillStyle = '#ECECEC'; g.fillRect(X0, y, IW, 2); } y += 30; };
+    if (!dry) {
+      g.fillStyle = '#fff'; g.fillRect(0, 0, W, L.H);
+      /* 头图：深绿渐变，右上深、左下浅，加几圈淡淡的装饰 */
+      g.save(); pRR(g, M, M, W - 2 * M, HH, HR); g.clip();
+      const gr = g.createLinearGradient(M, M + HH, W - M, M); gr.addColorStop(0, '#3DB885'); gr.addColorStop(.5, '#138A5B'); gr.addColorStop(1, '#0A3B2C');
+      g.fillStyle = gr; g.fillRect(M, M, W - 2 * M, HH);
+      const rg = g.createRadialGradient(M + 120, M + HH, 10, M + 120, M + HH, 380); rg.addColorStop(0, 'rgba(255,255,255,.22)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = rg; g.fillRect(M, M, W - 2 * M, HH);
+      g.strokeStyle = 'rgba(255,255,255,.10)'; g.lineWidth = 2;
+      [150, 230, 310].forEach(r => { g.beginPath(); g.arc(W - M - 70, M + 40, r, 0, 7); g.stroke(); });
+      g.restore();
+    }
+    txt(sp.label, M + 44, M + 44, 26, 'rgba(255,255,255,.92)', 500);
+    /* 头像：白圈 + 绿底首字，压在头图下沿 */
+    const ax = X0 + AD / 2, ay = M + HH - 130 + AD / 2;
+    if (!dry) {
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(ax, ay, AD / 2 + 9, 0, 7); g.fill();
+      const ag = g.createLinearGradient(ax - AD / 2, ay + AD / 2, ax + AD / 2, ay - AD / 2); ag.addColorStop(0, '#07C160'); ag.addColorStop(1, '#0E7A4B');
+      g.fillStyle = ag; g.beginPath(); g.arc(ax, ay, AD / 2, 0, 7); g.fill();
+    }
+    txt(Array.from(sp.initial || sp.head[0] || '企')[0], ax, ay - 46, 92, '#fff', 700, 'center');
+    y = ay + AD / 2 + 34;
+    /* 名称 */
+    pWrap(g, sp.head[0], IW, `700 56px ${PFONT}`, 2).forEach(l => { txt(l, X0, y, 56, '#1F2329', 700); y += 70; });
+    /* 邀请码行：像“某某号”那样的灰字 */
+    if (sp.code) {
+      g.font = `400 28px ${PFONT}`; let cx = X0 + g.measureText('邀请码：').width;
+      txt('邀请码：', X0, y + 4, 28, '#9AA0A6', 400);
+      Array.from(sp.code).forEach(c => { g.font = `700 34px ${PFONT}`; txt(c, cx, y, 34, '#1F2329', 700); cx += g.measureText(c).width + 5; });
+      y += 56;
+    }
+    (sp.bio || []).forEach(b => { pWrap(g, b, IW, `400 30px ${PFONT}`, 2).forEach(l => { txt(l, X0, y, 30, '#3C4043', 400); y += 46; }); });
+    y += 18; rule();
     /* 内容块 */
     sp.blocks.forEach(b => {
       if (b.t === 'p') { para(b.s, b.size || 28, b.color || '#333', b.w || 400, b.lh || 42, b.max); y += b.gap == null ? 14 : b.gap; }
-      else if (b.t === 'rows') { b.rows.forEach(r => { g.font = `400 28px ${PFONT}`; const ls = pWrap(g, r, IW - 30, `400 28px ${PFONT}`, 2); if (!dry) { g.fillStyle = '#07C160'; g.beginPath(); g.arc(X0 + 8, y + 21, 6, 0, 7); g.fill(); } ls.forEach((l, i) => txt(l, X0 + 30, y + i * 42 + 7, 28, '#333', 400)); y += ls.length * 42 + 6; }); y += 8; }
-      else if (b.t === 'chips') { let x = X0, h = 44; b.items.forEach(t => { g.font = `400 24px ${PFONT}`; const w = g.measureText(t).width + 30; if (x + w > X0 + IW) { x = X0; y += h + 10; } if (!dry) { g.fillStyle = '#E8F8EF'; pRR(g, x, y, w, h, 8); g.fill(); } txt(t, x + 15, y + 9, 24, '#06A050', 400); x += w + 10; }); y += h + 18; }
+      else if (b.t === 'rows') { b.rows.forEach(r => { const ls = pWrap(g, r, IW - 30, `400 28px ${PFONT}`, 2); if (!dry) { g.fillStyle = '#07C160'; g.beginPath(); g.arc(X0 + 8, y + 21, 6, 0, 7); g.fill(); } ls.forEach((l, i) => txt(l, X0 + 30, y + i * 42 + 7, 28, '#333', 400)); y += ls.length * 42 + 6; }); y += 8; }
+      else if (b.t === 'chips') { let x = X0, h = 44; b.items.forEach(t => { g.font = `400 24px ${PFONT}`; const w = g.measureText(t).width + 30; if (x + w > X0 + IW) { x = X0; y += h + 10; } if (!dry) { g.fillStyle = '#E8F8EF'; pRR(g, x, y, w, h, 22); g.fill(); } txt(t, x + 15, y + 9, 24, '#06A050', 400); x += w + 10; }); y += h + 18; }
       else if (b.t === 'box') {
-        g.font = `400 27px ${PFONT}`; const ls = pWrap(g, b.s, IW - 44, `400 27px ${PFONT}`, b.max || 9), h = ls.length * 41 + 40;
-        if (!dry) { g.fillStyle = '#F5F6F7'; pRR(g, X0, y, IW, h, 14); g.fill(); }
+        const ls = pWrap(g, b.s, IW - 44, `400 27px ${PFONT}`, b.max || 9), h = ls.length * 41 + 40;
+        if (!dry) { g.fillStyle = '#F5F6F7'; pRR(g, X0, y, IW, h, 16); g.fill(); }
         ls.forEach((l, i) => txt(l, X0 + 22, y + 20 + i * 41 + 7, 27, '#333', 400)); y += h + 18;
       }
-      else if (b.t === 'rule') { if (!dry) { g.fillStyle = '#EAEAEA'; g.fillRect(X0, y, IW, 2); } y += 28; }
     });
-    /* 二维码 */
+    /* 怎么加入 */
+    if (sp.steps && sp.steps.length) {
+      if (sp.blocks.length) rule();
+      sp.steps.forEach((s, i) => {
+        const ls = pWrap(g, s, IW - 58, `400 26px ${PFONT}`, 3), h = Math.max(ls.length * 38, 38);
+        if (!dry) { g.strokeStyle = '#07C160'; g.lineWidth = 2.5; g.beginPath(); g.arc(X0 + 16, y + 19, 15, 0, 7); g.stroke(); }
+        txt(String(i + 1), X0 + 16, y + 7, 21, '#07A150', 700, 'center');
+        ls.forEach((l, j) => txt(l, X0 + 52, y + j * 38 + 5, 26, '#4A4F55', 400)); y += h + 12;
+      });
+      y += 8;
+    }
+    rule();
+    /* 底部：左边品牌和扫码说明，右边二维码 */
     const m = sp.qr ? QR.matrix(sp.qr) : null;
     if (m) {
-      y += 12;
-      const n = m.length, sc = Math.floor(320 / n), qs = n * sc, qx = (W - qs) / 2;
-      if (!dry) { g.fillStyle = '#fff'; pRR(g, qx - 20, y, qs + 40, qs + 40, 16); g.fill(); g.strokeStyle = '#E3E3E3'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#000'; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (m[r][c]) g.fillRect(qx + c * sc, y + 20 + r * sc, sc, sc); }
-      y += qs + 40 + 14; txt('微信扫一扫', W / 2, y, 28, '#555', 500, 'center'); y += 52;
+      const n = m.length, sc = Math.max(5, Math.floor(280 / n)), qs = n * sc, qx = W - X0 - qs + 6, top = y;
+      const lw = qx - X0 - 30;
+      const pillW = 232, pillH = 60, scanLs = pWrap(g, (sp.scan || ['微信扫一扫']).join('，'), lw, `400 28px ${PFONT}`, 4), leftH = pillH + 20 + scanLs.length * 42;
+      const ly = top + Math.max(0, (qs - leftH) / 2);
+      if (!dry) {
+        g.fillStyle = '#07C160'; pRR(g, X0, ly, pillW, pillH, 30); g.fill();
+        g.fillStyle = '#fff'; pRR(g, X0 + 14, ly + 14, 32, 32, 9); g.fill();
+        g.fillStyle = '#07C160'; g.beginPath(); g.arc(X0 + 30, ly + 30, 7, 0, 7); g.fill();
+        qrDots(g, m, qx, top, sc);
+      }
+      txt('中介招聘平台', X0 + 58, ly + 14, 27, '#fff', 700);
+      scanLs.forEach((l, i) => txt(l, X0, ly + pillH + 20 + i * 42, 28, '#6B7075', 400));
+      y = top + qs + 14;
     }
-    if (sp.code) {
-      txt('邀请码（扫不了就在“消息”里输入）', W / 2, y, 24, '#888', 400, 'center'); y += 38;
-      const chs = Array.from(sp.code); g.font = `700 60px ${PFONT}`; const cw = chs.map(c => g.measureText(c).width), gap = 12, tw = cw.reduce((a, b) => a + b, 0) + gap * (chs.length - 1);
-      let x = (W - tw) / 2; chs.forEach((c, i) => { txt(c, x, y, 60, '#111', 700); x += cw[i] + gap; }); y += 76;
-      if (sp.codeNote) { para(sp.codeNote, 23, '#888', 400, 34, 2, 'center'); }
-      y += 10;
-    }
-    if (sp.steps && sp.steps.length) {
-      if (!dry) { g.fillStyle = '#EAEAEA'; g.fillRect(X0, y, IW, 2); } y += 28;
-      sp.steps.forEach((s, i) => {
-        const ls = pWrap(g, s, IW - 64, `400 27px ${PFONT}`, 3), h = Math.max(ls.length * 40, 40);
-        if (!dry) { g.fillStyle = '#07C160'; g.beginPath(); g.arc(X0 + 18, y + 20, 18, 0, 7); g.fill(); }
-        txt(String(i + 1), X0 + 18, y + 7, 24, '#fff', 700, 'center');
-        ls.forEach((l, j) => txt(l, X0 + 54, y + j * 40 + 6, 27, '#333', 400)); y += h + 14;
-      });
-    }
-    const cardBottom = y + PAD - 6;
-    y = cardBottom + 34;
-    (sp.foot || []).forEach(f => { pWrap(g, f, W - 2 * M, `400 23px ${PFONT}`).forEach(l => { txt(l, W / 2, y, 23, '#8A8A8A', 400, 'center'); y += 34; }); });
-    return { H: y + 40, bandH, cardBottom };
+    if (sp.codeNote) { para(sp.codeNote, 23, '#9AA0A6', 400, 34, 2, 'center'); }
+    y += 14;
+    (sp.foot || []).forEach(f => { pWrap(g, f, W - 2 * X0, `400 23px ${PFONT}`).forEach(l => { txt(l, W / 2, y, 23, '#9AA0A6', 400, 'center'); y += 34; }); });
+    return { H: y + 40 };
   };
   const L0 = run(cv.getContext('2d'), true, {});
   cv.width = W; cv.height = L0.H; const g = cv.getContext('2d');
@@ -109,20 +152,31 @@ function posterDraw(sp) {
 }
 
 const posterPubOrders = e => vals('orders').filter(o => o.entId === e.id && o.pub && o.status === 'open' && grpLive(o)).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-function posterGroupSpec(e) {
-  const ps = gOpen(e) ? posterPubOrders(e) : [], g = gateOf(e), need = e.codeAsk || g.lvl > 0 && !g.auto;
+function posterGroupSpec(e, inv, tok) {
+  const ps = gOpen(e) && !inv ? posterPubOrders(e) : [], g = gateOf(e), need = e.codeAsk || g.lvl > 0 && !g.auto;
   const blocks = [];
   if (ps.length) {
     blocks.push({ t: 'p', s: `正在招聘（群外也能看到的）`, size: 25, color: '#888', lh: 36, gap: 8 });
     blocks.push({ t: 'rows', rows: ps.slice(0, 3).map(o => [o.title, areaOf(o), `招 ${o.qty} 人`].filter(Boolean).join(' · ')) });
     if (ps.length > 3) blocks.push({ t: 'p', s: `还有 ${ps.length - 3} 条…`, size: 25, color: '#888', lh: 36 });
   } else blocks.push({ t: 'p', s: '加入后能看到群里在招的全部招聘，点一下就能报名。', size: 28, color: '#333', lh: 42 });
-  return {
-    label: '企业招聘群 · 邀请', head: [e.name], sub: e.verify === 'verified' ? '已通过平台核验的企业' : '',
+  const sp = {
+    label: '企业招聘群 · 邀请你加入', head: [e.name], initial: Array.from(e.name)[0], sub: e.verify === 'verified' ? '已通过平台核验的企业' : '',
+    bio: [e.verify === 'verified' ? '已通过平台核验的企业 · 招聘群' : '企业招聘群', '招聘信息直接发在群里，点一下就能报名'],
+    scan: ['微信扫一扫', `加入「${e.name}」的招聘群`],
     blocks, qr: inviteLink(entCode(e)), code: entCode(e), codeNote: codeLine(e),
     steps: ['微信扫一扫上面的二维码', '用「中介」身份打开，没有账号先注册' + (g.lvl > 0 ? `（进群要求：${gateText(e)}）` : ''), need ? '点“加入群”，等企业同意后看招聘、点“接这单”报名' : '点“加入群”，看招聘、点“接这单”报名'],
     foot: ['群里只有企业能发消息，中介之间互相看不到'],
   };
+  if (inv) {   /* 专属邀请：给某一位中介的，只能用一次 */
+    sp.label = `专属邀请 · 给「${inv.label}」`; sp.qr = inviteLink(tok); sp.code = tok;
+    sp.bio = [sp.bio[0], '这是专门给你做的邀请，只能用一次'];
+    sp.codeNote = `只能用一次 · ${Math.max(1, Math.ceil((inv.exp - T()) / DAY))} 天内有效 · 用它进群，不用再等企业同意`;
+    sp.blocks = [{ t: 'p', s: '进群后，能看到群里在招的招聘，点一下“接这单”就能报名。', size: 28, color: '#333', lh: 42 }];
+    sp.steps = ['微信扫一扫上面的二维码', '用「中介」身份打开，没有账号先注册', '点“加入群”，进群后看招聘、点“接这单”报名'];
+    sp.foot = ['请不要转发：链接用过一次就失效', '群里只有企业能发消息，中介之间互相看不到'];
+  }
+  return sp;
 }
 function posterPostSpec(o) {
   const e = D.ents[o.entId], tg = tagList(o).slice(0, 8);
@@ -133,9 +187,11 @@ function posterPostSpec(o) {
   blocks.push({ t: 'box', s: maskFeeText(raw) || o.title, max: 10 });
   blocks.push({ t: 'p', s: '返费、联系方式：认证中介加入群、接单后可见', size: 24, color: '#888', lh: 34, gap: 4 });
   return {
-    label: `${e.name} · 招聘`, head: [o.title], sub: [areaOf(o), `招 ${o.qty} 人`, `还剩 ${left} 个名额`].filter(Boolean).join(' · '),
+    label: `${e.name} · 正在招聘`, head: [o.title], initial: Array.from(e.name)[0], sub: [areaOf(o), `招 ${o.qty} 人`, `还剩 ${left} 个名额`].filter(Boolean).join(' · '),
+    bio: [e.name, [areaOf(o), `招 ${o.qty} 人`, `还剩 ${left} 个名额`].filter(Boolean).join(' · ')],
+    scan: ['微信扫一扫', `加入「${e.name}」的群`],
     blocks, qr: inviteLink(entCode(e), o.id), code: entCode(e), codeNote: codeLine(e),
-    steps: ['微信扫一扫上面的二维码', `用「中介」身份打开，加入「${e.name}」的群` + (g.lvl > 0 ? `（进群要求：${gateText(e)}）` : ''), `在群里找到「${o.title}」，点“接这单”报名`],
+    steps: ['微信扫一扫上面的二维码', '用「中介」身份打开，加入这家企业的群' + (g.lvl > 0 ? `（进群要求：${gateText(e)}）` : ''), `在群里找到「${o.title}」，点“接这单”报名`],
     foot: ['海报上的内容所有看到海报的人都能看到', '群里只有企业能发消息，中介之间互相看不到'],
   };
 }
@@ -144,13 +200,14 @@ function posterUrl(spec) {
   if (!posterCache[key]) { const ks = Object.keys(posterCache); if (ks.length > 6) delete posterCache[ks[0]]; try { posterCache[key] = posterDraw(spec); } catch (er) { posterCache[key] = ''; } }
   return posterCache[key];
 }
-const posterOf = oid => { const e = E(); if (!e) return null; const o = oid ? D.orders[oid] : null; if (oid && (!o || o.entId !== e.id)) return null; return { e, o, url: posterUrl(o ? posterPostSpec(o) : posterGroupSpec(e)) }; };
+const posterOf = oid => { const e = E(); if (!e) return null;
+  if (/^inv:/.test(oid || '')) { const tok = oid.slice(4), inv = (e.invs || {})[tok]; if (!inv) return null; return { e, o: null, inv, tok, url: posterUrl(posterGroupSpec(e, inv, tok)) }; } const o = oid ? D.orders[oid] : null; if (oid && (!o || o.entId !== e.id)) return null; return { e, o, url: posterUrl(o ? posterPostSpec(o) : posterGroupSpec(e)) }; };
 SHEETS.poster = s => {
   const p = posterOf(s.id); if (!p) return '';
-  const { e, o, url } = p;
-  return `<h2>${o ? '这条招聘的海报' : '邀请海报'}</h2><div class="hint">${o ? '发到微信群、朋友圈，想招的中介扫一扫就能进群看这条。' : '发给你合作的中介，或者打印贴出来，扫一扫就能加入你的招聘群。'}</div>
+  const { e, o, url, inv, tok } = p;
+  return `<h2>${o ? '这条招聘的海报' : inv ? '专属邀请海报' : '邀请海报'}</h2><div class="hint">${o ? '发到微信群、朋友圈，想招的中介扫一扫就能进群看这条。' : inv ? `只发给「${esc(inv.label)}」，他扫一扫就能进群，用一次就失效。` : '发给你合作的中介，或者打印贴出来，扫一扫就能加入你的招聘群。'}</div>
   ${url ? `<div class="pstw"><img class="pst" src="${url}" alt="${o ? '招聘海报' : '邀请海报'}"></div>` : '<div class="alert">海报画不出来，请换个浏览器再试，或者直接复制邀请话术。</div>'}
-  ${url ? btn('保存图片', 'posterSave', o ? o.id : '', 'block') : ''}${btn('复制邀请话术', o ? 'posterCopy' : 'grpCopyInvite', o ? o.id : null, 'sec block')}
+  ${url ? btn('保存图片', 'posterSave', o ? o.id : inv ? 'inv:' + tok : '', 'block') : ''}${btn('复制邀请话术', o ? 'posterCopy' : inv ? 'pinvCopy' : 'grpCopyInvite', o ? o.id : inv ? tok : null, 'sec block')}
   <div class="hint">手机上也可以直接长按图片保存。${o ? '海报上有这条招聘的内容，不含返费和联系方式。' : ''}测试站的链接只有你自己能打开；部署到自己的网址后，别人才能扫。</div>`;
 };
 
@@ -161,7 +218,7 @@ Object.assign(ACT, {
   posterCopy: oid => { const e = E(), o = D.orders[oid]; if (!e || !o) return; copyText(`「${o.title}」${areaOf(o) ? '（' + areaOf(o) + '）' : ''}招 ${o.qty} 人，${e.name} 的招聘群里在招。用微信打开 ${inviteLink(entCode(e), o.id)} 就能加入，邀请码 ${entCode(e)}。`); },
   posterSave: async oid => {
     const p = posterOf(oid); if (!p || !p.url) return toast('海报还没画好');
-    const name = (p.o ? p.o.title : p.e.name + '招聘群') + '-海报.png', fname = 'poster-' + entCode(p.e) + (p.o ? '-' + p.o.id : '') + '.png';   /* 普通浏览器里中文文件名可能丢，换成英文数字的 */
+    const name = (p.o ? p.o.title : p.inv ? '专属邀请-' + p.inv.label : p.e.name + '招聘群') + '-海报.png', fname = 'poster-' + (p.tok || entCode(p.e)) + (p.o ? '-' + p.o.id : '') + '.png';   /* 普通浏览器里中文文件名可能丢，换成英文数字的 */
     const b = atob(p.url.split(',')[1]), u8 = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u8[i] = b.charCodeAt(i);
     const blob = new Blob([u8], { type: 'image/png' });
     try {

@@ -42,6 +42,7 @@ const CODE_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function newCode() { let s; do { s = 'Q' + Array.from({ length: 5 }, () => CODE_CH[Math.floor(Math.random() * CODE_CH.length)]).join(''); } while (vals('ents').some(x => entCode(x) === s)); return s; }
 const codeUses = e => vals('gmem').filter(g => g.entId === e.id && g.by === 'invite' && (g.cv || 0) === (e.codeVer || 0)).length;
 function codeState(e) {
+  if (e.gdis) return { ok: false, why: '这个群已经解散了' };
   if (e.codeExp && T() > e.codeExp) return { ok: false, why: '这个邀请码已经过期了，请向企业要新的' };
   if (e.codeMax && codeUses(e) >= e.codeMax) return { ok: false, why: '这个邀请码已经用完了，请向企业要新的' };
   return { ok: true };
@@ -61,6 +62,7 @@ function ordSeen(o, a) {
   if (!o || !a) return false;
   if (isBlocked(o.id, a.id)) return false;
   if (liveClaims(o.id).some(c => c.agentId === a.id)) return true;             /* 接了的单，一直看得到 */
+  if ((D.ents[o.entId] || {}).gdis) return false;                              /* 群解散了：没接单的人看不到了 */
   if (!(o.status === 'open' && !isExpired(o))) return false;
   if (blocksEnt(a.id, o.entId)) return false;
   if (o.visTo && o.visTo.length && !o.visTo.includes(a.id)) return false;      /* 只给指定的中介 */

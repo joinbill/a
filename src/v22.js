@@ -13,6 +13,7 @@ const greqPending = eid => vals('greqs').filter(r => r.entId === eid && r.status
 const greqMine = aid => vals('greqs').filter(r => r.aid === aid && r.status === 'pending');
 function greqState(eid, aid) {
   const g = (D.gmem || {})[gmId(eid, aid)], r = greqOf(eid, aid), e = D.ents[eid], a = D.agents[aid];
+  if (e && e.gdis) return { k: 'dis' };
   if ((g && g.kicked) || hasF('be', eid, aid)) return { k: 'kicked' };
   if (isFull(aid, eid)) return { k: 'full' };
   if (r && r.status === 'pending') return { k: 'pending', r };
@@ -34,6 +35,7 @@ function grpVisitorBar(eid, a, hid) {
   const base = t0 === 'invite' ? '这是邀请制的群，群里的招聘和消息只有成员能看' : t0 === 'closed' ? '这是封闭的群，只能凭企业的邀请进入' : `你是看推广进来的，这里只显示企业推广的招聘${hid ? `；还有 <b>${hid}</b> 条只在群里发的，有邀请码才能看` : ''}`;
   const code = btn('输入邀请码', 'openGrpJoin', null, 'sm sec');
   const bar = (hint, btns) => `<div class="cmp vb"><div class="hint">${hint}</div>${btns ? `<div class="vbb">${btns}</div>` : ''}</div>`;
+  if (st.k === 'dis') return bar('这家企业的群已经解散了。你已接的单照常做，报人、到岗、对账和私聊都不受影响。', '');
   if (st.k === 'pending') return bar('已申请进群，等企业回复。同意后会通知你，就能看到群里所有的招聘。', btn('撤回申请', 'grpApplyCancel', eid, 'sm sec'));
   if (st.k === 'wait') return bar(`${base}。企业暂时没有同意你的申请，${st.left} 天后可以再申请。`, code);
   if (st.k === 'kicked') return bar('这家企业不再接受你进群，有疑问请联系企业。', '');
