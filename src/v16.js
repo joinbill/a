@@ -190,7 +190,7 @@ function cvSearchHTML(q) {
   const ql = q.toLowerCase(), P = cvPrefs(), cs = [], ms = [];
   convsRaw().forEach(c => {
     const k = cvKey(c);
-    if ((cvTitleOf(k) + ' ' + cvSubOf(k)).toLowerCase().includes(ql)) cs.push(`<button class="li" data-a="cvGo" data-arg="${esc(k)}">${avatar(cvTitleOf(k))}<span class="t"><b>${esc(cvTitleOf(k))}</b><span class="ell">${esc(cvSubOf(k))}</span></span>${ic('chevR', 16)}</button>`);
+    if ((cvTitleOf(k) + ' ' + cvSubOf(k) + ' ' + rmTextOf(k)).toLowerCase().includes(ql)) cs.push(`<button class="li" data-a="cvGo" data-arg="${esc(k)}">${avatar(cvTitleOf(k))}<span class="t"><b>${esc(cvTitleOf(k))}</b><span class="ell">${esc(cvSubOf(k))}</span></span>${ic('chevR', 16)}</button>`);
     convMsgs(c.oid, c.aid).forEach(m => { if (m.kind !== 'sys' && !m.recalled && seenMsg(m, P) && searchText(m).includes(ql)) ms.push(m); });
   });
   ms.sort((a, b) => b.createdAt - a.createdAt);

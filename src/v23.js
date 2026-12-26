@@ -1,7 +1,7 @@
 /* =====================================================================
    第七版第六轮：企业群的权限
-   1. 群类型：开放（现在这样）/ 邀请制（群外看不到任何内容，可申请）/ 封闭（群外看不到，也不能申请，只能凭邀请码）
-      非开放的群不能推广：推广按钮灰着，点一下说明原因；改成非开放时，正在推广的招聘自动撤回推广
+   1. 群类型：开放 / 邀请制（群里的内容群外看不到，企业点了推广的招聘照常展示，接了单的中介只看得到那一单、不进群，企业可以再邀请他）/ 封闭（群外什么都看不到，也不能申请，只能凭邀请码）
+      只有封闭的群不能推广：推广按钮灰着，点一下说明原因；改成封闭时，正在推广的招聘自动撤回推广
    2. 入群门槛：不限 / 已认证 / 认证 + 到岗率良好 / 认证 + 到岗率优秀；达标可以自动通过，也可以仍要企业同意
       中介的“新人 / 一般 / 良好 / 优秀”按到岗记录算：不够 5 次记录的是新人，不给分数
    3. 邀请码：有效期、使用次数、重置（旧码立刻失效）、“用码后仍要我同意”
@@ -12,6 +12,7 @@
    ===================================================================== */
 const gType = e => (e && e.gtype) || 'open';
 const gOpen = e => gType(e) === 'open';
+const gPromoOK = e => gType(e) !== 'closed';        /* 开放和邀请制都能推广；只有封闭的群不能 */
 const gateOf = e => ({ lvl: +((e && e.gate && e.gate.lvl) || 0), auto: !!(e && e.gate && e.gate.auto) });
 const isCoreOf = (eid, aid) => !!((D.gmem || {})[gmId(eid, aid)] || {}).core;
 const liveClaimN = (eid, aid) => vals('claims').filter(c => c.agentId === aid && c.entId === eid && (c.status === 'active' || c.status === 'closed')).length;
@@ -57,7 +58,7 @@ function codeLine(e) {
 
 /* ---------- 谁能看到哪条招聘 ---------- */
 function visState(o) { if (o.visTo && o.visTo.length) return 'some'; if (o.priorityUntil && o.priorityUntil > T() && (o.priorityAgents || []).length) return 'core'; return 'all'; }
-const promoOff = o => !gOpen(D.ents[o.entId]) || !!(o.visTo && o.visTo.length);
+const promoOff = o => !gPromoOK(D.ents[o.entId]) || !!(o.visTo && o.visTo.length);
 function ordSeen(o, a) {
   if (!o || !a) return false;
   if (isBlocked(o.id, a.id)) return false;
@@ -68,7 +69,7 @@ function ordSeen(o, a) {
   if (o.visTo && o.visTo.length && !o.visTo.includes(a.id)) return false;      /* 只给指定的中介 */
   if (!prio(o, a.id)) return false;                                            /* 核心中介先看的时间还没到 */
   if (isFull(a.id, o.entId)) return true;
-  return !!o.pub && gOpen(D.ents[o.entId]);                                    /* 群外的人只看得到开放的群里推广的招聘 */
+  return !!o.pub && gPromoOK(D.ents[o.entId]);                                 /* 群外的人只看得到推广的招聘（封闭的群什么都不出去） */
 }
 const leftTxt = ts => { const m = Math.max(1, Math.ceil((ts - T()) / 60e3)); return m >= 90 ? Math.ceil(m / 60) + ' 小时' : m + ' 分钟'; };
 function visLink(o) {
@@ -131,8 +132,8 @@ SHEETS.grpSet = () => {
   const e = E(); if (!e) return '';
   const g0 = gateOf(e), t = F('gt', gType(e)), lv = String(F('gl', String(g0.lvl))), auto = !!F('ga', g0.auto);
   const promoted = vals('orders').filter(o => o.entId === e.id && o.pub && o.status === 'open').length;
-  const desc = { open: '推广的招聘，群外的中介也能看到；可以申请进群，也可以用邀请码。', invite: '群外的人看不到群里的任何内容，群也不会出现在“单子”里。知道你名字的中介会看到“这是邀请制的群”，可以申请，也可以用邀请码。', closed: '群外的人看不到任何内容，也不能申请，只能凭你给的邀请码进来。' }[t];
-  const warn = t !== 'open' && promoted ? alertBox(`有 <b>${promoted}</b> 条招聘正在推广，保存后会撤回推广，群外的中介就看不到了（已接单的中介不受影响）。`, 'w', 'alert') : '';
+  const desc = { open: '推广的招聘，群外的中介也能看到；可以申请进群，也可以用邀请码。', invite: '群里的内容和没推广的招聘，群外的人看不到。你点了推广的招聘照常展示，中介接了这一单也不会进群，只看得到他接的这一单；你可以在“群成员”里邀请他进群。知道你名字的中介可以申请，也可以用邀请码。', closed: '群外的人看不到任何内容，也不能申请，只能凭你给的邀请码进来。' }[t];
+  const warn = t === 'closed' && promoted ? alertBox(`有 <b>${promoted}</b> 条招聘正在推广，保存后会撤回推广，群外的中介就看不到了（已接单的中介不受影响）。`, 'w', 'alert') : '';
   const pend = t === 'closed' ? greqPending(e.id).length : 0;
   const lvDesc = ['任何人都能申请。', '只有已认证的中介能申请。', '已认证，而且到岗率 80% 以上、至少有 5 次到岗记录。记录不够的是“新人”，进不来。', '已认证，而且到岗率 90% 以上、至少有 10 次到岗记录。'][+lv];
   const gateBox = t === 'closed' ? '' : `${sech('谁能申请进群')}
@@ -143,7 +144,7 @@ SHEETS.grpSet = () => {
   return `<h2>群设置</h2>
   ${sech('群类型')}
   <div class="fld">${opts('gt', [['open', '开放'], ['invite', '邀请制'], ['closed', '封闭']], gType(e))}</div>
-  <div class="hint">${esc(desc)}${t !== 'open' ? '邀请制和封闭的群不能推广。' : ''}</div>${warn}${pend ? alertBox(`有 ${pend} 家中介的申请还没处理，保存后会自动取消，并通知他们。`, 'w', 'alert') : ''}
+  <div class="hint">${esc(desc)}${t === 'closed' ? '封闭的群不能推广。' : ''}</div>${warn}${pend ? alertBox(`有 ${pend} 家中介的申请还没处理，保存后会自动取消，并通知他们。`, 'w', 'alert') : ''}
   ${gateBox}
   ${sech('邀请码')}
   <div class="card flat" style="text-align:center"><b class="num" style="font-size:26px;letter-spacing:4px">${esc(entCode(e))}</b><div class="meta" style="margin-top:4px">${esc(codeLine(e))}</div></div>
@@ -169,7 +170,7 @@ SHEETS.grpVis = s => {
 
 Object.assign(ACT, {
   openGrpSet: () => openSheet('grpSet', {}),
-  grpPromoteHint: () => toast('邀请制和封闭的群不能推广。要推广，先在群里点“设置”改成开放', 4200),
+  grpPromoteHint: () => toast('封闭的群不能推广。要推广，先在群里点“群设置”改成开放或邀请制', 4200),
   grpSetSave: async () => {
     const e = E(); if (!e) return;
     const g0 = gateOf(e), t = F('gt', gType(e)), lv = +F('gl', String(g0.lvl)) || 0, auto = !!F('ga', g0.auto);
@@ -178,7 +179,7 @@ Object.assign(ACT, {
     if (dur !== String(e.codeDur || '0')) { upd.codeDur = dur; upd.codeExp = dur === '0' ? 0 : T() + (+dur) * DAY; }
     await patch('ents', e.id, upd);
     let msg = '已保存';
-    if (t !== 'open') {
+    if (t === 'closed') {
       const ps = vals('orders').filter(o => o.entId === e.id && o.pub);
       for (const o of ps) await patch('orders', o.id, { pub: false });
       if (ps.length) msg += `，${ps.length} 条招聘已撤回推广`;

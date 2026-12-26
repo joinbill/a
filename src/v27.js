@@ -4,15 +4,16 @@
    · 进群申请处理完（同意、不同意、撤回）后，对应那条通知变成“已处理 · 看成员”；自动进群的那条本来没什么要处理的，写“看成员”。
    ===================================================================== */
 function grpMemBody(e) {
-  const mem = grpMembers(e.id);
+  const mem0 = grpMembers(e.id), mem = rmArrange(mem0);
   const outs = vals('gmem').filter(g => g.entId === e.id && g.kicked && D.agents[g.aid]).map(g => ({ aid: g.aid, at: g.at, black: hasF('be', e.id, g.aid) }));
   vals('follows').forEach(f => { if (f.k === 'be' && f.from === e.id && D.agents[f.to] && !outs.some(x => x.aid === f.to)) outs.push({ aid: f.to, at: f.at, black: true }); });
   const rows = mem.length ? `<div class="grp">${mem.map(aid => {
     const a = D.agents[aid], got = sum(vals('claims').filter(c => c.agentId === aid && c.entId === e.id && c.status === 'active').map(c => c.qty)), core = isCoreOf(e.id, aid), tr = agentTier(a);
-    return `<div class="wk" style="flex-wrap:wrap">${avatar(a.name)}<div class="t"><b>${esc(a.name)} ${core ? chip('核心', 'g') : ''}${got ? chip('接单 ' + got + ' 人', 'g') : ''}</b><span>${a.cert === 'verified' ? '已认证' : '未认证'} · ${esc(tr.t)}${tr.n >= 5 ? '，到岗率 ' + tr.rate + '%' : ''}</span></div><div class="ac">${btn(core ? '取消核心' : '设为核心', 'grpCore', aid, 'sm sec')} ${btn('移出', 'grpKickAsk', aid, 'sm sec')}</div></div>`;
-  }).join('')}</div>` : empty('群里还没有中介', '发出邀请码，或者把招聘“推广到群外”，接单的中介会自动进群');
+    const full = isFull(aid, e.id), r0 = greqOf(e.id, aid), invd = r0 && r0.status === 'invited' && T() - (r0.at || 0) < INV_RETRY;
+    return `<div class="wk" style="flex-wrap:wrap">${avatar(a.name)}<div class="t"><b>${esc(a.name)} ${core ? chip('核心', 'g') : ''}${got ? chip('接单 ' + got + ' 人', 'g') : ''}${full ? '' : chip('没进群', 'w')}</b><span>${a.cert === 'verified' ? '已认证' : '未认证'} · ${esc(tr.t)}${tr.n >= 5 ? '，到岗率 ' + tr.rate + '%' : ''}${full ? '' : '；只能看到推广的招聘和他接的单'}</span>${rmTagsOf(aid).length ? `<div class="rmtags">${rmTagChips(aid)}</div>` : ''}</div><div class="ac acx">${full ? btn(core ? '取消核心' : '设为核心', 'grpCore', aid, 'sm sec') : invd ? '<span class="meta">已邀请，等他回复</span>' : sbtn('邀请进群', 'grpInviteAgent', aid, 'sm', '稍等…')} ${btn('备注', 'openRmk', aid, 'sm sec')} ${btn('移出', 'grpKickAsk', aid, 'sm sec')}</div></div>`;
+  }).join('')}</div>` : mem0.length ? empty('没有符合的中介', '再点一下上面选中的标签，就取消筛选了') : empty('群里还没有中介', '发出邀请码，或者把招聘“推广到群外”，接单的中介会自动进群');
   const out = outs.length ? `${sech('已移出 / 已拉黑', outs.length + ' 家')}<div class="grp">${outs.map(x => `<div class="wk" style="flex-wrap:wrap">${avatar(D.agents[x.aid].name)}<div class="t"><b>${esc(D.agents[x.aid].name)} ${x.black ? chip('已拉黑', 'b') : ''}</b><span>${x.black ? '看不到你的任何招聘，也不能申请' : ago(x.at) + '移出'}</span></div><div class="ac">${x.black ? btn('解除拉黑', 'blockAgent', x.aid, 'sm sec') : btn('恢复', 'grpUnkick', x.aid, 'sm sec') + ' ' + btn('拉黑', 'blockAgent', x.aid, 'sm sec')}</div></div>`).join('')}</div>` : '';
-  return `${greqRowsHTML(e.id)}${sech('群成员', mem.length + ' 家')}${rows}${out}`;
+  return `${greqRowsHTML(e.id)}${sech('群成员', mem0.length + ' 家')}${rmFilterHTML(mem0)}${rows}${out}`;
 }
 SHEETS.grpMem = () => {
   const e = E(); if (!e) return '';

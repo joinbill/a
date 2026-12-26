@@ -32,7 +32,7 @@ async function greqCreate(e, a, msg) {
 /* ---------- 中介：群底部的提示条 ---------- */
 function grpVisitorBar(eid, a, hid) {
   const st = greqState(eid, a.id), e0 = D.ents[eid] || {}, t0 = gType(e0);
-  const base = t0 === 'invite' ? '这是邀请制的群，群里的招聘和消息只有成员能看' : t0 === 'closed' ? '这是封闭的群，只能凭企业的邀请进入' : `你是看推广进来的，这里只显示企业推广的招聘${hid ? `；还有 <b>${hid}</b> 条只在群里发的，有邀请码才能看` : ''}`;
+  const base = t0 === 'invite' ? '这是邀请制的群，这里只显示企业推广的招聘，其余只有成员能看' : t0 === 'closed' ? '这是封闭的群，只能凭企业的邀请进入' : `你是看推广进来的，这里只显示企业推广的招聘${hid ? `；还有 <b>${hid}</b> 条只在群里发的，有邀请码才能看` : ''}`;
   const code = btn('输入邀请码', 'openGrpJoin', null, 'sm sec');
   const bar = (hint, btns) => `<div class="cmp vb"><div class="hint">${hint}</div>${btns ? `<div class="vbb">${btns}</div>` : ''}</div>`;
   if (st.k === 'dis') return bar('这家企业的群已经解散了。你已接的单照常做，报人、到岗、对账和私聊都不受影响。', '');

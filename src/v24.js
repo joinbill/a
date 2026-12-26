@@ -23,6 +23,8 @@ SHEETS.postSet = s => {
     ${row('推广到群外', o.pub ? '已推广：群外的中介能在“单子”里看到（看不到联系方式）' : off ? '这个群不是“开放”的，不能推广' : '现在只有群里的中介看得到', btn(o.pub ? '取消推广' : '推广', 'grpPromote', o.id, 'sm sec', off ? 'aria-disabled="true"' : ''))}
     ${row('海报', '做成带二维码的图，发到微信群、朋友圈', btn('做海报', 'openPoster', o.id, 'sm sec'))}
     ${canPostPub(o.id) ? row('招聘内容', '改工资、人数、说明', btn('改', 'openEdit', o.id, 'sm sec')) : ''}
+    ${grpLive(o) ? row('刷新', refreshWait(o) ? '刚发（或刚刷新）不久，' + leftTxt(T() + refreshWait(o)) + '后才能再刷新' : '推到群里最新，再招 7 天；不会新增一条', btn('刷新', 'postRefresh', o.id, 'sm sec', refreshWait(o) ? 'aria-disabled="true"' : '')) : ''}
+    ${canPostPub(o.id) && grpLive(o) && !liveClaims(o.id).length ? row('不招了', '这条不再招人，收起来。不算撤单', btn('不招了', 'openEndPost', o.id, 'sm sec')) : ''}
   </div>`;
 };
 
@@ -153,7 +155,7 @@ function posterDraw(sp) {
 
 const posterPubOrders = e => vals('orders').filter(o => o.entId === e.id && o.pub && o.status === 'open' && grpLive(o)).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 function posterGroupSpec(e, inv, tok) {
-  const ps = gOpen(e) && !inv ? posterPubOrders(e) : [], g = gateOf(e), need = e.codeAsk || g.lvl > 0 && !g.auto;
+  const ps = gPromoOK(e) && !inv ? posterPubOrders(e) : [], g = gateOf(e), need = e.codeAsk || g.lvl > 0 && !g.auto;
   const blocks = [];
   if (ps.length) {
     blocks.push({ t: 'p', s: `正在招聘（群外也能看到的）`, size: 25, color: '#888', lh: 36, gap: 8 });

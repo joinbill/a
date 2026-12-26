@@ -1226,6 +1226,7 @@ function broadcastNewOrder(o, skipSent) {
     if (skipSent && D.notices[`n-new-${oid}-${a.id}`]) return;
     const fol = isFollow(a.id, o.entId), sub = !!a.vip && subMatch(a, o);
     if (a.notifyMode === 'follow' && !fol && !sub && !pri) return;
+    if (!pri && isFull(a.id, o.entId) && !isCoreOf(o.entId, a.id)) { mergeNewPost(a, o); return; }   /* 群里的普通成员：一天只收一条“今天新发 N 条”，核心中介和先看的单仍然一条条通知 */
     const title = pri ? '企业先发给你（核心中介）' : isFull(a.id, o.entId) ? `${o.entName} 群里发了新招聘` : fol ? '你关注的企业发新单了' : sub ? '符合你订阅的新单' : '新订单';
     notify('agent', a.id, title, `${o.entName} 招 ${o.qty} 人「${o.title}」（${o.area}），返费 ${feeTxt(o.fee)}。${pri ? '先给核心中介看一段时间，别家暂时看不到。' : ''}`, `n-new-${oid}-${a.id}`);
   });
@@ -1271,6 +1272,7 @@ async function doPublish(f, e, src) {
   const doc = { entId: e.id, entName: e.name, title: f.title, area: f.area || AREA_NONE, qty: f.qty, pay: { amount: f.pay, unit: f.payUnit }, fee, tags: f.tags, urgent: f.urgent, firstHand: true, desc: f.desc, when: f.when || '', slot: f.slot !== undefined ? f.slot : whenSlot(f.when || '', T()), minTier: f.minTier || 'any', tiers: f.tiers || null, needCands: !!f.needCands, need: f.need || [], req: f.req || {}, status: verified ? 'open' : 'review', createdAt: T(), repriceCount: 0 };
   if (vid) doc.video = vid;
   doc.expireAt = T() + Math.max(1, +F('exp', '7') || 7) * DAY;
+  if (src) { const sk = srcKeyOf(src); if (sk) doc.srcKey = sk; }   /* 原文指纹：同一段话再贴一遍时能认出来 */
   { const want = gOpen(e) && F('pubOut', grpMembers(e.id).length === 0); doc.pub = !!want && (!!e.vip || promoUsed(e.id) < GRP_FREE_PROMO); if (doc.pub) doc.pubAt = T(); ui.promoDenied = !!want && !doc.pub; }
   { const lc = locFromForm('lc_'); if (lc) { doc.loc = lc; await rememberAddr(lc); } }
   const imgs = ui.form._imgs || []; if (imgs.length) doc.imgs = await saveMedia(oid, e.id, imgs.slice(0, 6));
