@@ -124,7 +124,7 @@ const spareCap = c => Math.max(1, Math.floor((c.origQty || c.qty) * 0.2));
 const spareHint = c => { const q = c.origQty || c.qty, lo = Math.max(1, Math.ceil(q * 0.1)), hi = spareCap(c); return lo >= hi ? String(hi) : lo + '～' + hi; };
 const liveClaims = oid => vals('claims').filter(c => c.orderId === oid && (c.status === 'active' || c.status === 'closed'));
 const claimedQty = oid => sum(liveClaims(oid).map(c => c.qty));
-const orderLeft = o => Math.max(0, o.qty - claimedQty(o.id));
+const orderLeft = o => o.stopNew ? 0 : Math.max(0, o.qty - claimedQty(o.id));
 function cstat(cid) {
   const s = sigsOf(cid), n = k => s.filter(x => x.status === k).length;
   const sp = s.filter(x => x.spare && LIVE.includes(x.status)).length;
@@ -1651,7 +1651,7 @@ function chatsPage() {
   return `${hdr('消息', isE ? '你的招聘群和每家中介的私聊' : '企业群和私聊', bellBtn())}
   ${isE ? '' : agentTop(A())}
   ${tip(sess.role + '-chats2', isE ? '第一行是你的招聘群：发招聘、发群消息都在里面。下面是和每家中介的私聊，别家看不到。' : '企业群里每条招聘都能直接点“接这单”；有问题点“问企业”，私聊里问，别家中介看不到。')}
-  ${isE ? '' : `<button class="lnk" data-a="openGrpJoin">+ 有企业给了邀请码？加入企业群</button>`}
+  ${isE ? '' : `<button class="lnk" data-a="openGrpJoin">+ 扫了企业的二维码、或有邀请码？加入企业群</button>`}
   ${L.length ? `<div class="grp">${L.map(row).join('')}</div>` : empty('还没有消息', isE ? '中介来问或接了你的招聘后，会在这里出现' : '企业给你邀请码，就能加入它的群；或者去“单子”里点“问企业”')}
   ${!isE && !L.length ? `<div class="btns">${btn('去“单子”里找一张', 'tab', 'pool', 'block')}${btn('输入邀请码加入企业群', 'openGrpJoin', null, 'sec block')}</div>` : ''}`;
 }

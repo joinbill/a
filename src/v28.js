@@ -43,7 +43,7 @@ Object.assign(ACT, {
     const a = A(), e = D.ents[eid]; if (!a || !e) return; const r = greqOf(eid, a.id);
     if (!r || r.status !== 'invited') return toast('这个邀请已经失效了');
     const g0 = (D.gmem || {})[gmId(eid, a.id)];
-    await put('gmem', gmId(eid, a.id), Object.assign({ entId: eid, aid: a.id, at: T(), by: 'invite', cv: -1, via: 'ent' }, g0 && g0.core ? { core: true } : {}));
+    await put('gmem', gmId(eid, a.id), Object.assign({ entId: eid, aid: a.id, at: T(), by: 'invite', cv: -1, via: 'ent' }, (g0 && g0.core) || r.core ? { core: true } : {}));
     await patch('greqs', r.id, { status: 'approved', decidedAt: T() });
     notify('ent', eid, `${a.name} 接受了邀请`, `${a.name} 加入了你的招聘群。`, `greq-auto-${eid}-${a.id}-${T()}`, false);
     toast('已加入，现在能看到群里所有在招的招聘');

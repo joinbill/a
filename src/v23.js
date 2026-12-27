@@ -146,7 +146,7 @@ SHEETS.grpSet = () => {
   <div class="fld">${opts('gt', [['open', '开放'], ['invite', '邀请制'], ['closed', '封闭']], gType(e))}</div>
   <div class="hint">${esc(desc)}${t === 'closed' ? '封闭的群不能推广。' : ''}</div>${warn}${pend ? alertBox(`有 ${pend} 家中介的申请还没处理，保存后会自动取消，并通知他们。`, 'w', 'alert') : ''}
   ${gateBox}
-  ${sech('邀请码')}
+  ${sech('二维码和邀请码')}
   <div class="card flat" style="text-align:center"><b class="num" style="font-size:26px;letter-spacing:4px">${esc(entCode(e))}</b><div class="meta" style="margin-top:4px">${esc(codeLine(e))}</div></div>
   <div class="fld"><label>有效期</label>${opts('cdur', [['0', '长期有效'], ['7', '7 天'], ['30', '30 天']], dur)}</div>
   <div class="fld"><label>最多能用几次</label>${opts('cmax', [['0', '不限'], ['10', '10 次'], ['50', '50 次']], String(e.codeMax || 0))}</div>

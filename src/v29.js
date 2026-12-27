@@ -16,7 +16,7 @@ function srcKeyOf(src) {
   return h.toString(36) + '-' + k.length;
 }
 const areaNorm = a => normTxt(!a || a === AREA_NONE ? '' : a);
-const liveOf = eid => vals('orders').filter(o => o.entId === eid && orderLive(o) && !isExpired(o));
+const liveOf = eid => vals('orders').filter(o => o.entId === eid && orderLive(o) && !isExpired(o) && !o.stopNew);
 function dupOf(e, f, src) {
   const key = src ? srcKeyOf(src) : '', tt = normTxt(f.title), ar = areaNorm(f.area);
   /* 有几条都像的，认最近动过的那条（刷新、改它最有用） */

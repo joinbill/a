@@ -85,7 +85,7 @@ function grpPostHTML(o) {
     const nFit = left > 0 && a ? Math.min(left, matchFor(a, o, null).length) : 0, on = a && pkWatching(o.id, a.id);
     acts = btn('问企业', 'openDm', o.id, 'sm sec') + (left > 0 ? btn(nFit ? `接这单 · 带 ${nFit} 人` : `接这单 · 剩 ${left} 个`, 'peekClaim', o.id, 'sm') : on ? btn('满了，有空位会通知你', 'noop', null, 'sm sec', 'disabled') : btn('满了，有空位提醒我', 'watchToggle', o.id, 'sm'));
   }
-  return `<div class="cm gp ${isE ? 'me' : ''}" id="${id}">${avatar(o.entName)}<div class="cb">${isE ? '' : `<div class="cn">${esc(o.entName)} ${chip('企业', 'i')}</div>`}<div class="mc fpc">${postInner(o, { maskPhone: !isE && !cl.length })}<div class="gps">${st}${o.refreshedAt ? `<span class="meta">${esc(ago(o.refreshedAt))}刷新</span>` : ''}</div>${cl.length ? undoStrip(cl[0].id) : ''}<div class="gpf">${acts}</div></div></div></div>`;
+  return `<div class="cm gp ${isE ? 'me' : ''}" id="${id}">${sess.role === 'agent' ? avatarBtn(o.entName, 'ent', o.entId, '', 0) : avatar(o.entName)}<div class="cb">${isE ? '' : `<div class="cn">${esc(o.entName)} ${chip('企业', 'i')}</div>`}<div class="mc fpc">${postInner(o, { maskPhone: !isE && !cl.length })}<div class="gps">${st}${o.refreshedAt ? `<span class="meta">${esc(ago(o.refreshedAt))}刷新</span>` : ''}</div>${cl.length ? undoStrip(cl[0].id) : ''}<div class="gpf">${acts}</div></div></div></div>`;
 }
 const gmJobish = t => { t = String(t || '').trim(); if (t.length < 25) return false; try { const r = parseJob(t); return r._n >= 3 && !!(r.qty || r.pay); } catch (e) { return false; } };
 function grpMsgHTML(m) {
@@ -100,7 +100,7 @@ function grpMsgHTML(m) {
     const a = A(), asked = a && (m.asks || {})[a.id];
     extra = `<div class="gmx">${asked ? '<span class="meta">已提醒企业，转成招聘后会通知你</span>' : `<button class="lnk" data-a="grpAskPost" data-arg="${esc(m.id)}">想报名？提醒企业转成招聘 ›</button>`}</div>`;
   }
-  return `<div class="cm ${mine ? 'me' : ''}">${avatar(e.name || '')}<div class="cb">${mine ? '' : `<div class="cn">${esc(e.name || '')} ${chip('企业', 'i')}</div>`}<div class="bub" data-lp="gmMenu" data-lpa="${esc(m.id)}">${esc(m.text)}</div>${extra}</div></div>`;
+  return `<div class="cm ${mine ? 'me' : ''}">${sess.role === 'agent' ? avatarBtn(e.name || '', 'ent', e.id, '', 0) : avatar(e.name || '')}<div class="cb">${mine ? '' : `<div class="cn">${esc(e.name || '')} ${chip('企业', 'i')}</div>`}<div class="bub" data-lp="gmMenu" data-lpa="${esc(m.id)}">${esc(m.text)}</div>${extra}</div></div>`;
 }
 /* 群消息当成一条普通消息用（长按菜单、找回列表里用） */
 function gmAsMsg(id) { const g = D.gmsgs[id]; return g ? { id, oid: 'g-' + g.entId, ch: 'pub', kind: 'text', role: 'ent', fromId: g.entId, name: (D.ents[g.entId] || {}).name || '企业', text: g.text, createdAt: g.createdAt, recalled: g.recalled } : null; }
@@ -210,11 +210,11 @@ SHEETS.grpInvite = () => {
   <div class="card flat" style="text-align:center"><div class="meta">邀请码</div><b class="num" style="font-size:30px;letter-spacing:5px">${esc(entCode(e))}</b><div class="meta" style="margin-top:4px">${esc(codeLine(e))}</div><button class="lnk" data-a="openGrpSet">邀请码和入群设置 ›</button></div>
   ${btn('复制邀请话术', 'grpCopyInvite', null, 'block')}
   ${sech('群成员', mem.length + ' 家')}
-  ${mem.length ? `<div class="grp">${mem.map(aid => { const a = D.agents[aid], got = sum(vals('claims').filter(c => c.agentId === aid && c.entId === e.id && c.status === 'active').map(c => c.qty)), core = isCoreOf(e.id, aid), tr = agentTier(a); return `<div class="wk" style="flex-wrap:wrap">${avatar(a.name)}<div class="t"><b>${esc(a.name)} ${core ? chip('核心', 'g') : ''}${got ? chip('接单 ' + got + ' 人', 'g') : ''}</b><span>${a.cert === 'verified' ? '已认证' : '未认证'} · ${esc(tr.t)}${tr.n >= 5 ? '，到岗率 ' + tr.rate + '%' : ''}</span></div><div class="ac">${btn(core ? '取消核心' : '设为核心', 'grpCore', aid, 'sm sec')} ${btn('移出', 'grpKickAsk', aid, 'sm sec')}</div></div>`; }).join('')}</div>` : empty('群里还没有中介', '发出邀请码，或者把招聘“推广到群外”，接单的中介会自动进群')}
-  ${outs.length ? `${sech('已移出 / 已拉黑', outs.length + ' 家')}<div class="grp">${outs.map(x => `<div class="wk" style="flex-wrap:wrap">${avatar(D.agents[x.aid].name)}<div class="t"><b>${esc(D.agents[x.aid].name)} ${x.black ? chip('已拉黑', 'b') : ''}</b><span>${x.black ? '看不到你的任何招聘，也不能申请' : ago(x.at) + '移出'}</span></div><div class="ac">${x.black ? btn('解除拉黑', 'blockAgent', x.aid, 'sm sec') : btn('恢复', 'grpUnkick', x.aid, 'sm sec') + ' ' + btn('拉黑', 'blockAgent', x.aid, 'sm sec')}</div></div>`).join('')}</div>` : ''}
+  ${mem.length ? `<div class="grp">${mem.map(aid => { const a = D.agents[aid], got = sum(vals('claims').filter(c => c.agentId === aid && c.entId === e.id && c.status === 'active').map(c => c.qty)), core = isCoreOf(e.id, aid), tr = agentTier(a); return `<div class="wk" style="flex-wrap:wrap">${avatarBtn(a.name, 'agent', a.id, '', 0)}<div class="t"><b>${esc(a.name)} ${core ? chip('核心', 'g') : ''}${got ? chip('接单 ' + got + ' 人', 'g') : ''}</b><span>${a.cert === 'verified' ? '已认证' : '未认证'} · ${esc(tr.t)}${tr.n >= 5 ? '，到岗率 ' + tr.rate + '%' : ''}</span></div><div class="ac">${btn(core ? '取消核心' : '设为核心', 'grpCore', aid, 'sm sec')} ${btn('移出', 'grpKickAsk', aid, 'sm sec')}</div></div>`; }).join('')}</div>` : empty('群里还没有中介', '发出邀请码，或者把招聘“推广到群外”，接单的中介会自动进群')}
+  ${outs.length ? `${sech('已移出 / 已拉黑', outs.length + ' 家')}<div class="grp">${outs.map(x => `<div class="wk" style="flex-wrap:wrap">${avatarBtn(D.agents[x.aid].name, 'agent', x.aid, '', 0)}<div class="t"><b>${esc(D.agents[x.aid].name)} ${x.black ? chip('已拉黑', 'b') : ''}</b><span>${x.black ? '看不到你的任何招聘，也不能申请' : ago(x.at) + '移出'}</span></div><div class="ac">${x.black ? btn('解除拉黑', 'blockAgent', x.aid, 'sm sec') : btn('恢复', 'grpUnkick', x.aid, 'sm sec') + ' ' + btn('拉黑', 'blockAgent', x.aid, 'sm sec')}</div></div>`).join('')}</div>` : ''}
   <div class="alert">${ic('crown', 18)}<div><b>${e.vip ? 'VIP' : '免费版'}：1 个群${e.vip ? '' : `，每月推广 ${GRP_FREE_PROMO} 条（本月已用 ${used} 条）`}</b><br>想按品牌、城市分开建多个群、推广更多条，要升级 VIP。<div style="margin-top:8px">${btn('了解 VIP', 'grpVipInfo', null, 'sm')}</div></div></div>`;
 };
-SHEETS.grpJoin = () => `<h2>加入企业群</h2><div class="hint">向企业要邀请码，输入后就能在群里直接看招聘、点“接这单”。</div>
+SHEETS.grpJoin = () => `<h2>加入企业群</h2><div class="hint">收到企业的二维码？用微信扫一扫就会自动加入。只有邀请码的，在下面输入，就能在群里直接看招聘、点“接这单”。</div>
   ${fld('邀请码', 'jcode', { ph: '例如：HA2026', r: 0 })}
   ${ui.prod ? '' : `<div class="hint">测试站：恒安保安 HA2026 · 好味来连锁餐饮 HWL2026 · 东莞鑫达电子厂 XD2026 · 顺达仓储物流 SD2026</div>`}
   ${btn('加入', 'grpJoin', null, 'block')}`;

@@ -63,7 +63,7 @@ SHEETS.grpApply = s => {
 function greqBar(eid) { const n = greqPending(eid).length; return n ? `<button class="gq" data-a="openGrpInvite"><b>${n} 家中介申请进群</b><span>去处理 ›</span></button>` : ''; }
 function greqRowsHTML(eid) {
   const list = greqPending(eid); if (!list.length) return '';
-  return `${sech('申请进群', list.length + ' 家')}<div class="grp">${list.map(r => { const a = D.agents[r.aid], n = coopN(a.id, eid); return `<div class="wk" style="flex-wrap:wrap">${avatar(a.name)}<div class="t"><b>${esc(a.name)} ${a.cert === 'verified' ? chip('已认证', 'g') : chip('未认证')} ${tierChip(a)}</b><span>${n ? '合作过 ' + n + ' 次 · ' : ''}${ago(r.at)}${r.msg ? '<br>“' + esc(r.msg) + '”' : ''}</span></div><div class="ac">${btn('不同意', 'grpReject', a.id, 'sm sec')} ${btn('同意', 'grpApprove', a.id, 'sm')}</div></div>`; }).join('')}</div>`;
+  return `${sech('申请进群', list.length + ' 家')}<div class="grp">${list.map(r => { const a = D.agents[r.aid], n = coopN(a.id, eid); return `<div class="wk" style="flex-wrap:wrap">${avatarBtn(a.name, 'agent', a.id, '', 0)}<div class="t"><b>${esc(a.name)} ${a.cert === 'verified' ? chip('已认证', 'g') : chip('未认证')} ${tierChip(a)}</b><span>${n ? '合作过 ' + n + ' 次 · ' : ''}${ago(r.at)}${r.msg ? '<br>“' + esc(r.msg) + '”' : ''}</span></div><div class="ac">${btn('不同意', 'grpReject', a.id, 'sm sec')} ${btn('同意', 'grpApprove', a.id, 'sm')}</div></div>`; }).join('')}</div>`;
 }
 (function () {
   const i0 = SHEETS.grpInvite;

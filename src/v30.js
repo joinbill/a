@@ -24,7 +24,7 @@ function liveFilter(list) {
 function liveRowsHTML(list) {
   const L = liveFilter(list), isE = sess.role === 'ent';
   if (!L.length) return `<div class="meta" style="padding:14px 12px">没有符合的招聘${(ui.gLiveQ || ui.gLiveArea || ui.gLiveFit) ? '，换个条件试试' : ''}</div>`;
-  return L.map(o => { const n = orderClaimN(o); return `<button class="glr" data-a="grpJump" data-arg="${esc(o.id)}"><span class="t">${esc(o.title)}<small>${esc(areaOf(o) || '地区见原文')} · 返 ${esc(feeShow(o))}${isE && n ? ' · ' + n + ' 家接' : ''}${o.refreshedAt ? ' · ' + esc(ago(o.refreshedAt)) + '刷新' : ''}</small></span><span class="n">${orderLeft(o) > 0 ? '剩 ' + orderLeft(o) : '满了'}</span></button>`; }).join('');
+  return L.map(o => { const n = orderClaimN(o); return `<button class="glr" data-a="grpJump" data-arg="${esc(o.id)}"><span class="t">${esc(o.title)}<small>${esc(areaOf(o) || '地区见原文')} · 返 ${esc(feeShow(o))}${isE && n ? ' · ' + n + ' 家接' : ''}${o.stopNew ? ' · 已停招' : ''}${o.refreshedAt ? ' · ' + esc(ago(o.refreshedAt)) + '刷新' : ''}</small></span><span class="n">${orderLeft(o) > 0 ? '剩 ' + orderLeft(o) : '满了'}</span></button>`; }).join('');
 }
 function liveToolHTML(list) {
   const a = A(), areas = Array.from(new Set(list.map(o => areaOf(o)).filter(Boolean))).slice(0, 6), sort = ui.gLiveSort || 'new';
