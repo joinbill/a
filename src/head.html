@@ -1008,4 +1008,25 @@ button.gtag{border:0;background:none;font:inherit;text-align:left;cursor:pointer
 .gtd b{font-weight:600}.gtd span{color:var(--ink2);font-size:calc(13px*var(--fs));text-align:right}
 .gsw{border:0;background:transparent;color:inherit;font:inherit;font-weight:600;padding:0;cursor:pointer}
 .tdall{white-space:nowrap;align-self:center}
+/* v35 */
+#tbar{position:fixed;left:0;right:0;top:0;height:3px;z-index:99999;pointer-events:none;opacity:0;transition:opacity .2s;background:linear-gradient(90deg,transparent,var(--accent),transparent) no-repeat;background-size:40% 100%;animation:tbar 1s linear infinite}
+#tbar.on{opacity:1}
+@keyframes tbar{from{background-position:-40% 0}to{background-position:140% 0}}
+button[data-a]:not(.cv):not(.cvb):active{opacity:.72}
+.gendsum{display:flex;justify-content:space-between;align-items:center;gap:8px;width:calc(100% - 24px);margin:6px 12px;padding:8px 12px;border:0;border-radius:8px;background:var(--seg);color:var(--ink2);font:inherit;font-size:calc(13px*var(--fs));cursor:pointer;flex:none}
+.gendsum i{font-style:normal}
+.gstop{display:flex;align-items:center;gap:8px;margin:4px 12px;padding:6px 10px;border-radius:8px;background:var(--seg);flex:none}
+.gstop .gs1{flex:1;min-width:0;display:flex;align-items:center;gap:8px;border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.gstop .gst{flex:1;min-width:0;display:flex;flex-direction:column}
+.gstop .gst b{font-weight:600;font-size:calc(14px*var(--fs));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gstop .gst span{font-size:calc(12px*var(--fs));color:var(--ink2)}
+.gstop i{font-style:normal;color:var(--info-ink);font-size:calc(12px*var(--fs));white-space:nowrap}
+.bkrow.dis{opacity:.55}
+
+/* v36 */
+.wl{padding:36px 20px 28px;display:flex;flex-direction:column;gap:14px;max-width:460px;margin:0 auto}
+.wl h1{font-size:calc(28px*var(--fs));margin:8px 0 4px;letter-spacing:.5px}
+.wl .sub{color:var(--ink2);font-size:calc(14.5px*var(--fs));line-height:1.6}
+.wl .card{margin:0}
+.shell.real .top{display:none}
 </style>

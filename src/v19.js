@@ -276,7 +276,7 @@ const pkTell = (oid, title, body, scope, parts, head) => Promise.all(pkRecipient
       const a = A();
       if (sess.role === 'agent' && a && list && list.length && list.every(m => m.ch !== 'dm') && !(first && first.ch === 'dm')) {
         const oid = list[0].oid, c = vals('claims').filter(x => x.orderId === oid && x.agentId === a.id).sort((x, y) => x.createdAt - y.createdAt)[0];
-        if (c) list = list.map(m => (m.kind === 'sys' && Math.abs(m.createdAt - c.createdAt) < 5000 && m.text === `有中介接了 ${c.qty} 个名额`) ? Object.assign({}, m, { text: `你接了 ${c.qty} 个名额` }) : m);
+        if (c) list = list.map(m => (m.kind === 'sys' && Math.abs(m.createdAt - c.createdAt) < 120000 && m.text === `有中介接了 ${c.qty} 个名额`) ? Object.assign({}, m, { text: `你接了 ${c.qty} 个名额` }) : m);
         if (c && list.some(m => m.createdAt < c.createdAt)) list = list.concat([{ kind: 'sys', text: '你从这里加入订单群', createdAt: c.createdAt, oid, ch: 'pub', id: '__join' }]).sort((x, y) => x.createdAt - y.createdAt);
       }
     } catch (e) { }

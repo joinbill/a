@@ -126,7 +126,12 @@ function grpLiveBar(items) {
 }
 function grpPage(eid) {
   const e = D.ents[eid]; if (!e) return navbar('企业群') + empty('找不到这个群');
-  const isE = sess.role === 'ent', items = grpItems(eid), mem = grpMembers(eid);
+  const isE = sess.role === 'ent', items0 = grpItems(eid), mem = grpMembers(eid);
+  /* 已结束、已到期的招聘收成最上面一行，点开才展开，不占版面 */
+  const endIds = new Set(items0.filter(i => i.k === 'post' && !grpLive(i.o) && i.o.status !== 'review').map(i => i.o.id));
+  const endOpen = !!(ui.gEnd && ui.gEnd[eid]) || !!(ui.gJump && endIds.has(ui.gJump));
+  const items = endIds.size && !endOpen ? items0.filter(i => !((i.k === 'post' || i.k === 'om') && endIds.has(i.o.id))) : items0;
+  const endBar = endIds.size ? `<button class="gendsum" data-a="gendToggle" data-arg="${esc(eid)}"><span>${endOpen ? '收起已结束的招聘' : '已结束 ' + endIds.size + ' 条招聘'}</span><i>${endOpen ? '▴' : '›'}</i></button>` : '';
   const head = `<div class="nb stick"><button class="back" data-a="back">${ic('chevL', 22)}返回</button><div class="nt">${esc(isE ? '我的招聘群' : e.name + ' 的招聘群')}${isE ? ` <small class="meta">${mem.length} 家中介</small>` : ''}</div><span class="nbr">${isE ? `<button class="lnk" data-a="openGrpSet">群设置</button> <button class="lnk" data-a="openGrpInvite">邀请进群${greqPending(eid).length ? `<i class="rbadge">${greqPending(eid).length}</i>` : ''}</button>` : ''}</span></div>`;
   /* 群里消息越来越多：只显示最近的一段，更早的点“查看更早的”；要跳到某条招聘时自动展开到它 */
   let showN = (ui.gShow && ui.gShow[eid]) || GRP_FOLD;
@@ -134,13 +139,13 @@ function grpPage(eid) {
   const hid = items.length > showN + 10 ? items.length - showN : 0, vis = hid ? items.slice(hid) : items;
   let out = hid ? `<button class="gmore" data-a="grpMore" data-arg="${esc(eid)}">查看更早的 ${hid} 条 ▴</button>` : '', last = 0;
   vis.forEach(it => { if (it.t - last > 10 * 60e3) out += `<div class="tm">${tlabel(it.t)}</div>`; last = it.t; out += grpItemHTML(it); });
-  const empt = items.length ? '' : isE
+  const empt = items0.length ? '' : isE
     ? `<div class="gempty"><b>你的群建好了</b><p>点下面的“+”选“发招聘”，贴一段招聘话术就能发出去，也可以直接在输入框里贴。把邀请码发给合作的中介，他们进群后能直接点“接这单”报名。</p>${btn('邀请中介进群', 'openGrpInvite', null, 'sm')}</div>`
     : (typeof grpLockHTML === 'function' && grpLockHTML(e)) || `<div class="gempty"><b>企业还没发招聘</b><p>有新招聘时，你会在这里收到提醒。</p></div>`;
-  return `${head}${isE ? verifyBanner(e) + greqBar(eid) : ''}${grpLiveBar(items)}<div class="chat gfeed">${out}</div>${empt}`;
+  return `${head}${isE ? verifyBanner(e) + greqBar(eid) : ''}${grpLiveBar(items)}<div class="chat gfeed">${endBar}${out}</div>${empt}`;
 }
 const grpTab = e => grpPage(e.id);
-const grpBar = eid => {
+let grpBar = eid => {
   const a = A();
   if (a && eid && !isFull(a.id, eid)) { const hid = vals('orders').filter(o => o.entId === eid && grpLive(o) && !o.pub && !liveClaims(o.id).some(c => c.agentId === a.id)).length; return grpVisitorBar(eid, a, hid); }
   return `<div class="cmp"><div class="hint" style="flex:1;text-align:center">群里只有企业能发言。看到合适的招聘，直接点“接这单”</div></div>`;

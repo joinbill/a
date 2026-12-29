@@ -55,7 +55,7 @@ const ic = (n, s = 20, sw = 1.8) => `<svg width="${s}" height="${s}" viewBox="0 
 const LOGO = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M8.2 11l7.6-4M8.2 13l7.6 4"/></svg>`;
 
 /* ================= 状态 ================= */
-const COLS = ['agents', 'ents', 'orders', 'claims', 'signups', 'statements', 'notices', 'priceReqs', 'tickets', 'msgs', 'blocks', 'people', 'replies', 'follows', 'media', 'xfers', 'gmem', 'gmsgs', 'greqs', 'meta'];
+const COLS = ['agents', 'ents', 'orders', 'claims', 'signups', 'statements', 'notices', 'priceReqs', 'tickets', 'msgs', 'blocks', 'people', 'replies', 'follows', 'media', 'xfers', 'gmem', 'gmsgs', 'greqs', 'invites', 'meta'];
 const D = {}; COLS.forEach(c => { D[c] = {}; });
 const got = {}, defin = {};
 let db = null, ready = false, dbState = 'loading';
@@ -111,7 +111,7 @@ let seeding = false;
 function afterData() {
   if (!ready && COLS.every(n => got[n])) { ready = true; dbState = 'ok'; }
   if (ready && !seeding && COLS.every(n => defin[n]) && !vals('agents').length && D.meta.seed && !D.meta.inited) { seeding = true; resetDemo(true); }
-  schedule(); sweepSoon();
+  schedule(true); sweepSoon();
 }
 
 /* ================= 衍生数据 ================= */
@@ -216,21 +216,28 @@ async function resetDemo(auto) {
 
 /* ================= 渲染引擎 ================= */
 let rq = false, rcTm = 0;
-const schedule = () => { if (rq) return; rq = true; requestAnimationFrame(() => { rq = false; render(); }); };
+/* schedule(true)：数据自己更新引起的后台刷新。手指按着的时候先不刷，页面没变化就不动页面——免得刷新把正要点的按钮换掉，点了没反应 */
+const schedule = bg => { if (!bg) ui.fgq = true; if (rq) return; rq = true; requestAnimationFrame(() => { rq = false; const b = !ui.fgq; ui.fgq = false; render(b ? 'bg' : undefined); }); };
 let toastTm = 0;
 function toast(m, ms = 2400) { ui.toast = m; clearTimeout(toastTm); toastTm = setTimeout(() => { ui.toast = ''; render(); }, ms); render(); }
 const nav = () => ui.nav[sess.role] || [];
 const skey = () => sess.role + '|' + ui.tab[sess.role] + '|' + nav().map(n => n.p + (n.id || '')).join('/');
-function render() {
+function render(bg) {
   const root = $('#root'); if (!root) return;
   if (ui.comp) { ui.pend = true; return; }
+  if (bg && ui.down && Date.now() - ui.down < 2500) { ui.bgDef = true; return; }
   const scr = $('.scr', root), sh = $('.sh', root);
   const prevA = scr ? scr.scrollTop : 0, prevS = sh ? sh.scrollTop : 0;
   const wasBottom = scr ? scr.scrollHeight - scr.scrollTop - scr.clientHeight < 140 : false;
   const ae = document.activeElement;
   const fid = ae && ae.id && root.contains(ae) ? ae.id : null;
   const selr = fid && ae.selectionStart != null ? [ae.selectionStart, ae.selectionEnd] : null;
-  root.innerHTML = shell();
+  const html = shell();
+  const sig = typeof renderSig === 'function' ? renderSig() : '';
+  if (bg && html === ui.lastHtml && sig === ui.lastSig && root.firstChild) {   /* 后台刷新、页面一点没变：什么都不动 */
+    clearTimeout(rcTm); if (ui.rcExp) { rcTm = setTimeout(schedule, Math.max(800, ui.rcExp - T() + 400)); } ui.rcExp = 0; return;
+  }
+  ui.lastHtml = html; ui.lastSig = sig; root.innerHTML = html;
   root.querySelectorAll('textarea.cta').forEach(el => growTa(el, true));
   const key = skey(), sk = ui.sheet ? ui.sheet.k + (ui.sheet.id || '') : '';
   const s2 = $('.scr', root);
@@ -1445,9 +1452,11 @@ function convs() {
   const out = [], last = ms => ms.length ? ms[ms.length - 1] : null;
   if (sess.role === 'ent' && E()) {
     /* 第七版：企业的“消息”= 自己的群（一行，置顶在前）+ 每家中介的私聊 */
-    { const ms = convMsgs('g-' + E().id, null); out.push({ oid: 'g-' + E().id, aid: null, grp: E().id, last: last(ms), un: 0, top: 1 }); }
-    { const by = {}; vals('orders').filter(o => o.entId === E().id).forEach(o => dmAgents(o.id).forEach(aid => { if (D.agents[aid] && !isBlocked(o.id, aid)) by[aid] = 1; }));
-      Object.keys(by).forEach(aid => { const oid = 'd-' + E().id; out.push({ oid, aid, pair: E().id, last: last(pairMsgs(E().id, aid)), un: unreadIn(oid, aid) }); }); }
+    /* 建了几个群，消息里就是几行，点哪个进哪个，不用进去再切换 */
+    const fam = typeof famOf === 'function' ? famOf(E()) : [E()];
+    fam.forEach(g => { const ms = convMsgs('g-' + g.id, null); out.push({ oid: 'g-' + g.id, aid: null, grp: g.id, last: last(ms), un: g.id !== E().id && typeof sibBadge === 'function' ? sibBadge(g) : 0, top: 1 }); });
+    fam.forEach(g => { const by = {}; vals('orders').filter(o => o.entId === g.id).forEach(o => dmAgents(o.id).forEach(aid => { if (D.agents[aid] && !isBlocked(o.id, aid)) by[aid] = 1; }));
+      Object.keys(by).forEach(aid => { const oid = 'd-' + g.id; out.push({ oid, aid, pair: g.id, last: last(pairMsgs(g.id, aid)), un: unreadIn(oid, aid) }); }); });
   } else if (sess.role === 'agent' && A()) {
     const me = A().id;
     /* 第七版：每家企业一个群，一行（原来每张订单一个群的行并进来了） */
@@ -1634,7 +1643,7 @@ function chatsPage() {
     if (c.grp) {
       const e = D.ents[c.grp] || {}, live = vals('orders').filter(o => o.entId === c.grp && grpLive(o) && (isE || ordSeen(o, A()))).length;
       const pv = l ? (l.kind === 'sys' ? l.text : (isE && isMine(l) ? '我：' : '') + mpv(l)) : (isE ? '还没发招聘，点进来发第一条' : '企业还没发招聘');
-      return `<button class="cv" data-a="openChat" data-arg="${esc(c.oid)}">${avatar(e.name)}<span class="t"><b><span>${esc(isE ? '我的招聘群' : e.name + ' 的招聘群')}</span><small>${l ? ago(l.createdAt) : ''}</small></b><span class="s">招聘中 ${live} 条${isE && greqPending(c.grp).length ? ` · <b class="rq">${greqPending(c.grp).length} 家中介申请进群</b>` : ''}</span><span class="s">${esc(pv)}</span></span>${c.un ? `<span class="n">${c.un}</span>` : ''}</button>`;
+      return `<button class="cv" data-a="openChat" data-arg="${esc(c.oid)}">${avatar(e.name)}<span class="t"><b><span>${esc(isE ? gRowName(e) : e.name + ' 的招聘群')}</span><small>${l ? ago(l.createdAt) : ''}</small></b><span class="s">招聘中 ${live} 条${isE && greqPending(c.grp).length ? ` · <b class="rq">${greqPending(c.grp).length} 家中介申请进群</b>` : ''}</span><span class="s">${esc(pv)}</span></span>${c.un ? `<span class="n">${c.un}</span>` : ''}</button>`;
     }
     if (c.pair) {
       const e = D.ents[c.pair] || {}, title = isE ? (D.agents[c.aid] || {}).name : e.name, os = pairOrders(c.pair, c.aid), lo = l && D.orders[l.oid] || os[0] || {};

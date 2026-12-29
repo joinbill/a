@@ -1023,6 +1023,27 @@ button.gtag{border:0;background:none;font:inherit;text-align:left;cursor:pointer
 .gtd b{font-weight:600}.gtd span{color:var(--ink2);font-size:calc(13px*var(--fs));text-align:right}
 .gsw{border:0;background:transparent;color:inherit;font:inherit;font-weight:600;padding:0;cursor:pointer}
 .tdall{white-space:nowrap;align-self:center}
+/* v35 */
+#tbar{position:fixed;left:0;right:0;top:0;height:3px;z-index:99999;pointer-events:none;opacity:0;transition:opacity .2s;background:linear-gradient(90deg,transparent,var(--accent),transparent) no-repeat;background-size:40% 100%;animation:tbar 1s linear infinite}
+#tbar.on{opacity:1}
+@keyframes tbar{from{background-position:-40% 0}to{background-position:140% 0}}
+button[data-a]:not(.cv):not(.cvb):active{opacity:.72}
+.gendsum{display:flex;justify-content:space-between;align-items:center;gap:8px;width:calc(100% - 24px);margin:6px 12px;padding:8px 12px;border:0;border-radius:8px;background:var(--seg);color:var(--ink2);font:inherit;font-size:calc(13px*var(--fs));cursor:pointer;flex:none}
+.gendsum i{font-style:normal}
+.gstop{display:flex;align-items:center;gap:8px;margin:4px 12px;padding:6px 10px;border-radius:8px;background:var(--seg);flex:none}
+.gstop .gs1{flex:1;min-width:0;display:flex;align-items:center;gap:8px;border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.gstop .gst{flex:1;min-width:0;display:flex;flex-direction:column}
+.gstop .gst b{font-weight:600;font-size:calc(14px*var(--fs));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gstop .gst span{font-size:calc(12px*var(--fs));color:var(--ink2)}
+.gstop i{font-style:normal;color:var(--info-ink);font-size:calc(12px*var(--fs));white-space:nowrap}
+.bkrow.dis{opacity:.55}
+
+/* v36 */
+.wl{padding:36px 20px 28px;display:flex;flex-direction:column;gap:14px;max-width:460px;margin:0 auto}
+.wl h1{font-size:calc(28px*var(--fs));margin:8px 0 4px;letter-spacing:.5px}
+.wl .sub{color:var(--ink2);font-size:calc(14.5px*var(--fs));line-height:1.6}
+.wl .card{margin:0}
+.shell.real .top{display:none}
 </style>
 
 <div id="root"></div>
@@ -1276,7 +1297,7 @@ const ic = (n, s = 20, sw = 1.8) => `<svg width="${s}" height="${s}" viewBox="0 
 const LOGO = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M8.2 11l7.6-4M8.2 13l7.6 4"/></svg>`;
 
 /* ================= 状态 ================= */
-const COLS = ['agents', 'ents', 'orders', 'claims', 'signups', 'statements', 'notices', 'priceReqs', 'tickets', 'msgs', 'blocks', 'people', 'replies', 'follows', 'media', 'xfers', 'gmem', 'gmsgs', 'greqs', 'meta'];
+const COLS = ['agents', 'ents', 'orders', 'claims', 'signups', 'statements', 'notices', 'priceReqs', 'tickets', 'msgs', 'blocks', 'people', 'replies', 'follows', 'media', 'xfers', 'gmem', 'gmsgs', 'greqs', 'invites', 'meta'];
 const D = {}; COLS.forEach(c => { D[c] = {}; });
 const got = {}, defin = {};
 let db = null, ready = false, dbState = 'loading';
@@ -1332,7 +1353,7 @@ let seeding = false;
 function afterData() {
   if (!ready && COLS.every(n => got[n])) { ready = true; dbState = 'ok'; }
   if (ready && !seeding && COLS.every(n => defin[n]) && !vals('agents').length && D.meta.seed && !D.meta.inited) { seeding = true; resetDemo(true); }
-  schedule(); sweepSoon();
+  schedule(true); sweepSoon();
 }
 
 /* ================= 衍生数据 ================= */
@@ -1437,21 +1458,28 @@ async function resetDemo(auto) {
 
 /* ================= 渲染引擎 ================= */
 let rq = false, rcTm = 0;
-const schedule = () => { if (rq) return; rq = true; requestAnimationFrame(() => { rq = false; render(); }); };
+/* schedule(true)：数据自己更新引起的后台刷新。手指按着的时候先不刷，页面没变化就不动页面——免得刷新把正要点的按钮换掉，点了没反应 */
+const schedule = bg => { if (!bg) ui.fgq = true; if (rq) return; rq = true; requestAnimationFrame(() => { rq = false; const b = !ui.fgq; ui.fgq = false; render(b ? 'bg' : undefined); }); };
 let toastTm = 0;
 function toast(m, ms = 2400) { ui.toast = m; clearTimeout(toastTm); toastTm = setTimeout(() => { ui.toast = ''; render(); }, ms); render(); }
 const nav = () => ui.nav[sess.role] || [];
 const skey = () => sess.role + '|' + ui.tab[sess.role] + '|' + nav().map(n => n.p + (n.id || '')).join('/');
-function render() {
+function render(bg) {
   const root = $('#root'); if (!root) return;
   if (ui.comp) { ui.pend = true; return; }
+  if (bg && ui.down && Date.now() - ui.down < 2500) { ui.bgDef = true; return; }
   const scr = $('.scr', root), sh = $('.sh', root);
   const prevA = scr ? scr.scrollTop : 0, prevS = sh ? sh.scrollTop : 0;
   const wasBottom = scr ? scr.scrollHeight - scr.scrollTop - scr.clientHeight < 140 : false;
   const ae = document.activeElement;
   const fid = ae && ae.id && root.contains(ae) ? ae.id : null;
   const selr = fid && ae.selectionStart != null ? [ae.selectionStart, ae.selectionEnd] : null;
-  root.innerHTML = shell();
+  const html = shell();
+  const sig = typeof renderSig === 'function' ? renderSig() : '';
+  if (bg && html === ui.lastHtml && sig === ui.lastSig && root.firstChild) {   /* 后台刷新、页面一点没变：什么都不动 */
+    clearTimeout(rcTm); if (ui.rcExp) { rcTm = setTimeout(schedule, Math.max(800, ui.rcExp - T() + 400)); } ui.rcExp = 0; return;
+  }
+  ui.lastHtml = html; ui.lastSig = sig; root.innerHTML = html;
   root.querySelectorAll('textarea.cta').forEach(el => growTa(el, true));
   const key = skey(), sk = ui.sheet ? ui.sheet.k + (ui.sheet.id || '') : '';
   const s2 = $('.scr', root);
@@ -2666,9 +2694,11 @@ function convs() {
   const out = [], last = ms => ms.length ? ms[ms.length - 1] : null;
   if (sess.role === 'ent' && E()) {
     /* 第七版：企业的“消息”= 自己的群（一行，置顶在前）+ 每家中介的私聊 */
-    { const ms = convMsgs('g-' + E().id, null); out.push({ oid: 'g-' + E().id, aid: null, grp: E().id, last: last(ms), un: 0, top: 1 }); }
-    { const by = {}; vals('orders').filter(o => o.entId === E().id).forEach(o => dmAgents(o.id).forEach(aid => { if (D.agents[aid] && !isBlocked(o.id, aid)) by[aid] = 1; }));
-      Object.keys(by).forEach(aid => { const oid = 'd-' + E().id; out.push({ oid, aid, pair: E().id, last: last(pairMsgs(E().id, aid)), un: unreadIn(oid, aid) }); }); }
+    /* 建了几个群，消息里就是几行，点哪个进哪个，不用进去再切换 */
+    const fam = typeof famOf === 'function' ? famOf(E()) : [E()];
+    fam.forEach(g => { const ms = convMsgs('g-' + g.id, null); out.push({ oid: 'g-' + g.id, aid: null, grp: g.id, last: last(ms), un: g.id !== E().id && typeof sibBadge === 'function' ? sibBadge(g) : 0, top: 1 }); });
+    fam.forEach(g => { const by = {}; vals('orders').filter(o => o.entId === g.id).forEach(o => dmAgents(o.id).forEach(aid => { if (D.agents[aid] && !isBlocked(o.id, aid)) by[aid] = 1; }));
+      Object.keys(by).forEach(aid => { const oid = 'd-' + g.id; out.push({ oid, aid, pair: g.id, last: last(pairMsgs(g.id, aid)), un: unreadIn(oid, aid) }); }); });
   } else if (sess.role === 'agent' && A()) {
     const me = A().id;
     /* 第七版：每家企业一个群，一行（原来每张订单一个群的行并进来了） */
@@ -2855,7 +2885,7 @@ function chatsPage() {
     if (c.grp) {
       const e = D.ents[c.grp] || {}, live = vals('orders').filter(o => o.entId === c.grp && grpLive(o) && (isE || ordSeen(o, A()))).length;
       const pv = l ? (l.kind === 'sys' ? l.text : (isE && isMine(l) ? '我：' : '') + mpv(l)) : (isE ? '还没发招聘，点进来发第一条' : '企业还没发招聘');
-      return `<button class="cv" data-a="openChat" data-arg="${esc(c.oid)}">${avatar(e.name)}<span class="t"><b><span>${esc(isE ? '我的招聘群' : e.name + ' 的招聘群')}</span><small>${l ? ago(l.createdAt) : ''}</small></b><span class="s">招聘中 ${live} 条${isE && greqPending(c.grp).length ? ` · <b class="rq">${greqPending(c.grp).length} 家中介申请进群</b>` : ''}</span><span class="s">${esc(pv)}</span></span>${c.un ? `<span class="n">${c.un}</span>` : ''}</button>`;
+      return `<button class="cv" data-a="openChat" data-arg="${esc(c.oid)}">${avatar(e.name)}<span class="t"><b><span>${esc(isE ? gRowName(e) : e.name + ' 的招聘群')}</span><small>${l ? ago(l.createdAt) : ''}</small></b><span class="s">招聘中 ${live} 条${isE && greqPending(c.grp).length ? ` · <b class="rq">${greqPending(c.grp).length} 家中介申请进群</b>` : ''}</span><span class="s">${esc(pv)}</span></span>${c.un ? `<span class="n">${c.un}</span>` : ''}</button>`;
     }
     if (c.pair) {
       const e = D.ents[c.pair] || {}, title = isE ? (D.agents[c.aid] || {}).name : e.name, os = pairOrders(c.pair, c.aid), lo = l && D.orders[l.oid] || os[0] || {};
@@ -8630,12 +8660,12 @@ Object.assign(ACT, {
       const m = netMsg(); let nb = document.getElementById('netbar');
       if (m) { if (!nb) { nb = document.createElement('div'); nb.id = 'netbar'; nb.setAttribute('role', 'status'); document.body.appendChild(nb); } nb.textContent = m; }
       else if (nb) nb.remove();
-      if (typeof window.__isPending === 'function') document.querySelectorAll('.cm.me[data-mid]').forEach(el => { if (window.__isPending('msgs', el.dataset.mid)) el.classList.add('pend'); });
+      if (typeof window.__isPending === 'function') document.querySelectorAll('.cm.me[data-mid]').forEach(el => { el.classList.toggle('pend', !!window.__isPending('msgs', el.dataset.mid)); });
     } catch (e) { }
   };
   addEventListener('offline', () => render()); addEventListener('online', () => render());
   addEventListener('pendclear', () => render());   /* 云端模式：排队的修改全部传完了，马上去掉“发送中…” */
-  setInterval(() => { if (typeof window.__pendingCount === 'function' && (window.__pendingCount() > 0 || document.getElementById('netbar') || document.querySelector('.cm.pend'))) render(); }, 3000);
+  setInterval(() => { if (typeof window.__pendingCount === 'function' && (window.__pendingCount() > 0 || document.getElementById('netbar') || document.querySelector('.cm.pend'))) schedule(true); }, 3000);
   /* 第一次打开、数据还没到：先给一个提示，不要一片空白 */
   const sh0 = shell;
   shell = function () { return (!D.meta.inited && !vals('agents').length) ? '<div class="bootw"><div class="spin"></div><b>正在准备…</b><span>第一次打开要几秒钟</span></div>' : sh0.apply(this, arguments); };
@@ -8957,7 +8987,7 @@ const pkTell = (oid, title, body, scope, parts, head) => Promise.all(pkRecipient
       const a = A();
       if (sess.role === 'agent' && a && list && list.length && list.every(m => m.ch !== 'dm') && !(first && first.ch === 'dm')) {
         const oid = list[0].oid, c = vals('claims').filter(x => x.orderId === oid && x.agentId === a.id).sort((x, y) => x.createdAt - y.createdAt)[0];
-        if (c) list = list.map(m => (m.kind === 'sys' && Math.abs(m.createdAt - c.createdAt) < 5000 && m.text === `有中介接了 ${c.qty} 个名额`) ? Object.assign({}, m, { text: `你接了 ${c.qty} 个名额` }) : m);
+        if (c) list = list.map(m => (m.kind === 'sys' && Math.abs(m.createdAt - c.createdAt) < 120000 && m.text === `有中介接了 ${c.qty} 个名额`) ? Object.assign({}, m, { text: `你接了 ${c.qty} 个名额` }) : m);
         if (c && list.some(m => m.createdAt < c.createdAt)) list = list.concat([{ kind: 'sys', text: '你从这里加入订单群', createdAt: c.createdAt, oid, ch: 'pub', id: '__join' }]).sort((x, y) => x.createdAt - y.createdAt);
       }
     } catch (e) { }
@@ -9647,7 +9677,12 @@ function grpLiveBar(items) {
 }
 function grpPage(eid) {
   const e = D.ents[eid]; if (!e) return navbar('企业群') + empty('找不到这个群');
-  const isE = sess.role === 'ent', items = grpItems(eid), mem = grpMembers(eid);
+  const isE = sess.role === 'ent', items0 = grpItems(eid), mem = grpMembers(eid);
+  /* 已结束、已到期的招聘收成最上面一行，点开才展开，不占版面 */
+  const endIds = new Set(items0.filter(i => i.k === 'post' && !grpLive(i.o) && i.o.status !== 'review').map(i => i.o.id));
+  const endOpen = !!(ui.gEnd && ui.gEnd[eid]) || !!(ui.gJump && endIds.has(ui.gJump));
+  const items = endIds.size && !endOpen ? items0.filter(i => !((i.k === 'post' || i.k === 'om') && endIds.has(i.o.id))) : items0;
+  const endBar = endIds.size ? `<button class="gendsum" data-a="gendToggle" data-arg="${esc(eid)}"><span>${endOpen ? '收起已结束的招聘' : '已结束 ' + endIds.size + ' 条招聘'}</span><i>${endOpen ? '▴' : '›'}</i></button>` : '';
   const head = `<div class="nb stick"><button class="back" data-a="back">${ic('chevL', 22)}返回</button><div class="nt">${esc(isE ? '我的招聘群' : e.name + ' 的招聘群')}${isE ? ` <small class="meta">${mem.length} 家中介</small>` : ''}</div><span class="nbr">${isE ? `<button class="lnk" data-a="openGrpSet">群设置</button> <button class="lnk" data-a="openGrpInvite">邀请进群${greqPending(eid).length ? `<i class="rbadge">${greqPending(eid).length}</i>` : ''}</button>` : ''}</span></div>`;
   /* 群里消息越来越多：只显示最近的一段，更早的点“查看更早的”；要跳到某条招聘时自动展开到它 */
   let showN = (ui.gShow && ui.gShow[eid]) || GRP_FOLD;
@@ -9655,13 +9690,13 @@ function grpPage(eid) {
   const hid = items.length > showN + 10 ? items.length - showN : 0, vis = hid ? items.slice(hid) : items;
   let out = hid ? `<button class="gmore" data-a="grpMore" data-arg="${esc(eid)}">查看更早的 ${hid} 条 ▴</button>` : '', last = 0;
   vis.forEach(it => { if (it.t - last > 10 * 60e3) out += `<div class="tm">${tlabel(it.t)}</div>`; last = it.t; out += grpItemHTML(it); });
-  const empt = items.length ? '' : isE
+  const empt = items0.length ? '' : isE
     ? `<div class="gempty"><b>你的群建好了</b><p>点下面的“+”选“发招聘”，贴一段招聘话术就能发出去，也可以直接在输入框里贴。把邀请码发给合作的中介，他们进群后能直接点“接这单”报名。</p>${btn('邀请中介进群', 'openGrpInvite', null, 'sm')}</div>`
     : (typeof grpLockHTML === 'function' && grpLockHTML(e)) || `<div class="gempty"><b>企业还没发招聘</b><p>有新招聘时，你会在这里收到提醒。</p></div>`;
-  return `${head}${isE ? verifyBanner(e) + greqBar(eid) : ''}${grpLiveBar(items)}<div class="chat gfeed">${out}</div>${empt}`;
+  return `${head}${isE ? verifyBanner(e) + greqBar(eid) : ''}${grpLiveBar(items)}<div class="chat gfeed">${endBar}${out}</div>${empt}`;
 }
 const grpTab = e => grpPage(e.id);
-const grpBar = eid => {
+let grpBar = eid => {
   const a = A();
   if (a && eid && !isFull(a.id, eid)) { const hid = vals('orders').filter(o => o.entId === eid && grpLive(o) && !o.pub && !liveClaims(o.id).some(c => c.agentId === a.id)).length; return grpVisitorBar(eid, a, hid); }
   return `<div class="cmp"><div class="hint" style="flex:1;text-align:center">群里只有企业能发言。看到合适的招聘，直接点“接这单”</div></div>`;
@@ -11641,8 +11676,8 @@ function coopCands(eid) {
     .sort((x, y) => (y.got - x.got) || (y.n - x.n));
 }
 const bulkEntry = e => {
-  const L = e ? coopCands(e.id) : []; if (!L.length) return '';
-  return `<div class="grp" style="margin:10px 0"><button class="li" data-a="openGrpBulk"><span class="t"><b>一键邀请合作过的中介（${L.length} 家）</b><span>和你合作过、还没在群里，勾选后一次邀请</span></span>${ic('chevR', 18)}</button></div>`;
+  const L = e ? coopCands(e.id) : [];
+  return `<div class="grp" style="margin:10px 0"><button class="li" data-a="openGrpBulk"><span class="t"><b>从平台找中介，直接邀请进群</b><span>${L.length ? `合作过的、你关注的、你别的群里的，共 ${L.length} 家 · 也可以按名字或手机号搜` : '按名字或手机号搜，选好一次邀请'}</span></span>${ic('chevR', 18)}</button></div>`;
 };
 SHEETS.grpBulk = () => {
   const e = E(); if (!e) return '';
@@ -11694,9 +11729,9 @@ guardAct(['grpBulkGo']);
   grpPage = function () {
     const h = g0.apply(this, arguments), e = E();
     if (typeof h !== 'string' || sess.role !== 'ent' || !e) return h;
-    if (grpMembers(e.id).some(aid => isFull(aid, e.id))) return h;
-    const n = coopCands(e.id).length; if (!n) return h;
-    return h.replace(/(<div class="chat gfeed">)/, `<button class="gq" data-a="openGrpBulk"><b>群里还没有中介，和你合作过的有 ${n} 家</b><span>一键邀请 ›</span></button>$1`);
+    if (grpMembers(e.id).some(aid => isFull(aid, e.id)) || /class="gq"/.test(h)) return h;     /* 已经有“申请进群”的提示时，不再叠一条 */
+    const n = coopCands(e.id).length;
+    return h.replace(/(<div class="chat gfeed">)/, `<button class="gq" data-a="openGrpBulk"><b>${n ? '群里还没有中介，能邀请的有 ' + n + ' 家' : '群里还没有中介，搜一搜邀请进来'}</b><span>邀请 ›</span></button>$1`);
   };
 })();
 
@@ -11722,7 +11757,7 @@ guardAct(['grpBulkGo']);
     h = h.replace(qr[0], '').replace(code[0], '');
     h = h.replace(/<div class="hint">把邀请码[^<]*<\/div>/, '<div class="hint">让中介用微信扫一扫下面的二维码，就能加入。扫不了的，把邀请码或下面那段话发给他们。群里只有你能发言，中介互相看不到。</div>');
     const code2 = code[0].replace('<div class="meta">邀请码</div>', '<div class="meta">扫不了？让对方输入邀请码</div>');
-    return h.replace(/(<h2>[^<]*<\/h2><div class="hint">[^<]*<\/div>)/, '$1' + qr[0]).replace(cp[0], cp[0] + code2 + bulkEntry(e));
+    return h.replace(/(<h2>[^<]*<\/h2><div class="hint">[^<]*<\/div>)/, '$1' + qr[0] + bulkEntry(e)).replace(cp[0], cp[0] + code2);
   };
 })();
 
@@ -11883,6 +11918,510 @@ guardAct(['grpNewGo', 'entVipGo', 'arrive', 'stmtOk']);
     const h = m0.apply(this, arguments), r = rootOf(e), fam = famOf(e);
     const rows = `<button class="li" data-a="openGrpSwitch"><span class="t"><b>我的群</b><span>${fam.length} 个群${r.vip ? '' : ' · 免费版只能建 1 个'}</span></span>${ic('chevR', 18)}</button><button class="li" data-a="openEntVip"><span class="t"><b>企业 VIP</b><span>多建群、在招条数更多、推广不限</span></span>${r.vip ? chip('已开通', 'g') : chip('未开通')}${ic('chevR', 18)}</button>`;
     return h.replace('<div class="grp"><button class="li" data-a="openFavs">', '<div class="grp">' + rows + '<button class="li" data-a="openFavs">');
+  };
+})();
+
+/* ===== 第十四轮（v35）：点了就灵、群页底栏、结束的招聘收起、按名字找中介邀请、每个群一行 ===== */
+
+/* ---------- 一、点了没反应 ---------- */
+/* 后台刷新时，除了页面本身，这些“事后改过页面”的东西变了，也要重画 */
+function renderSig() {
+  let r = '';
+  try {
+    r = brandWord() + '|' + vals('follows').filter(f => f.k === 'rn').map(f => f.from + f.to + (f.v || '') + (f.star ? 1 : 0)).join(',') + '|' +
+      (typeof window.__pendingCount === 'function' ? window.__pendingCount() : 0) + '|' + (navigator.onLine === false ? 0 : 1);
+  } catch (e) { }
+  return r;
+}
+(function () {
+  /* 手指按下、抬起之间页面被换掉：浏览器会把这次点击丢掉。抬起后发现按钮被换了、点击没到，就按原来的按钮补做一次 */
+  let d = null, clickAt = 0;
+  const vk = () => { try { return skey() + '|' + (ui.sheet ? ui.sheet.k + (ui.sheet.id || '') : ''); } catch (e) { return ''; } };
+  document.addEventListener('click', () => { clickAt = Date.now(); }, true);
+  document.addEventListener('pointerdown', e => {
+    ui.down = Date.now();
+    const b = e.target && e.target.closest && e.target.closest('#root button[data-a]');
+    d = b && !b.disabled && !b.dataset.self ? { k: b.dataset.a + '|' + (b.dataset.arg || ''), x: e.clientX, y: e.clientY, el: b, t: Date.now(), v: vk() } : null;
+  }, true);
+  const up = e => {
+    ui.down = 0;
+    if (ui.bgDef) setTimeout(() => { if (ui.bgDef && !ui.down) { ui.bgDef = false; schedule(true); } }, 350);
+    const s = d; d = null; if (!s || e.type === 'pointercancel') return;
+    if (Math.abs(e.clientX - s.x) > 10 || Math.abs(e.clientY - s.y) > 10 || Date.now() - s.t > 450) return;
+    const t0 = clickAt, px = e.clientX, py = e.clientY;
+    setTimeout(() => {
+      if (clickAt !== t0 || s.el.isConnected || vk() !== s.v) return;
+      const n = document.elementFromPoint(px, py), b = n && n.closest && n.closest('#root button[data-a]');
+      if (b && !b.disabled && b.dataset.a + '|' + (b.dataset.arg || '') === s.k) runAct(b);
+    }, 70);
+  };
+  document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true);
+})();
+/* 慢的操作（要等云端）：顶上走一条细进度条，让人知道在办，不会再点 */
+(function () {
+  let n = 0, tm = 0, bar = null, off = 0;
+  const show = on => { if (!bar) { bar = document.createElement('div'); bar.id = 'tbar'; document.body.appendChild(bar); } bar.classList.toggle('on', on); };
+  const busy = k => {
+    n = Math.max(0, n + k); clearTimeout(tm); clearTimeout(off);
+    if (n > 0) { tm = setTimeout(() => show(true), 350); off = setTimeout(() => { n = 0; show(false); }, 25000); } else show(false);
+  };
+  runAct = function (el) {
+    const f = ACT[el.dataset.a]; if (!f) return;
+    let r; try { r = f(el.dataset.arg, el); } catch (err) { console.error(err); toast('出错了，请再试一次'); return; }
+    if (r && r.then) { busy(1); r.then(() => busy(-1), err => { busy(-1); console.error(err); toast('出错了，请再试一次'); }); }
+  };
+})();
+/* 接单：点一下就变成“接单中…”，不会再点第二遍、第三遍 */
+const PKB = {};
+(function () {
+  const pg0 = ACT.peekGo;
+  ACT.peekGo = function (arg) {
+    const oid = String(arg).split('|')[0];
+    if (PKB[oid] && Date.now() - PKB[oid] < 25000) return;
+    PKB[oid] = Date.now(); render();
+    const done = () => { delete PKB[oid]; schedule(); };
+    let r; try { r = pg0.apply(this, arguments); } catch (e) { done(); throw e; }
+    return Promise.resolve(r).finally(done);
+  };
+  const pc0 = SHEETS.peekClaim;
+  SHEETS.peekClaim = function (s) {
+    let h = pc0.apply(this, arguments);
+    if (typeof h === 'string' && s && PKB[s.id]) {
+      h = h.replace(/<button class="btn ([^"]*)" data-a="peekGo"[^>]*>[^<]*<\/button>/g, (m, k) => `<button class="btn ${k}" disabled style="flex:2">接单中…</button>`)
+        .replace(/<button class="lnk later"[^>]*>[^<]*<\/button>/, '<div class="meta" style="text-align:center;margin-top:8px">正在接单，请稍等…</div>');
+    }
+    return h;
+  };
+})();
+
+/* ---------- 二、中介在群里：底部和订单群一样有“报给企业”“私聊企业” ---------- */
+(function () {
+  const gb0 = grpBar;
+  grpBar = function (eid) {
+    const a = A(), base = gb0.apply(this, arguments);
+    if (sess.role !== 'agent' || !a || !eid) return base;
+    const cls = vals('claims').filter(c => c.agentId === a.id && c.entId === eid && c.status === 'active'), full = isFull(a.id, eid);
+    if (!full && !cls.length) return base;
+    let wait = 0, need = 0, rep = 0, qty = 0, first = null;
+    cls.forEach(c => { const s = cstat(c.id), n = Math.max(0, c.qty - s.rec - s.arr); wait += s.signup; need += n; rep += s.rec + s.arr; qty += c.qty; if (n > 0 && !first) first = c; });
+    const strip = first ? `<div class="joinbar"><button class="jb" data-a="goClaim" data-arg="${esc(first.id)}"><b>已报给企业 ${rep}/${qty} 人</b><span>${wait ? wait + ' 人还没报给企业 · ' : ''}${first.deadline ? '还剩 ' + fmtLeft(first.deadline - T()) + ' 报满' : '24 小时内报满'}</span></button>${btn('报给企业', 'openSendCards', first.orderId, 'sm')}</div>` : '';
+    const tail = full ? `<div class="cmp"><div class="hint" style="flex:1">群里只有企业能发言</div>${btn(ic('msg', 18) + '私聊企业', 'openDm', 'd-' + eid, 'sm')}</div>` : base;
+    return strip + tail;
+  };
+})();
+
+/* ---------- 三、结束的招聘收起来；停招的那条缩成一行 ---------- */
+Object.assign(ACT, {
+  gendToggle: eid => { ui.gEnd = ui.gEnd || {}; ui.gEnd[eid] = !ui.gEnd[eid]; render(); },
+  gpToggle: oid => { ui.gOpen = ui.gOpen || {}; ui.gOpen[oid] = !ui.gOpen[oid]; render(); }
+});
+(function () {
+  const p1 = grpPostHTML;
+  grpPostHTML = function (o) {
+    const isE = sess.role === 'ent', e = E();
+    if (isE && e && o.entId === e.id && o.stopNew && grpLive(o) && o.status === 'open') {
+      if (!(ui.gOpen && ui.gOpen[o.id])) {
+        const got = sum(liveClaims(o.id).map(c => c.qty));
+        return `<div class="gstop" id="gp-${esc(o.id)}"><button type="button" class="gs1" data-a="gpToggle" data-arg="${esc(o.id)}"><span class="gst"><b>${esc(postLabel(o))}</b><span>已停招 · 已接 ${got}/${o.qty} 个名额</span></span><i>展开 ▾</i></button><button type="button" class="lnk" data-a="openEndPost" data-arg="${esc(o.id)}">重新招</button></div>`;
+      }
+      const h = p1.apply(this, arguments);
+      return typeof h === 'string' ? h.replace('<div class="gps">', `<div class="gps"><button type="button" class="lnk" data-a="gpToggle" data-arg="${esc(o.id)}">收起</button>`) : h;
+    }
+    return p1.apply(this, arguments);
+  };
+})();
+
+/* ---------- 四、邀请中介进群：能搜、能选，不只是发二维码 ---------- */
+const famIdsOf = eid => { const e = D.ents[eid]; try { return e ? famOf(e).map(x => x.id) : [eid]; } catch (_) { return [eid]; } };
+function candWhy(aid, eid) {
+  if (!D.agents[aid]) return '找不到这家中介';
+  if (isFull(aid, eid)) return '已经在群里';
+  if (hasF('be', eid, aid)) return '你屏蔽了他';
+  const g = (D.gmem || {})[gmId(eid, aid)]; if (g && g.kicked) return '被你移出过';
+  const r = greqOf(eid, aid);
+  if (r && r.status === 'pending') return '已申请进群，到“进群申请”里处理';
+  if (r && r.status === 'invited' && T() - (r.at || 0) < INV_RETRY) return '刚邀请过，等他回复';
+  return '';
+}
+coopCands = function (eid) {
+  const e = D.ents[eid]; if (!e || e.gdis) return [];
+  const ids = famIdsOf(eid), fs = new Set(ids), tag = {};
+  const add = (aid, k) => { if (D.agents[aid]) (tag[aid] = tag[aid] || {})[k] = 1; };
+  vals('claims').forEach(c => { if (fs.has(c.entId) && c.status !== 'withdrawn' && c.status !== 'cancelled') add(c.agentId, 'coop'); });
+  vals('follows').forEach(f => { if (f.k === 'ce' && fs.has(f.from)) add(f.to, 'fav'); });
+  vals('gmem').forEach(g => { if (fs.has(g.entId) && g.entId !== eid && !g.kicked) add(g.aid, 'sib'); });
+  return Object.keys(tag).filter(aid => !candWhy(aid, eid)).map(aid => ({
+    a: D.agents[aid], n: sum(ids.map(i => coopN(aid, i))),
+    got: sum(vals('claims').filter(c => c.agentId === aid && fs.has(c.entId) && c.status === 'active').map(c => c.qty)),
+    fav: !!tag[aid].fav, sib: !!tag[aid].sib && !tag[aid].coop && !tag[aid].fav
+  })).sort((x, y) => (x.sib - y.sib) || (y.got - x.got) || (y.n - x.n));
+};
+const pkMask = p => { p = String(p || ''); return p.length >= 7 ? p.slice(0, 3) + '****' + p.slice(-4) : ''; };
+function searchAgents(eid, q) {
+  const s = q.toLowerCase(), dg = q.replace(/\D/g, '');
+  return vals('agents').filter(a => String(a.name || '').toLowerCase().includes(s) || (dg.length >= 3 && String(a.phone || '').includes(dg)))
+    .slice(0, 20).map(a => ({ a, why: candWhy(a.id, eid) }));
+}
+const bkQ = () => String(F('bkq', '')).trim();
+function bkVis(e) {
+  const q = bkQ(), ids = famIdsOf(e.id);
+  return q ? searchAgents(e.id, q).filter(r => !r.why).map(r => ({ a: r.a, n: sum(ids.map(i => coopN(r.a.id, i))), fav: false, sib: false })) : coopCands(e.id);
+}
+function bkRow(x, why) {
+  const b = ui.bulk || { sel: {} }, on = !!b.sel[x.a.id];
+  if (why) return `<div class="bkrow dis"><span class="bkck"></span>${avatar(x.a.name)}<span class="t"><b>${esc(x.a.name)}</b><span>${esc(why)}</span></span></div>`;
+  const meta = [x.a.cert === 'verified' ? '已认证' : '未认证', x.n ? `合作过 ${x.n} 次` : '', x.fav ? '你关注的' : '', x.sib ? '在你别的群里' : '', bkQ() ? pkMask(x.a.phone) : ''].filter(Boolean).join(' · ');
+  return `<button type="button" class="bkrow ${on ? 'on' : ''}" data-a="bulkTog" data-arg="${esc(x.a.id)}" role="checkbox" aria-checked="${on}"><span class="bkck">${on ? ic('check', 14, 3) : ''}</span>${avatar(x.a.name)}<span class="t"><b>${esc(x.a.name)}</b><span>${esc(meta)}</span></span></button>`;
+}
+SHEETS.grpBulk = () => {
+  const e = E(); if (!e) return '';
+  const b = ui.bulk || (ui.bulk = { sel: {} }), q = bkQ(), ids = famIdsOf(e.id);
+  let body, vis;
+  if (q) {
+    const R = searchAgents(e.id, q);
+    vis = bkVis(e);
+    body = R.length ? `<div class="grp">${R.map(r => bkRow({ a: r.a, n: sum(ids.map(i => coopN(r.a.id, i))) }, r.why)).join('')}</div>` : `<div class="hint">没有找到“${esc(q)}”。让对方先在平台注册，或者把二维码、邀请码发给他。</div>`;
+  } else {
+    vis = coopCands(e.id);
+    const A1 = vis.filter(x => !x.sib), B1 = vis.filter(x => x.sib);
+    body = vis.length ? (A1.length ? sech('合作过的和你关注的') + `<div class="grp">${A1.map(x => bkRow(x)).join('')}</div>` : '') + (B1.length ? sech('你别的群里的中介') + `<div class="grp">${B1.map(x => bkRow(x)).join('')}</div>` : '')
+      : `<div class="hint">现在没有现成能邀请的。上面搜名字或手机号，或者把二维码、邀请码发给对方。</div>`;
+  }
+  const n = Object.keys(b.sel).length, top = vis.slice(0, BULK_MAX), allOn = top.length > 0 && top.every(x => b.sel[x.a.id]);
+  return `<h2>邀请中介进群</h2><div class="hint">选好后点“邀请”，他们会收到邀请，点“加入”就进群。群里只有你能发言，中介互相看不到。</div>
+  <div class="fld"><input class="in" id="f-bkq" data-f="bkq" data-r="1" value="${esc(F('bkq', ''))}" placeholder="搜中介名称或手机号" autocomplete="off" enterkeyhint="search"></div>
+  ${body}
+  <div class="rowx" style="margin:6px 2px 4px">${vis.length > 1 ? `<button class="lnk" data-a="bulkAll">${allOn ? '取消全选' : '全选'}</button>` : ''}<span class="meta sp" style="text-align:right">已选 ${n} 家${n > BULK_MAX ? '，一次最多 ' + BULK_MAX + ' 家' : ''}</span></div>
+  ${chk('bkcore', '同时设为核心中介', '新招聘会即时通知他们；发招聘时还能选“核心先看”', true)}
+  ${sbtn(n ? `邀请 ${n} 家进群` : '先勾选要邀请的中介', 'grpBulkGo', null, 'block', '邀请中…', !n)}
+  ${btn('二维码和邀请码', 'openGrpInvite', null, 'sec block')}`;
+};
+Object.assign(ACT, {
+  openGrpBulk: () => {
+    const e = E(); if (!e) return;
+    ui.bulk = { sel: {} }; coopCands(e.id).filter(x => !x.sib).slice(0, BULK_MAX).forEach(x => { if (x.a.cert === 'verified') ui.bulk.sel[x.a.id] = 1; });
+    if (ui.form) { delete ui.form.bkcore; delete ui.form.bkq; }
+    openSheet('grpBulk', {});
+  },
+  bulkTog: aid => {
+    const b = ui.bulk; if (!b) return;
+    if (b.sel[aid]) delete b.sel[aid]; else { if (Object.keys(b.sel).length >= BULK_MAX) return toast(`一次最多邀请 ${BULK_MAX} 家`); b.sel[aid] = 1; }
+    render();
+  },
+  bulkAll: () => {
+    const e = E(), b = ui.bulk; if (!e || !b) return;
+    const L = bkVis(e).slice(0, BULK_MAX), allOn = L.length && L.every(x => b.sel[x.a.id]);
+    L.forEach(x => { if (allOn) delete b.sel[x.a.id]; else b.sel[x.a.id] = 1; });
+    render();
+  },
+  grpBulkGo: async () => {
+    const e = E(); if (!e) return; if (e.gdis) return toast('群已经解散了，先重新开群');
+    const b = ui.bulk || { sel: {} }, core = !!F('bkcore', true);
+    const ids = Object.keys(b.sel).filter(aid => !candWhy(aid, e.id)).slice(0, BULK_MAX);
+    if (!ids.length) return toast('先勾选要邀请的中介');
+    await Promise.all(ids.map(async aid => {
+      const id = greqId(e.id, aid);
+      await put('greqs', id, Object.assign({ id, entId: e.id, aid, at: T(), msg: '', status: 'invited', by: 'ent' }, core ? { core: true } : {}));
+      notify('agent', aid, '企业邀请你加入招聘群', `「${e.name}」邀请你加入他们的群${core ? '，并把你设为核心中介（新招聘会即时通知你）' : ''}，加入后能看到群里所有在招的招聘。`, `greq-inv-${e.id}-${aid}-${T()}`, false);
+    }));
+    ui.bulk = null; closeSheet(); toast(`已邀请 ${ids.length} 家，他们点“加入”后就进群了`, 3600); render();
+  }
+});
+guardAct(['grpBulkGo']);
+
+/* ---------- 五、消息里：每个群一行，点哪个进哪个 ---------- */
+function gRowName(e) {
+  try { if (famOf(e).length > 1) return e.parentId ? (e.groupName || e.name) : e.name + '（主群）'; } catch (_) { }
+  return '我的招聘群';
+}
+(function () {
+  const sw = eid => { try { const e = D.ents[eid], cur = E(); if (sess.role === 'ent' && e && cur && eid !== cur.id && rootOf(e).id === rootOf(cur).id) { sess.ent = eid; saveSess(); ui.gLive = false; } } catch (_) { } };
+  const og = ACT.openGrp; ACT.openGrp = function (eid) { sw(eid); return og.apply(this, arguments); };
+  const od = ACT.openDm; ACT.openDm = function (a) { const oid = String(a).split('|')[0]; if (oid.indexOf('d-') === 0) sw(oid.slice(2)); return od.apply(this, arguments); };
+})();
+
+/* ===== 第十四轮（v36）：高返费单 VIP 先接 · 邀请注册与奖励 · 注册/登录第一屏 ===== */
+
+/* ---------- 一、高返费单：VIP 中介先接 ---------- */
+/* 返费约 ¥500/人以上的新单，发出后 2 小时内只有 VIP 中介、这家企业的核心中介、已经接了这单的人能接。
+   企业可以在这条招聘的“设置”里关掉。冷启动时没有 VIP 也不会卡死：2 小时后对所有人开放。 */
+const VIPF_MIN = 500, VIPF_H = 2;
+const feeOf = o => { try { return o && o.fee ? feeEst(o.fee) : 0; } catch (e) { return 0; } };
+function vipWin(o) {
+  if (!o || o.vipFirst === false || o.status !== 'open') return 0;
+  if (o.priorityUntil && o.priorityUntil > T()) return 0;      /* 已经在“核心先看”的时段，不叠加 */
+  if (feeOf(o) < VIPF_MIN) return 0;
+  const end = (o.createdAt || 0) + VIPF_H * 3600000;
+  return end > T() ? end : 0;
+}
+function vipGate(o, aid) {
+  const w = vipWin(o); if (!w) return '';
+  const a = D.agents[aid]; if (!a || a.vip) return '';
+  if (isCoreOf(o.entId, aid)) return '';
+  if (vals('claims').some(c => c.orderId === o.id && c.agentId === aid && (c.status === 'active' || c.status === 'closed'))) return '';
+  return `这张单返费高（约 ${money(feeOf(o))}/人），前 ${VIPF_H} 小时先给 VIP 中介接，还剩 ${leftTxt(w)}，之后对所有人开放。`;
+}
+['peekClaim', 'claimGo', 'peekGo'].forEach(n => {
+  const f = ACT[n]; if (typeof f !== 'function') return;
+  ACT[n] = function (arg) {
+    if (sess.role === 'agent') {
+      const oid = String(arg).split('|')[0], o = D.orders[oid], a = A();
+      if (o && a && vipGate(o, a.id)) return openSheet('vipFirst', { id: oid });
+    }
+    return f.apply(this, arguments);
+  };
+});
+SHEETS.vipFirst = s => {
+  const o = D.orders[s.id]; if (!o) return '<h2>找不到这张单</h2>';
+  const w = vipWin(o);
+  return `<h2>VIP 中介先接</h2>
+  <div class="card flat"><b>${esc(postLabel(o))}</b></div>
+  ${alertBox(w ? `这张单返费高（约 ${money(feeOf(o))}/人），前 ${VIPF_H} 小时先给 VIP 中介接。还剩 ${leftTxt(w)}，到点后你就能接，不用做任何事。` : '现在已经对所有人开放了，可以直接接。', w ? 'w' : 'g', w ? 'crown' : 'check')}
+  <div class="btns">${btn('知道了，到点再接', 'closeSheet', null, 'sec')}${w ? btn('开通 VIP，现在就接', 'openVip', null, 'gold') : btn('去接单', 'peekClaim', o.id)}</div>
+  <div class="hint">VIP 只是更早看到高返费的单，其他单、接单报人对账都不受影响。</div>`;
+};
+(function () {
+  const p2 = grpPostHTML;
+  grpPostHTML = function (o) {
+    const h = p2.apply(this, arguments); if (typeof h !== 'string') return h;
+    const w = vipWin(o); if (!w) return h;
+    let tag = '';
+    if (sess.role === 'agent') { const a = A(); if (a && vipGate(o, a.id)) tag = `<span class="chip v">VIP 先接 · 还剩 ${leftTxt(w)}</span>`; }
+    else if (sess.role === 'ent') tag = `<span class="chip v">VIP 先接 · 还剩 ${leftTxt(w)}</span>`;
+    return tag ? h.replace('<div class="gps">', '<div class="gps">' + tag) : h;
+  };
+  const ps0 = SHEETS.postSet;
+  SHEETS.postSet = function (s) {
+    const h = ps0.apply(this, arguments), o = D.orders[s.id]; if (!h || !o || feeOf(o) < VIPF_MIN) return h;
+    const on = o.vipFirst !== false, w = vipWin(o);
+    const row = `<div class="wk"><div class="t"><b>高返费先给 VIP</b><span>${on ? `返费约 ${money(feeOf(o))}/人，发出后 ${VIPF_H} 小时内只有 VIP 中介和你的核心中介能接${w ? `（还剩 ${leftTxt(w)}）` : '（已过）'}` : '已关闭：所有中介同时能接'}</span></div><div class="ac">${btn(on ? '关闭' : '开启', 'vipFirstTog', o.id, 'sm sec')}</div></div>`;
+    return h.replace('<div class="grp">', '<div class="grp">' + row);
+  };
+  const v0 = SHEETS.vip;
+  SHEETS.vip = function () {
+    let h = v0.apply(this, arguments); if (!h) return h;
+    const a = A();
+    h = h.replace('<div class="grp">', '<div class="grp">' + li('高返费单先接', `返费约 ¥${VIPF_MIN}/人以上的新单，前 ${VIPF_H} 小时只有 VIP 能接`) + (a && a.vipUntil ? li('VIP 到期', fmtDate(a.vipUntil)) : ''));
+    return h;
+  };
+})();
+Object.assign(ACT, {
+  vipFirstTog: async oid => {
+    const e = E(), o = D.orders[oid]; if (!e || !o || rootOf(D.ents[o.entId] || e).id !== rootOf(e).id) return;
+    await patch('orders', oid, { vipFirst: o.vipFirst === false });
+    render(); toast(o.vipFirst === false ? '已开启：高返费单先给 VIP' : '已关闭：所有中介同时能接');
+  }
+});
+guardAct(['vipFirstTog']);
+
+/* ---------- 二、邀请好友注册，得 VIP ---------- */
+/* 好友用你的链接注册 → 认证通过 → 第一个人到岗，你们各得 7 天 VIP（平台权益，不是现金）。
+   只算直接邀请的一层；每人每 30 天最多奖励 5 位；VIP 到期自动变回免费版。 */
+const REG_DAYS = 7, REG_CAP = 5, REG_CAP_D = 30;
+const regCodeOf = x => 'R' + String((x && x.id) || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(-6);
+function regOwner(code) {
+  const c = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!c) return null;
+  const a = vals('agents').find(x => regCodeOf(x) === c); if (a) return { role: 'agent', id: a.id, name: a.name };
+  const e = vals('ents').find(x => !x.parentId && regCodeOf(x) === c); if (e) return { role: 'ent', id: e.id, name: e.name };
+  return null;
+}
+function regLink(code) {
+  let framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
+  if (framed) return SITE_ART + '#reg-' + code;
+  return String(location.href || '').split(/[?#]/)[0] + '?reg=' + encodeURIComponent(code);
+}
+(function () {
+  let c = '';
+  try { const sp = new URLSearchParams(location.search), h = String(location.hash || '').match(/^#reg-([A-Za-z0-9]+)$/); c = sp.get('reg') || (h ? h[1] : ''); } catch (e) { }
+  if (c) ui.pendReg = String(c).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+})();
+const rgInvOf = (role, id) => vals('invites').filter(i => i.inviterRole === role && i.inviterId === id).sort((a, b) => (b.at || 0) - (a.at || 0));
+const regVerified = (role, id) => { const x = (role === 'agent' ? D.agents : D.ents)[id]; return !!x && (role === 'agent' ? x.cert === 'verified' : x.verify === 'verified'); };
+function firstArrived(role, id) {
+  return vals('signups').some(g => {
+    if (g.status !== 'arrived') return false;
+    const c = (D.claims || {})[g.claimId]; if (!c) return false;
+    if (role === 'agent') return c.agentId === id;
+    const o = D.orders[c.orderId], e = D.ents[c.entId || (o && o.entId)];
+    return !!e && rootOf(e).id === id;
+  });
+}
+async function giveVip(role, id) {
+  const x = (role === 'agent' ? D.agents : D.ents)[id]; if (!x) return 0;
+  if (x.vip && !x.vipUntil) return 0;                       /* 已经是长期（测试开通）VIP，天数不叠加 */
+  const until = Math.max(T(), x.vipUntil || 0) + REG_DAYS * 86400000;
+  if (role === 'agent') await patch('agents', id, { vip: true, vipUntil: until });
+  else for (const f of famOf(x)) await patch('ents', f.id, { vip: true, vipUntil: until });
+  return until;
+}
+const REGBUSY = {};
+async function regSweep() {
+  if (!ready || seeding || !db) return;
+  const t = T();
+  for (const a of vals('agents')) {
+    if (a.vip && a.vipUntil && a.vipUntil <= t && !REGBUSY['x' + a.id]) {
+      REGBUSY['x' + a.id] = 1; await patch('agents', a.id, { vip: false, vipUntil: 0 });
+      notify('agent', a.id, 'VIP 到期了', '你的 VIP 到期了，现在是免费版。接单、报人、对账都照常用。想继续用 VIP，可以邀请好友或在“我的”里开通。');
+    }
+  }
+  for (const e of vals('ents')) {
+    if (e.vip && e.vipUntil && e.vipUntil <= t && !REGBUSY['x' + e.id]) {
+      REGBUSY['x' + e.id] = 1; await patch('ents', e.id, { vip: false, vipUntil: 0 });
+      if (!e.parentId) notify('ent', e.id, 'VIP 到期了', '你的 VIP 到期了，现在是免费版（1 个群）。已建的群还在，只是不能再建新的。');
+    }
+  }
+  for (const iv of vals('invites')) {
+    if (iv.status !== 'reg' || REGBUSY[iv.id]) continue;
+    if (!regVerified(iv.role, iv.inviteeId) || !firstArrived(iv.role, iv.inviteeId)) continue;
+    REGBUSY[iv.id] = 1;
+    const done = vals('invites').filter(x => x.inviterRole === iv.inviterRole && x.inviterId === iv.inviterId && x.status === 'ok' && !x.capped && (x.rewardedAt || 0) > t - REG_CAP_D * 86400000).length;
+    const capped = done >= REG_CAP;
+    await patch('invites', iv.id, { status: 'ok', rewardedAt: t, capped });
+    const u2 = await giveVip(iv.role, iv.inviteeId);
+    notify(iv.role, iv.inviteeId, '邀请奖励到账', u2 ? `你获得 ${REG_DAYS} 天 VIP，用到 ${fmtDate(u2)}。` : '你已经是 VIP，这次奖励的天数不叠加。');
+    if (capped) notify(iv.inviterRole, iv.inviterId, '邀请奖励已达上限', `你邀请的「${iv.name}」也达标了，但 ${REG_CAP_D} 天内最多奖励 ${REG_CAP} 位，这次没有再奖励。`);
+    else {
+      const u1 = await giveVip(iv.inviterRole, iv.inviterId);
+      notify(iv.inviterRole, iv.inviterId, '邀请奖励到账', `你邀请的「${iv.name}」已认证并有人到岗，你获得 ${REG_DAYS} 天 VIP${u1 ? `，用到 ${fmtDate(u1)}` : '（你已经是 VIP，天数不叠加）'}。`);
+    }
+  }
+}
+(function () {
+  const sw0 = sweep;
+  sweep = function () { const r = sw0.apply(this, arguments); try { regSweep(); } catch (e) { } return r; };
+  const ins = (h, row) => {
+    const k1 = '<button class="btn sec block" data-a="openRoles">', k2 = '<button class="btn sec block" data-a="logout">', k3 = '<button class="btn sec block" data-a="signOut">';
+    if (sess.real) {
+      h = h.replace(/<button class="btn sec block" data-a="openRoles">[^<]*<\/button>/, '');
+      h = h.replace(k2 + '切换账号</button>', k3 + '退出登录</button>');
+    }
+    const k = h.includes(k1) ? k1 : h.includes(k3) ? k3 : h.includes(k2) ? k2 : '';
+    return k ? h.replace(k, row + k) : h + row;
+  };
+  const row = (role, x) => { const n = rgInvOf(role, x.id).length; return `<div class="grp"><button class="li" data-a="openInvFriends"><span class="t"><b>邀请好友，得 VIP</b><span>好友认证并有人到岗后，你们各得 ${REG_DAYS} 天 VIP</span></span>${n ? chip(n + ' 位') : ''}</button></div>`; };
+  const am = agentMe, em = entMe;
+  agentMe = function (a) { return ins(am.apply(this, arguments), row('agent', a)); };
+  entMe = function (e) { return ins(em.apply(this, arguments), row('ent', rootOf(e))); };
+})();
+SHEETS.invFriends = () => {
+  const role = sess.role, me = role === 'agent' ? A() : (E() ? rootOf(E()) : null); if (!me) return '';
+  const code = regCodeOf(me), link = regLink(code), img = QR.dataUrl(link, 200), L = rgInvOf(role, me.id), ok = L.filter(x => x.status === 'ok' && !x.capped).length;
+  return `<h2>邀请好友，得 VIP</h2>
+  <div class="hint">好友用你的链接注册，认证通过、并且有人到岗后，你和好友各得 ${REG_DAYS} 天 VIP。奖励是平台权益，不是现金；${REG_CAP_D} 天内最多奖励 ${REG_CAP} 位，只算直接邀请的一层。</div>
+  ${img ? `<div class="qrbox"><img src="${img}" alt="邀请二维码" width="180" height="180"><div class="meta">好友用微信扫一扫就能注册。长按图片可以保存</div><div class="meta qrl">${esc(link)}</div></div>` : ''}
+  <div class="btns">${btn('复制邀请话术', 'invCopy', null)}</div>
+  <div class="card flat" style="text-align:center">你的邀请码 <b style="letter-spacing:2px">${code}</b></div>
+  ${sech('我邀请的好友', L.length ? `已奖励 ${ok} 位` : '')}
+  ${L.length ? `<div class="grp">${L.map(x => `<div class="li"><span class="t"><b>${esc(x.name)}</b><span>${x.role === 'agent' ? '中介' : '企业'} · ${fmtDate(x.at)} 注册</span></span>${x.status === 'ok' ? (x.capped ? chip('达到上限') : chip('已奖励', 'g')) : chip('等认证和到岗', 'w')}</div>`).join('')}</div>` : '<div class="empty"><b>还没有人用你的链接注册</b></div>'}`;
+};
+Object.assign(ACT, {
+  openInvFriends: () => openSheet('invFriends', {}),
+  invCopy: () => {
+    const role = sess.role, me = role === 'agent' ? A() : (E() ? rootOf(E()) : null); if (!me) return;
+    const code = regCodeOf(me);
+    copyText(`我在用「中介招聘平台」：企业建群发招聘，中介直接报人，工资和返费都线下结算。用微信打开 ${regLink(code)} 注册（邀请码 ${code}），认证并有人到岗后，我们各得 ${REG_DAYS} 天 VIP。`, '已复制邀请话术');
+  }
+});
+
+/* ---------- 三、注册 / 登录第一屏 ---------- */
+/* 没有角色网址、没登录过的人，第一眼看到的是“注册 / 登录”，不再是顶部的身份切换。
+   测试站没有短信，验证码固定 888888。真登录要接短信或微信登录，这里只是把界面和流程做出来。 */
+const HASH_ROLE0 = (() => { try { return ROLES.includes((location.hash || '').replace('#', '')); } catch (e) { return false; } })();
+const LOGIN_KEY = 'zj.login';
+const needWelcome = () => ready && !seeding && !sess.welcomed && !sess.agent && !sess.ent && (!HASH_ROLE0 || ui.forceWelcome);
+function welcomePhone() {
+  const w = ui.wl || (ui.wl = { role: 'agent', mode: 'reg' }), isAgent = w.role === 'agent', reg = w.mode === 'reg';
+  if (ui.pendReg && !ui.winvSet) { ui.winvSet = 1; ui.form.winv = ui.pendReg; }
+  const inv = String(F('winv', '')).trim(), own = inv ? regOwner(inv) : null;
+  const toastH = ui.toast ? `<div class="toast" role="status">${esc(ui.toast)}</div>` : '';
+  const seg = (items, cur, act) => `<div class="segc">${items.map(([v, t]) => `<button class="${cur === v ? 'on' : ''}" data-a="${act}" data-arg="${v}">${t}</button>`).join('')}</div>`;
+  return `<div class="phone"><div class="scr"><div class="wl">
+    <div><h1>中介招聘平台</h1><div class="sub">企业建群发招聘，中介直接报人。工资和返费都线下结算，平台不经手钱。</div></div>
+    ${seg([['agent', '我是中介'], ['ent', '我是企业']], w.role, 'wlRole')}
+    ${seg([['reg', '注册'], ['login', '登录']], w.mode, 'wlMode')}
+    <div class="card stack">
+      ${reg ? fld(isAgent ? '中介名称' : '企业名称', 'wn', { ph: isAgent ? '例如：小林人力' : '例如：东莞某某电子厂' }) : ''}
+      ${reg && !isAgent ? fld('经办人', 'wct', { ph: '例如：陈经理' }) : ''}
+      ${fld('手机号', 'wp', { im: 'numeric', max: 11, ph: '11 位手机号' })}
+      ${fld('验证码', 'wv', { im: 'numeric', max: 6, ph: '6 位验证码', hint: '测试站的验证码固定是 888888，不会真的发短信。' })}
+      ${reg ? fld('邀请码（选填）', 'winv', { ph: '朋友给你的邀请码', r: 1, hint: own ? `是「${esc(own.name)}」邀请你的，认证并有人到岗后，你们各得 ${REG_DAYS} 天 VIP。` : inv ? '这个邀请码找不到，不填也能注册。' : '' }) : ''}
+    </div>
+    ${ui.pendJoin && isAgent ? alertBox('你是扫企业的邀请码进来的：注册成为中介后，会自动弹出“加入企业群”。', 'g', 'check') : ''}
+    ${sbtn(reg ? '注册并进入' : '登录', 'wlGo', null, 'block', '请稍等…')}
+    <button class="lnk" data-a="wlDemo">先用测试账号体验（演示数据）</button>
+    <div class="hint">这是测试站，请不要填真实姓名、手机号和证件。</div>
+  </div></div>${toastH}</div>`;
+}
+(function () {
+  const s0 = shell;
+  shell = function () {
+    if (!needWelcome()) { const h = s0.apply(this, arguments); return sess.real ? h.replace('<div class="shell prod">', '<div class="shell prod real">') : h; }
+    return `<div class="shell prod"><main class="stage">${welcomePhone()}</main></div>`;
+  };
+  const r0 = render;
+  render = function () {
+    /* 上次登录过的人，换个标签页或刷新后自动回到自己的账号 */
+    if (ready && !seeding && COLS.every(n => got[n]) && !ui.lgTried && vals('agents').length) {
+      ui.lgTried = 1;
+      try {
+        const l = JSON.parse(localStorage.getItem(LOGIN_KEY) || 'null');
+        if (l && !sess.agent && !sess.ent && !HASH_ROLE0 && (l.role === 'agent' ? D.agents : D.ents)[l.id]) {
+          sess.welcomed = true; sess.real = true; sess.prod = true; ui.prod = true; sess.role = l.role; sess[l.role] = l.id; saveSess();
+        }
+      } catch (e) { }
+    }
+    if (sess.prod && !ui.prod) ui.prod = true;
+    return r0.apply(this, arguments);
+  };
+})();
+async function wlEnter(role, id, isNew) {
+  const col = role === 'agent' ? 'agents' : 'ents';
+  for (let i = 0; i < 25 && !D[col][id]; i++) await new Promise(r => setTimeout(r, 100));
+  sess.welcomed = true; sess.real = true; sess.prod = true; ui.prod = true; ui.forceWelcome = false; ui.wl = null; saveSess();
+  try { localStorage.setItem(LOGIN_KEY, JSON.stringify({ role, id })); } catch (e) { }
+  ui.form = {}; sess[role] = id; saveSess();
+  setRole(role);
+  if (role === 'agent') ACT.pickAgent(id); else ACT.pickEnt(id);
+  toast(isNew ? '注册成功，先去“我的”完成认证' : '欢迎回来', 3200);
+}
+Object.assign(ACT, {
+  wlRole: v => { (ui.wl = ui.wl || { role: 'agent', mode: 'reg' }).role = v; render(); },
+  wlMode: v => { (ui.wl = ui.wl || { role: 'agent', mode: 'reg' }).mode = v; render(); },
+  wlDemo: () => { sess.welcomed = true; ui.forceWelcome = false; ui.wl = null; saveSess(); render(); },
+  wlGo: async () => {
+    const w = ui.wl || { role: 'agent', mode: 'reg' }, phone = F('wp', '').trim(), code = F('wv', '').trim();
+    if (!isPhone(phone)) return toast('请填写 11 位手机号');
+    if (code !== '888888') return toast('验证码不对，测试站的验证码固定是 888888');
+    const col = w.role === 'agent' ? 'agents' : 'ents', ex = vals(col).find(x => !x.parentId && String(x.phone || '').trim() === phone);
+    if (w.mode === 'login') { if (!ex) return toast('这个手机号还没注册，先去注册'); return wlEnter(w.role, ex.id, false); }
+    if (ex) { ui.wl.mode = 'login'; render(); return toast('这个手机号已经注册过了，直接登录'); }
+    const name = F('wn', '').trim(); if (!name) return toast(w.role === 'agent' ? '请填写中介名称' : '请填写企业名称');
+    const contact = F('wct', '').trim(); if (w.role === 'ent' && !contact) return toast('请填写经办人');
+    const inv = String(F('winv', '')).trim(), own = inv ? regOwner(inv) : null;
+    const id = (w.role === 'agent' ? 'a' : 'e') + uid();
+    const doc = w.role === 'agent' ? { name, cert: 'none', vip: false, createdAt: T(), phone } : { name, contact, phone, verify: 'none', docs: { license: false, realname: false, authz: false }, hist: { done: 0, cancel: 0, reprice: 0, honor: 100 }, createdAt: T() };
+    if (own) doc.invitedBy = own.role + ':' + own.id;
+    await put(col, id, doc);
+    if (own) { const iid = w.role + '_' + id; await put('invites', iid, { id: iid, inviterRole: own.role, inviterId: own.id, role: w.role, inviteeId: id, name, at: T(), status: 'reg' }); notify(own.role, own.id, '好友用你的链接注册了', `「${name}」注册了。等他认证通过、并且有人到岗，你们各得 ${REG_DAYS} 天 VIP。`); }
+    return wlEnter(w.role, id, true);
+  },
+  signOut: () => {
+    sess.agent = null; sess.ent = null; sess.welcomed = false; sess.real = false; sess.prod = false; ui.prod = false; ui.forceWelcome = true; ui.wl = null; ui.sheet = null; ui.form = {}; ui.nav.agent = []; ui.nav.ent = []; saveSess();
+    try { localStorage.removeItem(LOGIN_KEY); } catch (e) { }
+    render();
+  }
+});
+guardAct(['wlGo']);
+
+/* ---------- 四、消息里：群排在私聊前面（企业有多个群时） ---------- */
+(function () {
+  const c0 = convs;
+  convs = function () {
+    const L = c0.apply(this, arguments);
+    if (sess.role !== 'ent' || !Array.isArray(L) || L.filter(c => c.grp).length < 2) return L;
+    let pin = {}; try { pin = cvPrefs().pin || {}; } catch (e) { }
+    const pk = c => { try { return pin[cvKey(c)] ? 1 : 0; } catch (e) { return 0; } };
+    return L.map((c, i) => [c, i]).sort((x, y) => (pk(y[0]) - pk(x[0])) || ((y[0].grp ? 1 : 0) - (x[0].grp ? 1 : 0)) || (x[1] - y[1])).map(x => x[0]);
   };
 })();
 

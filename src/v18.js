@@ -171,12 +171,12 @@ Object.assign(ACT, {
       const m = netMsg(); let nb = document.getElementById('netbar');
       if (m) { if (!nb) { nb = document.createElement('div'); nb.id = 'netbar'; nb.setAttribute('role', 'status'); document.body.appendChild(nb); } nb.textContent = m; }
       else if (nb) nb.remove();
-      if (typeof window.__isPending === 'function') document.querySelectorAll('.cm.me[data-mid]').forEach(el => { if (window.__isPending('msgs', el.dataset.mid)) el.classList.add('pend'); });
+      if (typeof window.__isPending === 'function') document.querySelectorAll('.cm.me[data-mid]').forEach(el => { el.classList.toggle('pend', !!window.__isPending('msgs', el.dataset.mid)); });
     } catch (e) { }
   };
   addEventListener('offline', () => render()); addEventListener('online', () => render());
   addEventListener('pendclear', () => render());   /* 云端模式：排队的修改全部传完了，马上去掉“发送中…” */
-  setInterval(() => { if (typeof window.__pendingCount === 'function' && (window.__pendingCount() > 0 || document.getElementById('netbar') || document.querySelector('.cm.pend'))) render(); }, 3000);
+  setInterval(() => { if (typeof window.__pendingCount === 'function' && (window.__pendingCount() > 0 || document.getElementById('netbar') || document.querySelector('.cm.pend'))) schedule(true); }, 3000);
   /* 第一次打开、数据还没到：先给一个提示，不要一片空白 */
   const sh0 = shell;
   shell = function () { return (!D.meta.inited && !vals('agents').length) ? '<div class="bootw"><div class="spin"></div><b>正在准备…</b><span>第一次打开要几秒钟</span></div>' : sh0.apply(this, arguments); };

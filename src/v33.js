@@ -80,8 +80,8 @@ function coopCands(eid) {
     .sort((x, y) => (y.got - x.got) || (y.n - x.n));
 }
 const bulkEntry = e => {
-  const L = e ? coopCands(e.id) : []; if (!L.length) return '';
-  return `<div class="grp" style="margin:10px 0"><button class="li" data-a="openGrpBulk"><span class="t"><b>一键邀请合作过的中介（${L.length} 家）</b><span>和你合作过、还没在群里，勾选后一次邀请</span></span>${ic('chevR', 18)}</button></div>`;
+  const L = e ? coopCands(e.id) : [];
+  return `<div class="grp" style="margin:10px 0"><button class="li" data-a="openGrpBulk"><span class="t"><b>从平台找中介，直接邀请进群</b><span>${L.length ? `合作过的、你关注的、你别的群里的，共 ${L.length} 家 · 也可以按名字或手机号搜` : '按名字或手机号搜，选好一次邀请'}</span></span>${ic('chevR', 18)}</button></div>`;
 };
 SHEETS.grpBulk = () => {
   const e = E(); if (!e) return '';
@@ -133,9 +133,9 @@ guardAct(['grpBulkGo']);
   grpPage = function () {
     const h = g0.apply(this, arguments), e = E();
     if (typeof h !== 'string' || sess.role !== 'ent' || !e) return h;
-    if (grpMembers(e.id).some(aid => isFull(aid, e.id))) return h;
-    const n = coopCands(e.id).length; if (!n) return h;
-    return h.replace(/(<div class="chat gfeed">)/, `<button class="gq" data-a="openGrpBulk"><b>群里还没有中介，和你合作过的有 ${n} 家</b><span>一键邀请 ›</span></button>$1`);
+    if (grpMembers(e.id).some(aid => isFull(aid, e.id)) || /class="gq"/.test(h)) return h;     /* 已经有“申请进群”的提示时，不再叠一条 */
+    const n = coopCands(e.id).length;
+    return h.replace(/(<div class="chat gfeed">)/, `<button class="gq" data-a="openGrpBulk"><b>${n ? '群里还没有中介，能邀请的有 ' + n + ' 家' : '群里还没有中介，搜一搜邀请进来'}</b><span>邀请 ›</span></button>$1`);
   };
 })();
 
@@ -161,6 +161,6 @@ guardAct(['grpBulkGo']);
     h = h.replace(qr[0], '').replace(code[0], '');
     h = h.replace(/<div class="hint">把邀请码[^<]*<\/div>/, '<div class="hint">让中介用微信扫一扫下面的二维码，就能加入。扫不了的，把邀请码或下面那段话发给他们。群里只有你能发言，中介互相看不到。</div>');
     const code2 = code[0].replace('<div class="meta">邀请码</div>', '<div class="meta">扫不了？让对方输入邀请码</div>');
-    return h.replace(/(<h2>[^<]*<\/h2><div class="hint">[^<]*<\/div>)/, '$1' + qr[0]).replace(cp[0], cp[0] + code2 + bulkEntry(e));
+    return h.replace(/(<h2>[^<]*<\/h2><div class="hint">[^<]*<\/div>)/, '$1' + qr[0] + bulkEntry(e)).replace(cp[0], cp[0] + code2);
   };
 })();
