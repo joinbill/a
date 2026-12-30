@@ -74,8 +74,8 @@ guardAct(['vipFirstTog']);
 
 /* ---------- 二、邀请好友注册，得 VIP ---------- */
 /* 好友用你的链接注册 → 认证通过 → 第一个人到岗，你们各得 7 天 VIP（平台权益，不是现金）。
-   只算直接邀请的一层；每人每 30 天最多奖励 5 位；VIP 到期自动变回免费版。 */
-const REG_DAYS = 7, REG_CAP = 5, REG_CAP_D = 30;
+   只算直接邀请的一层；邀请多少位都奖励，不设上限（奖励是 VIP 天数，成本很低；防刷靠“认证通过 + 真有人到岗”）；VIP 到期自动变回免费版。 */
+const REG_DAYS = 7;
 const regCodeOf = x => 'R' + String((x && x.id) || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(-6);
 function regOwner(code) {
   const c = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!c) return null;
@@ -132,16 +132,11 @@ async function regSweep() {
     if (iv.status !== 'reg' || REGBUSY[iv.id]) continue;
     if (!regVerified(iv.role, iv.inviteeId) || !firstArrived(iv.role, iv.inviteeId)) continue;
     REGBUSY[iv.id] = 1;
-    const done = vals('invites').filter(x => x.inviterRole === iv.inviterRole && x.inviterId === iv.inviterId && x.status === 'ok' && !x.capped && (x.rewardedAt || 0) > t - REG_CAP_D * 86400000).length;
-    const capped = done >= REG_CAP;
-    await patch('invites', iv.id, { status: 'ok', rewardedAt: t, capped });
+    await patch('invites', iv.id, { status: 'ok', rewardedAt: t });
     const u2 = await giveVip(iv.role, iv.inviteeId);
     notify(iv.role, iv.inviteeId, '邀请奖励到账', u2 ? `你获得 ${REG_DAYS} 天 VIP，用到 ${fmtDate(u2)}。` : '你已经是 VIP，这次奖励的天数不叠加。');
-    if (capped) notify(iv.inviterRole, iv.inviterId, '邀请奖励已达上限', `你邀请的「${iv.name}」也达标了，但 ${REG_CAP_D} 天内最多奖励 ${REG_CAP} 位，这次没有再奖励。`);
-    else {
-      const u1 = await giveVip(iv.inviterRole, iv.inviterId);
-      notify(iv.inviterRole, iv.inviterId, '邀请奖励到账', `你邀请的「${iv.name}」已认证并有人到岗，你获得 ${REG_DAYS} 天 VIP${u1 ? `，用到 ${fmtDate(u1)}` : '（你已经是 VIP，天数不叠加）'}。`);
-    }
+    const u1 = await giveVip(iv.inviterRole, iv.inviterId);
+    notify(iv.inviterRole, iv.inviterId, '邀请奖励到账', `你邀请的「${iv.name}」已认证并有人到岗，你获得 ${REG_DAYS} 天 VIP${u1 ? `，用到 ${fmtDate(u1)}` : '（你已经是 VIP，天数不叠加）'}。`);
   }
 }
 (function () {
@@ -163,14 +158,14 @@ async function regSweep() {
 })();
 SHEETS.invFriends = () => {
   const role = sess.role, me = role === 'agent' ? A() : (E() ? rootOf(E()) : null); if (!me) return '';
-  const code = regCodeOf(me), link = regLink(code), img = QR.dataUrl(link, 200), L = rgInvOf(role, me.id), ok = L.filter(x => x.status === 'ok' && !x.capped).length;
+  const code = regCodeOf(me), link = regLink(code), img = QR.dataUrl(link, 200), L = rgInvOf(role, me.id), ok = L.filter(x => x.status === 'ok').length;
   return `<h2>邀请好友，得 VIP</h2>
-  <div class="hint">好友用你的链接注册，认证通过、并且有人到岗后，你和好友各得 ${REG_DAYS} 天 VIP。奖励是平台权益，不是现金；${REG_CAP_D} 天内最多奖励 ${REG_CAP} 位，只算直接邀请的一层。</div>
+  <div class="hint">好友用你的链接注册，认证通过、并且有人到岗后，你和好友各得 ${REG_DAYS} 天 VIP。奖励是平台权益，不是现金；邀请得越多，VIP 就越久，不设上限，只算直接邀请的一层。</div>
   ${img ? `<div class="qrbox"><img src="${img}" alt="邀请二维码" width="180" height="180"><div class="meta">好友用微信扫一扫就能注册。长按图片可以保存</div><div class="meta qrl">${esc(link)}</div></div>` : ''}
   <div class="btns">${btn('复制邀请话术', 'invCopy', null)}</div>
   <div class="card flat" style="text-align:center">你的邀请码 <b style="letter-spacing:2px">${code}</b></div>
   ${sech('我邀请的好友', L.length ? `已奖励 ${ok} 位` : '')}
-  ${L.length ? `<div class="grp">${L.map(x => `<div class="li"><span class="t"><b>${esc(x.name)}</b><span>${x.role === 'agent' ? '中介' : '企业'} · ${fmtDate(x.at)} 注册</span></span>${x.status === 'ok' ? (x.capped ? chip('达到上限') : chip('已奖励', 'g')) : chip('等认证和到岗', 'w')}</div>`).join('')}</div>` : '<div class="empty"><b>还没有人用你的链接注册</b></div>'}`;
+  ${L.length ? `<div class="grp">${L.map(x => `<div class="li"><span class="t"><b>${esc(x.name)}</b><span>${x.role === 'agent' ? '中介' : '企业'} · ${fmtDate(x.at)} 注册</span></span>${x.status === 'ok' ? chip('已奖励', 'g') : chip('等认证和到岗', 'w')}</div>`).join('')}</div>` : '<div class="empty"><b>还没有人用你的链接注册</b></div>'}`;
 };
 Object.assign(ACT, {
   openInvFriends: () => openSheet('invFriends', {}),

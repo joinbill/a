@@ -1036,6 +1036,8 @@ button[data-a]:not(.cv):not(.cvb):active{opacity:.72}
 .gstop .gst b{font-weight:600;font-size:calc(14px*var(--fs));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gstop .gst span{font-size:calc(12px*var(--fs));color:var(--ink2)}
 .gstop i{font-style:normal;color:var(--info-ink);font-size:calc(12px*var(--fs));white-space:nowrap}
+.gstop.open{margin-bottom:6px;background:var(--seg);box-shadow:inset 0 0 0 1px var(--line,rgba(0,0,0,.06))}
+.gstop.open i{font-weight:600}
 .bkrow.dis{opacity:.55}
 
 /* v36 */
@@ -12017,15 +12019,17 @@ Object.assign(ACT, {
 });
 (function () {
   const p1 = grpPostHTML;
+  /* 停招的那条：上面永远有这一行（点它展开 / 收起），展开后完整的卡片接在它下面，不用到处找“收起” */
+  const stopRow = (o, open) => {
+    const got = sum(liveClaims(o.id).map(c => c.qty));
+    return `<div class="gstop${open ? ' open' : ''}"${open ? '' : ` id="gp-${esc(o.id)}"`}><button type="button" class="gs1" data-a="gpToggle" data-arg="${esc(o.id)}"><span class="gst"><b>${esc(postLabel(o))}</b><span>已停招 · 已接 ${got}/${o.qty} 个名额</span></span><i>${open ? '收起 ▴' : '展开 ▾'}</i></button><button type="button" class="lnk" data-a="openEndPost" data-arg="${esc(o.id)}">重新招</button></div>`;
+  };
   grpPostHTML = function (o) {
     const isE = sess.role === 'ent', e = E();
     if (isE && e && o.entId === e.id && o.stopNew && grpLive(o) && o.status === 'open') {
-      if (!(ui.gOpen && ui.gOpen[o.id])) {
-        const got = sum(liveClaims(o.id).map(c => c.qty));
-        return `<div class="gstop" id="gp-${esc(o.id)}"><button type="button" class="gs1" data-a="gpToggle" data-arg="${esc(o.id)}"><span class="gst"><b>${esc(postLabel(o))}</b><span>已停招 · 已接 ${got}/${o.qty} 个名额</span></span><i>展开 ▾</i></button><button type="button" class="lnk" data-a="openEndPost" data-arg="${esc(o.id)}">重新招</button></div>`;
-      }
+      if (!(ui.gOpen && ui.gOpen[o.id])) return stopRow(o, false);
       const h = p1.apply(this, arguments);
-      return typeof h === 'string' ? h.replace('<div class="gps">', `<div class="gps"><button type="button" class="lnk" data-a="gpToggle" data-arg="${esc(o.id)}">收起</button>`) : h;
+      return typeof h === 'string' ? stopRow(o, true) + h.replace('<div class="gps">', `<div class="gps"><button type="button" class="lnk" data-a="gpToggle" data-arg="${esc(o.id)}">收起</button>`) : h;
     }
     return p1.apply(this, arguments);
   };
@@ -12216,8 +12220,8 @@ guardAct(['vipFirstTog']);
 
 /* ---------- 二、邀请好友注册，得 VIP ---------- */
 /* 好友用你的链接注册 → 认证通过 → 第一个人到岗，你们各得 7 天 VIP（平台权益，不是现金）。
-   只算直接邀请的一层；每人每 30 天最多奖励 5 位；VIP 到期自动变回免费版。 */
-const REG_DAYS = 7, REG_CAP = 5, REG_CAP_D = 30;
+   只算直接邀请的一层；邀请多少位都奖励，不设上限（奖励是 VIP 天数，成本很低；防刷靠“认证通过 + 真有人到岗”）；VIP 到期自动变回免费版。 */
+const REG_DAYS = 7;
 const regCodeOf = x => 'R' + String((x && x.id) || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(-6);
 function regOwner(code) {
   const c = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!c) return null;
@@ -12274,16 +12278,11 @@ async function regSweep() {
     if (iv.status !== 'reg' || REGBUSY[iv.id]) continue;
     if (!regVerified(iv.role, iv.inviteeId) || !firstArrived(iv.role, iv.inviteeId)) continue;
     REGBUSY[iv.id] = 1;
-    const done = vals('invites').filter(x => x.inviterRole === iv.inviterRole && x.inviterId === iv.inviterId && x.status === 'ok' && !x.capped && (x.rewardedAt || 0) > t - REG_CAP_D * 86400000).length;
-    const capped = done >= REG_CAP;
-    await patch('invites', iv.id, { status: 'ok', rewardedAt: t, capped });
+    await patch('invites', iv.id, { status: 'ok', rewardedAt: t });
     const u2 = await giveVip(iv.role, iv.inviteeId);
     notify(iv.role, iv.inviteeId, '邀请奖励到账', u2 ? `你获得 ${REG_DAYS} 天 VIP，用到 ${fmtDate(u2)}。` : '你已经是 VIP，这次奖励的天数不叠加。');
-    if (capped) notify(iv.inviterRole, iv.inviterId, '邀请奖励已达上限', `你邀请的「${iv.name}」也达标了，但 ${REG_CAP_D} 天内最多奖励 ${REG_CAP} 位，这次没有再奖励。`);
-    else {
-      const u1 = await giveVip(iv.inviterRole, iv.inviterId);
-      notify(iv.inviterRole, iv.inviterId, '邀请奖励到账', `你邀请的「${iv.name}」已认证并有人到岗，你获得 ${REG_DAYS} 天 VIP${u1 ? `，用到 ${fmtDate(u1)}` : '（你已经是 VIP，天数不叠加）'}。`);
-    }
+    const u1 = await giveVip(iv.inviterRole, iv.inviterId);
+    notify(iv.inviterRole, iv.inviterId, '邀请奖励到账', `你邀请的「${iv.name}」已认证并有人到岗，你获得 ${REG_DAYS} 天 VIP${u1 ? `，用到 ${fmtDate(u1)}` : '（你已经是 VIP，天数不叠加）'}。`);
   }
 }
 (function () {
@@ -12305,14 +12304,14 @@ async function regSweep() {
 })();
 SHEETS.invFriends = () => {
   const role = sess.role, me = role === 'agent' ? A() : (E() ? rootOf(E()) : null); if (!me) return '';
-  const code = regCodeOf(me), link = regLink(code), img = QR.dataUrl(link, 200), L = rgInvOf(role, me.id), ok = L.filter(x => x.status === 'ok' && !x.capped).length;
+  const code = regCodeOf(me), link = regLink(code), img = QR.dataUrl(link, 200), L = rgInvOf(role, me.id), ok = L.filter(x => x.status === 'ok').length;
   return `<h2>邀请好友，得 VIP</h2>
-  <div class="hint">好友用你的链接注册，认证通过、并且有人到岗后，你和好友各得 ${REG_DAYS} 天 VIP。奖励是平台权益，不是现金；${REG_CAP_D} 天内最多奖励 ${REG_CAP} 位，只算直接邀请的一层。</div>
+  <div class="hint">好友用你的链接注册，认证通过、并且有人到岗后，你和好友各得 ${REG_DAYS} 天 VIP。奖励是平台权益，不是现金；邀请得越多，VIP 就越久，不设上限，只算直接邀请的一层。</div>
   ${img ? `<div class="qrbox"><img src="${img}" alt="邀请二维码" width="180" height="180"><div class="meta">好友用微信扫一扫就能注册。长按图片可以保存</div><div class="meta qrl">${esc(link)}</div></div>` : ''}
   <div class="btns">${btn('复制邀请话术', 'invCopy', null)}</div>
   <div class="card flat" style="text-align:center">你的邀请码 <b style="letter-spacing:2px">${code}</b></div>
   ${sech('我邀请的好友', L.length ? `已奖励 ${ok} 位` : '')}
-  ${L.length ? `<div class="grp">${L.map(x => `<div class="li"><span class="t"><b>${esc(x.name)}</b><span>${x.role === 'agent' ? '中介' : '企业'} · ${fmtDate(x.at)} 注册</span></span>${x.status === 'ok' ? (x.capped ? chip('达到上限') : chip('已奖励', 'g')) : chip('等认证和到岗', 'w')}</div>`).join('')}</div>` : '<div class="empty"><b>还没有人用你的链接注册</b></div>'}`;
+  ${L.length ? `<div class="grp">${L.map(x => `<div class="li"><span class="t"><b>${esc(x.name)}</b><span>${x.role === 'agent' ? '中介' : '企业'} · ${fmtDate(x.at)} 注册</span></span>${x.status === 'ok' ? chip('已奖励', 'g') : chip('等认证和到岗', 'w')}</div>`).join('')}</div>` : '<div class="empty"><b>还没有人用你的链接注册</b></div>'}`;
 };
 Object.assign(ACT, {
   openInvFriends: () => openSheet('invFriends', {}),
@@ -12422,6 +12421,88 @@ guardAct(['wlGo']);
     let pin = {}; try { pin = cvPrefs().pin || {}; } catch (e) { }
     const pk = c => { try { return pin[cvKey(c)] ? 1 : 0; } catch (e) { return 0; } };
     return L.map((c, i) => [c, i]).sort((x, y) => (pk(y[0]) - pk(x[0])) || ((y[0].grp ? 1 : 0) - (x[0].grp ? 1 : 0)) || (x[1] - y[1])).map(x => x[0]);
+  };
+})();
+
+/* ===== 第十五轮（v37）：同类行情（比价） ===== */
+/* 目的：让企业发招聘时心里有数——同类岗位工资、返费大概多少；让工资高的单被中介一眼看到。
+   规矩：只给汇总（中位数、排位），永远不列是哪家企业；同类不到 5 条、或不足 3 家企业时不显示，避免“一家企业的数据被反推出来”。 */
+const MKT_MIN = 5, MKT_ENTS = 3, MKT_DAYS = 60;
+const MKT_KINDS = [
+  ['保安', /保安|安保|门卫|护卫/],
+  ['仓储', /仓库|分拣|叉车|搬运|理货|装卸/],
+  ['保洁', /保洁|清洁/],
+  ['餐饮', /服务员|后厨|洗碗|厨师|配菜|传菜|帮厨/],
+  ['司机', /司机/],
+  ['快递', /快递|分拨/],
+  ['普工', /普工|操作工|组装|包装|质检|缝纫|电子厂|流水线|工厂/]
+];
+const mktKind = t => { const s = String(t || ''), k = MKT_KINDS.find(x => x[1].test(s)); return k ? k[0] : ''; };
+const mktMed = a => { const s = a.slice().sort((x, y) => x - y), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
+const mktLo = (v, a) => Math.round(100 * a.filter(x => x < v).length / a.length), mktHi = (v, a) => Math.round(100 * a.filter(x => x > v).length / a.length);
+const mktCmp = (lo, hi) => lo === 100 ? '是同类里最高的' : hi === 100 ? '是同类里最低的' : lo > hi ? `高于 ${lo}% 的同类` : hi > lo ? `低于 ${hi}% 的同类` : '和同类持平';
+/* o 可以是还没发出去的单：{ title, pay:{amount,unit}, fee:{mode,amount,months} } */
+function mktOf(o) {
+  if (!o || !o.pay || !(+o.pay.amount > 0)) return null;
+  const kind = mktKind(o.title), unit = o.pay.unit; if (!kind || !unit) return null;
+  const t0 = T() - MKT_DAYS * 86400000;
+  const pool = vals('orders').filter(x => x.id !== o.id && (x.status === 'open' || x.status === 'closed') && x.pay && +x.pay.amount > 0 && x.pay.unit === unit && mktKind(x.title) === kind && (x.createdAt || 0) > t0);
+  const ents = new Set(pool.map(x => x.entId)).size;
+  if (pool.length < MKT_MIN || ents < MKT_ENTS) return { short: true, kind, unit, n: pool.length, ents };
+  const pays = pool.map(x => +x.pay.amount), fees = pool.filter(x => x.fee && +x.fee.amount > 0).map(x => feeEst(x.fee));
+  const r = { kind, unit, n: pool.length, ents, payMine: +o.pay.amount, payMed: mktMed(pays), payLo: mktLo(+o.pay.amount, pays), payHi: mktHi(+o.pay.amount, pays) };
+  if (o.fee && +o.fee.amount > 0 && fees.length >= MKT_MIN) { r.feeMine = feeEst(o.fee); r.feeMed = mktMed(fees); r.feeLo = mktLo(r.feeMine, fees); r.feeHi = mktHi(r.feeMine, fees); }
+  return r;
+}
+const mktPay = (x, u) => money(x) + '/' + u;
+function mktLines(m) {
+  const L = [`${m.kind}岗位、按${m.unit}算工资的，近 ${MKT_DAYS} 天平台上有 ${m.n} 条同类招聘（只显示汇总，看不到是哪家）`];
+  L.push(`工资：${mktPay(m.payMine, m.unit)}，同类中位数 ${mktPay(m.payMed, m.unit)}，${mktCmp(m.payLo, m.payHi)}`);
+  if (m.feeMed != null) L.push(`返费：约 ${money(m.feeMine)}/人，同类中位数约 ${money(m.feeMed)}/人，${mktCmp(m.feeLo, m.feeHi)}`);
+  return L;
+}
+const mktLow = m => m && !m.short && (m.payHi > m.payLo || (m.feeHi != null && m.feeHi > m.feeLo));
+
+/* 发招聘时：在核对卡下面给一小块行情（同类不够就不显示，不打扰） */
+(function () {
+  const pf0 = pubFoot;
+  pubFoot = function () {
+    const h = pf0.apply(this, arguments);
+    let m = null;
+    try {
+      const f = formOrder();
+      if (f.title && f.pay > 0 && f.payUnit) m = mktOf({ title: f.title, pay: { amount: f.pay, unit: f.payUnit }, fee: f.fee > 0 ? { mode: f.mode, amount: f.fee, months: f.months } : null });
+    } catch (_) { }
+    if (!m || m.short) return h;
+    const L = mktLines(m);
+    return `<div class="card stack mkt" id="mkt-pub"><div class="rowx"><b>同类行情</b>${chip('仅汇总', 'i')}</div>${L.map(t => `<div class="meta">${esc(t)}</div>`).join('')}${mktLow(m) ? '<div class="hint">想更快招满，可以参考中位数调一调；发出去以后也能在群里改价。</div>' : ''}</div>` + h;
+  };
+})();
+
+/* 这条招聘的设置里：企业随时能看到自己和同类比 */
+(function () {
+  const ps0 = SHEETS.postSet;
+  SHEETS.postSet = function (s) {
+    const h = ps0.apply(this, arguments);
+    const o = D.orders[s.id]; if (!o || typeof h !== 'string') return h;
+    const m = mktOf(o);
+    const row = !m ? '' : m.short
+      ? `<div class="wk"><div class="t"><b>同类行情</b><span>同类${esc(m.kind)}招聘还不够：要 ${MKT_MIN} 条以上、来自 ${MKT_ENTS} 家以上企业才显示，现在 ${m.n} 条</span></div></div>`
+      : `<div class="wk"><div class="t"><b>同类行情</b><span>${mktLines(m).slice(1).map(esc).join('<br>')}${mktLow(m) ? '<br>想更快招满，可以参考中位数调一调' : ''}</span></div></div>`;
+    return row ? h.replace('<div class="grp">', '<div class="grp">' + row) : h;
+  };
+})();
+
+/* 中介看单：工资高于同类 8 成的，贴一个“高于同类工资”的小标签（求职者拿得多，也更容易带人） */
+(function () {
+  const pc0 = poolCard;
+  poolCard = function (o, a) {
+    const h = pc0.apply(this, arguments);
+    try {
+      const m = mktOf(o);
+      if (m && !m.short && m.payLo >= 80 && typeof h === 'string' && h.includes('一手单</span>')) return h.replace('一手单</span>', '一手单</span>' + chip('工资高于同类', 'g'));
+    } catch (_) { }
+    return h;
   };
 })();
 

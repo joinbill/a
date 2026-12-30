@@ -94,15 +94,17 @@ Object.assign(ACT, {
 });
 (function () {
   const p1 = grpPostHTML;
+  /* 停招的那条：上面永远有这一行（点它展开 / 收起），展开后完整的卡片接在它下面，不用到处找“收起” */
+  const stopRow = (o, open) => {
+    const got = sum(liveClaims(o.id).map(c => c.qty));
+    return `<div class="gstop${open ? ' open' : ''}"${open ? '' : ` id="gp-${esc(o.id)}"`}><button type="button" class="gs1" data-a="gpToggle" data-arg="${esc(o.id)}"><span class="gst"><b>${esc(postLabel(o))}</b><span>已停招 · 已接 ${got}/${o.qty} 个名额</span></span><i>${open ? '收起 ▴' : '展开 ▾'}</i></button><button type="button" class="lnk" data-a="openEndPost" data-arg="${esc(o.id)}">重新招</button></div>`;
+  };
   grpPostHTML = function (o) {
     const isE = sess.role === 'ent', e = E();
     if (isE && e && o.entId === e.id && o.stopNew && grpLive(o) && o.status === 'open') {
-      if (!(ui.gOpen && ui.gOpen[o.id])) {
-        const got = sum(liveClaims(o.id).map(c => c.qty));
-        return `<div class="gstop" id="gp-${esc(o.id)}"><button type="button" class="gs1" data-a="gpToggle" data-arg="${esc(o.id)}"><span class="gst"><b>${esc(postLabel(o))}</b><span>已停招 · 已接 ${got}/${o.qty} 个名额</span></span><i>展开 ▾</i></button><button type="button" class="lnk" data-a="openEndPost" data-arg="${esc(o.id)}">重新招</button></div>`;
-      }
+      if (!(ui.gOpen && ui.gOpen[o.id])) return stopRow(o, false);
       const h = p1.apply(this, arguments);
-      return typeof h === 'string' ? h.replace('<div class="gps">', `<div class="gps"><button type="button" class="lnk" data-a="gpToggle" data-arg="${esc(o.id)}">收起</button>`) : h;
+      return typeof h === 'string' ? stopRow(o, true) + h.replace('<div class="gps">', `<div class="gps"><button type="button" class="lnk" data-a="gpToggle" data-arg="${esc(o.id)}">收起</button>`) : h;
     }
     return p1.apply(this, arguments);
   };
