@@ -365,7 +365,7 @@ Object.assign(ACT, { togReq: id => { ui.reqOpen = ui.reqOpen || {}; ui.reqOpen[i
 const liveSigCount = oid => vals('signups').filter(g => g.orderId === oid && LIVE.includes(g.status)).length;
 function spareWarn(c, n) {
   const o = D.orders[c.orderId]; if (!o) return '';
-  const q = c.origQty || c.qty, lo = Math.max(1, Math.ceil(q * 0.1)), filled = countFilled(c.id), sp = spareOf(c.id).length;
+  const lo = spareNum(c), filled = countFilled(c.id), sp = spareOf(c.id).length;
   const newSp = Math.min(Math.max(0, filled + n - c.qty), Math.max(0, spareCap(c) - sp)); if (!newSp) return '';
   const total = sp + newSp, crowd = liveSigCount(o.id) >= Math.ceil(o.qty * 1.2);
   if (total <= lo && !crowd) return '';

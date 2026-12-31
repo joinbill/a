@@ -121,7 +121,11 @@ const countFilled = cid => sigsOf(cid).filter(s => LIVE.includes(s.status) && !s
 /* 超报：企业没看到名单，只是中介手里多备的人。主名额出现空位时，最早报的超报自动顶上 */
 const spareOf = cid => sigsOf(cid).filter(s => LIVE.includes(s.status) && s.spare);
 const spareCap = c => Math.max(1, Math.floor((c.origQty || c.qty) * 0.2));
-const spareHint = c => { const q = c.origQty || c.qty, lo = Math.max(1, Math.ceil(q * 0.1)), hi = spareCap(c); return lo >= hi ? String(hi) : lo + '～' + hi; };
+/* 超报建议：离到岗越近越少，越远越多（比例是估计，上线后按真实到岗率调）；订单没写具体时间就按 10%～20% 给个范围 */
+const spareDays = c => { const o = D.orders[c.orderId], s = o && slotOf(o); return s && s.start ? (s.start - T()) / DAY : null; };
+const spareNum = c => { const q = c.origQty || c.qty, d = spareDays(c); if (d === null || d <= 0) return Math.max(1, Math.ceil(q * 0.1)); return Math.min(spareCap(c), Math.max(1, Math.ceil(q * (d <= 1 ? 0.1 : d <= 3 ? 0.15 : 0.2)))); };
+const spareHint = c => { const d = spareDays(c); if (d !== null && d > 0) return String(spareNum(c)); const q = c.origQty || c.qty, lo = Math.max(1, Math.ceil(q * 0.1)), hi = spareCap(c); return lo >= hi ? String(hi) : lo + '～' + hi; };
+const spareWhy = c => { const d = spareDays(c); return d === null || d <= 0 ? '' : d <= 1 ? '到岗就在明天，少备几个' : d <= 3 ? `到岗还有 ${Math.ceil(d)} 天，适中备` : `到岗还有 ${Math.round(d)} 天，时间长，反悔的人会多些，多备几个`; };
 const liveClaims = oid => vals('claims').filter(c => c.orderId === oid && (c.status === 'active' || c.status === 'closed'));
 const claimedQty = oid => sum(liveClaims(oid).map(c => c.qty));
 const orderLeft = o => o.stopNew ? 0 : Math.max(0, o.qty - claimedQty(o.id));
@@ -640,7 +644,7 @@ function claimPage(cid) {
     <div class="rowx"><div class="oi">${ic(orderIcon(o.title), 24)}</div><div class="sp"><div class="ot">${esc(o.title)}</div><div class="meta">${esc(o.entName)} · ${esc(o.area)}</div></div></div>
     <div class="kp four">${kpTile('c', cid, 'q', c.qty, '接了')}${kpTile('c', cid, 'live', s.filled, '报名', flt === 'live')}${kpTile('c', cid, 'arr', s.arr, '到岗', flt === 'arr')}${kpTile('c', cid, 'sp', s.spare, '超报', flt === 'sp')}</div>
     ${prog(s.filled, c.qty)}
-    ${c.status === 'active' ? `<div class="spare-bar">${ic('fire', 16)}<span>超报 <b>${s.spare}</b>/${spareCap(c)}　<i>名额满了也能多报几个人（建议超报 ${spareHint(c)} 人）：有人没到，超报的自动顶上。企业只看到“火爆”，看不到名单；没用上不算爽约。</i>${spareNudge(c, s)}</span></div>` : ''}
+    ${c.status === 'active' ? `<div class="spare-bar">${ic('fire', 16)}<span>超报 <b>${s.spare}</b>/${spareCap(c)}　<i>名额满了也能多报几个人（建议超报 ${spareHint(c)} 人${spareWhy(c) ? '，' + spareWhy(c) : ''}）：有人没到，超报的自动顶上。企业只看到“火爆”，看不到名单；没用上不算爽约。</i>${spareNudge(c, s)}</span></div>` : ''}
     <div class="meta">${c.status === 'active' ? (s.filled >= c.qty ? '已报满，去报给企业。' : `还剩 ${fmtLeft(c.deadline - t)} 报满，超时没报满的名额自动释放。`) : (c.releasedQty ? `报名期已结束，释放了 ${c.releasedQty} 个名额。` : '报名期已结束。')}</div>
   </div>
   ${chatLink(c.orderId)}
@@ -1008,7 +1012,7 @@ SHEETS.pplPick = s => {
     return chk('pk_' + p.id, esc(pname(p)) + ' ' + fitChip(ft, stt) + (a.vip && matchP(p, o) ? ' ' + chip('合适', 'g') : ''), esc(p.phone), false);
   }).join('');
   const mt = all.filter(p => !inClaim(p) && !sameEnt(p) && matchP(p, o));
-  return `<h2>从人选里加人</h2><div class="hint">「${esc(o.title)}」还能报 ${left} 个人${spLeft ? `，另外还能超报 ${spLeft} 个（建议超报 ${spareHint(c)} 个，有人没来时自动顶上）` : ''}。勾选后一键报名，不用再打字。</div>
+  return `<h2>从人选里加人</h2><div class="hint">「${esc(o.title)}」还能报 ${left} 个人${spLeft ? `，另外还能超报 ${spLeft} 个（建议超报 ${spareHint(c)} 个${spareWhy(c) ? '：' + spareWhy(c) : ''}，有人没来时自动顶上）` : ''}。勾选后一键报名，不用再打字。</div>
   ${mt.length ? (a.vip ? `<div class="hint">已给 ${mt.length} 个适合这单的人选标了“合适”。</div>` : `<button class="lnk" data-a="openVip">有 ${mt.length} 个人选看起来适合这单，开通 VIP 会自动标出来 ›</button>`) : ''}
   ${addRowHTML('pkAdd', c.id)}
   ${all.length ? `<button class="lnk" data-a="pplPickAll" data-arg="${esc(c.id)}">帮我勾选时间不冲突的人（最多 ${room} 个）›</button><div class="stack">${rows}</div>` : empty('人选里还没有人', '在上面写名字和手机号，点“新增”就加进来')}
@@ -1867,7 +1871,7 @@ function workerMine() {
     const st = g.status; const recd = g.recAt || ['recommended', 'arrived', 'noshow', 'declined'].includes(st);
     const last = st === 'arrived' ? ['企业已确认到岗', '祝工作顺利', 1] : st === 'noshow' ? ['企业标记没到岗', '如有疑问请联系中介', 1] : st === 'declined' ? ['企业认为不合适', '中介会帮你看别的岗位', 1] : ['等企业确认到岗', '', 0];
     return `<div class="card stack"><div class="rowx"><div class="oi">${ic(orderIcon(o.title), 22)}</div><div class="sp"><div class="ot" style="font-size:17px">${esc(o.title)}</div><div class="meta">${esc(o.entName)} · 中介 ${esc(a.name)}</div></div>${st === 'withdrawn' ? chip('已退出') : ''}</div>
-    ${st === 'recommended' ? wConfirmBox(g) : ''}${st === 'withdrawn' ? '' : `<div class="tl"><div class="on"><span class="d">${ic('check', 12, 3)}</span><span class="t"><b>已报名</b><span>${ago(g.createdAt)}</span></span></div>
+    ${st === 'recommended' || st === 'signup' ? wConfirmBox(g) : ''}${st === 'withdrawn' ? '' : `<div class="tl"><div class="on"><span class="d">${ic('check', 12, 3)}</span><span class="t"><b>已报名</b><span>${ago(g.createdAt)}</span></span></div>
     <div class="${recd ? 'on' : ''}"><span class="d">${recd ? ic('check', 12, 3) : ''}</span><span class="t"><b>${recd ? '中介已报给企业' : '等中介报给企业'}</b><span>${g.recAt ? fmtDate(g.recAt) : ''}</span></span></div>
     <div class="${last[2] ? 'on' : ''}"><span class="d">${last[2] ? ic('check', 12, 3) : ''}</span><span class="t"><b>${last[0]}</b><span>${last[1]}</span></span></div></div>
     ${st === 'signup' ? `<div class="meta">${g.spare ? '你是超报：不一定要去。有空位中介会通知你，没排上也不算爽约。' : '中介还没把你报给企业。'}${o.when ? '到岗：' + esc(o.when) + '。' : ''}不想去了可以随时退出。</div><button class="btn sm sec" data-a="wWithdraw" data-arg="${esc(g.id)}">退出报名</button>` : ''}<div class="rowx"><div class="sp meta">面试提醒：${g.remind ? '已开启' : '未开启，进展不会自动提醒你'}</div><button class="btn sm sec" data-a="wRemind" data-arg="${esc(g.id)}">${g.remind ? '关闭' : '开启'}</button></div>`}</div>`;
@@ -2497,7 +2501,7 @@ function parseJob(raw) {
   else if (vm) { r.area = vm[1].replace(/^(今天|今晚|明天|后天|急招|诚招|招聘|招|紧急|加急)+/, ''); r._guess.push(`地区（只写了“${r.area}”，没写城市，请补上城市）`); n++; }
   else {
     const first = (allLines[0] || '').replace(/^(今天|今晚|明天|后天|急招|诚招|招聘|招|紧急|加急|【[^】]*】|\[[^\]]*\]|[\s!,.:\-])+/, '').split(/需要|招|缺|要|今天|今晚|明天|明晚|后天|,|\s/)[0];
-    if (first && first.length >= 2 && first.length <= 10) { r.area = first; r._guess.push('地区（按第一句猜的：' + first + '）'); n++; }
+    if (first && first.length >= 2 && first.length <= 10 && !/[0-9０-９《》〈〉“”"'()（）]|[号日月周]|星期/.test(first)) { r.area = first; r._guess.push('地区（按第一句猜的：' + first + '）'); n++; }
   }
 
   /* 人数 */
@@ -2932,11 +2936,11 @@ Object.assign(ACT, {
 });
 
 /* ---------- 二、防放鸽子：求职者到岗前确认 + 到岗记录 ---------- */
-const track = (aid, phone) => { const gs = vals('signups').filter(g => g.agentId === aid && g.phone === phone); return { arr: gs.filter(g => g.status === 'arrived').length, no: gs.filter(g => g.status === 'noshow').length, wd: gs.filter(g => g.status === 'withdrawn' && g.wdBy === 'worker').length }; };
+const track = (aid, phone) => { const gs = vals('signups').filter(g => g.agentId === aid && g.phone === phone); return { arr: gs.filter(g => g.status === 'arrived').length, no: gs.filter(g => g.status === 'noshow').length, wd: gs.filter(g => g.status === 'withdrawn' && g.wdBy === 'worker' && g.wdKind !== 'early').length, early: gs.filter(g => g.status === 'withdrawn' && g.wdBy === 'worker' && g.wdKind === 'early').length }; };
 const trackAll = phone => vals('signups').filter(g => g.phone === phone && g.status === 'noshow').length;
-const trackTxt = (aid, p) => { const t = track(aid, p.phone); return t.arr + t.no + t.wd ? `到岗 ${t.arr} · 没来 ${t.no}${t.wd ? ' · 临时来不了 ' + t.wd : ''}` : ''; };
+const trackTxt = (aid, p) => { const t = track(aid, p.phone); return t.arr + t.no + t.wd + t.early ? `到岗 ${t.arr} · 没来 ${t.no}${t.early ? ' · 提前退出 ' + t.early : ''}${t.wd ? ' · 临时来不了 ' + t.wd : ''}` : ''; };
 /* 确认状态小标签 */
-const confirmChip = g => g.status !== 'recommended' ? '' : g.checkinAt ? ' ' + ckChip(g) : g.confirm === 'yes' ? ' ' + chip('求职者已确认会到', 'g') : ' ' + chip('求职者还没确认', 'w');
+const confirmChip = g => !(g.status === 'recommended' || (g.status === 'signup' && !g.spare && cfLeft(g) !== null)) ? '' : g.checkinAt ? ' ' + ckChip(g) : cfFresh(g) ? ' ' + chip('求职者已确认会到', 'g') : ' ' + chip('求职者还没确认', 'w');
 Object.assign(ACT, {
   wConfirm: async a => {
     const [id, v] = String(a).split('|'), g = D.signups[id]; if (!g || g.phone !== (sess.worker && sess.worker.phone)) return;
@@ -2959,12 +2963,7 @@ Object.assign(ACT, {
     else toast('他没开提醒，请直接打电话问一下');
   }
 });
-const wConfirmBox0 = g => {
-  if (g.status !== 'recommended') return '';
-  const o = D.orders[g.orderId] || {};
-  if (g.confirm === 'yes') return `<div class="alert g">${ic('check', 18)}<div>你已确认会到。${o.when ? '到岗：' + esc(o.when) : ''}<br><button class="lnk" data-a="wConfirm" data-arg="${esc(g.id)}|no">临时来不了？点这里告诉中介</button></div></div>`;
-  return `<div class="alert w">${ic('clock', 18)}<div><b>能按时到岗吗？</b>${o.when ? '<br>到岗：' + esc(o.when) : ''}<div class="btns" style="margin-top:10px">${btn('来不了', 'wConfirm', g.id + '|no', 'sec sm')}${btn('我会到', 'wConfirm', g.id + '|yes', 'sm')}</div><div class="hint">提前说一声，别人能补上；放鸽子会记在你的到岗记录里。</div></div></div>`;
-};
+const wConfirmBox0 = g => cfBox(g);   /* 内容在 v39.js：报名后、到岗前 1 天、当天各问一次 */
 
 /* ---------- 三、订单现场照片 ---------- */
 const photosOf = o => (o && o.imgs || []).map(id => [id, D.media[id]]).filter(([, m]) => m && okImg(m.data));

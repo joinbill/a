@@ -104,7 +104,9 @@ Object.assign(ACT, {
     if (isE && e && o.entId === e.id && o.stopNew && grpLive(o) && o.status === 'open') {
       if (!(ui.gOpen && ui.gOpen[o.id])) return stopRow(o, false);
       const h = p1.apply(this, arguments);
-      return typeof h === 'string' ? stopRow(o, true) + h.replace('<div class="gps">', `<div class="gps"><button type="button" class="lnk" data-a="gpToggle" data-arg="${esc(o.id)}">收起</button>`) : h;
+      const got = sum(liveClaims(o.id).map(c => c.qty));
+      const strip = `<div class="gstop open in"><button type="button" class="gs1" data-a="gpToggle" data-arg="${esc(o.id)}"><span class="gst"><b>已停招</b><span>已接 ${got}/${o.qty} 个名额</span></span><i>收起 ▴</i></button><button type="button" class="lnk" data-a="openEndPost" data-arg="${esc(o.id)}">重新招</button></div>`;
+      return typeof h === 'string' ? h.replace('<div class="mc fpc">', '<div class="mc fpc">' + strip).replace(/<div class="gps">[\s\S]*?<\/div>/, `<div class="gps"><span class="nw">${o.pub ? chip('已推广', 'g') : chip('仅群内')}${visChip(o)}</span></div>`) : h;
     }
     return p1.apply(this, arguments);
   };

@@ -21,8 +21,9 @@ function remindSweep() {
     gs.filter(g => g.remind).forEach(g => {
       const id = 'n-rem24-' + g.id;
       if (D.notices[id]) return;
-      notify('worker', g.phone, '快到岗了，请准备',
-        `${o.entName}（${o.title}）${o.when ? '：' + o.when : ''}。请按时到，有变化尽快告诉你的中介。`, id);
+      if (cfFresh(g)) return;
+      notify('worker', g.phone, '明天到岗，还能去吗？',
+        `${o.entName}（${o.title}）${o.when ? '：' + o.when : ''}。请在“我的报名”里点“我会到”或“来不了”，来不了早点说，别人能补上。`, id);
     });
   });
 }

@@ -85,7 +85,7 @@ function grpPostHTML(o) {
     const nFit = left > 0 && a ? Math.min(left, matchFor(a, o, null).length) : 0, on = a && pkWatching(o.id, a.id);
     acts = btn('问企业', 'openDm', o.id, 'sm sec') + (left > 0 ? btn(nFit ? `接这单 · 带 ${nFit} 人` : `接这单 · 剩 ${left} 个`, 'peekClaim', o.id, 'sm') : on ? btn('满了，有空位会通知你', 'noop', null, 'sm sec', 'disabled') : btn('满了，有空位提醒我', 'watchToggle', o.id, 'sm'));
   }
-  return `<div class="cm gp ${isE ? 'me' : ''}" id="${id}">${sess.role === 'agent' ? avatarBtn(o.entName, 'ent', o.entId, '', 0) : avatar(o.entName)}<div class="cb">${isE ? '' : `<div class="cn">${esc(o.entName)} ${chip('企业', 'i')}</div>`}<div class="mc fpc">${postInner(o, { maskPhone: !isE && !cl.length })}<div class="gps">${st}${o.refreshedAt ? `<span class="meta">${esc(ago(o.refreshedAt))}刷新</span>` : ''}</div>${cl.length ? undoStrip(cl[0].id) : ''}<div class="gpf">${acts}</div></div></div></div>`;
+  return `<div class="cm gp ${isE ? 'me' : ''}" id="${id}">${sess.role === 'agent' ? avatarBtn(o.entName, 'ent', o.entId, '', 0) : avatar(o.entName)}<div class="cb">${isE ? '' : `<div class="cn">${esc(o.entName)} ${chip('企业', 'i')}</div>`}<div class="mc fpc">${postInner(o, { maskPhone: !isE && !cl.length, edit: isE })}<div class="gps">${st}${o.refreshedAt ? `<span class="meta">${esc(ago(o.refreshedAt))}刷新</span>` : ''}</div>${cl.length ? undoStrip(cl[0].id) : ''}<div class="gpf">${acts}</div></div></div></div>`;
 }
 const gmJobish = t => { t = String(t || '').trim(); if (t.length < 25) return false; try { const r = parseJob(t); return r._n >= 3 && !!(r.qty || r.pay); } catch (e) { return false; } };
 function grpMsgHTML(m) {
