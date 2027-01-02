@@ -125,7 +125,7 @@ async function regSweep() {
   for (const e of vals('ents')) {
     if (e.vip && e.vipUntil && e.vipUntil <= t && !REGBUSY['x' + e.id]) {
       REGBUSY['x' + e.id] = 1; await patch('ents', e.id, { vip: false, vipUntil: 0 });
-      if (!e.parentId) notify('ent', e.id, 'VIP 到期了', '你的 VIP 到期了，现在是免费版（1 个群）。已建的群还在，只是不能再建新的。');
+      if (!e.parentId) notify('ent', e.id, 'VIP 到期了', '你的 VIP 到期了，现在是免费版。已经在招和已推广的招聘不受影响。');
     }
   }
   for (const iv of vals('invites')) {

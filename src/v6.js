@@ -348,7 +348,7 @@ SHEETS.plus = s => {
   it.push(row('pin', '位置', '发一个地址，对方点一下打开地图', 'openSendLoc', ctx));
   it.push(row('image', '图片', '拍照或从相册选', 'chatPic', ''));
   if (s.aid && isE) it.push(row('user', '转一个我手上的求职者', '企业自己有人选，想交给这位中介跟进（不是上面的转回）', 'openSendLead', ctx));
-  return `<h2>发送</h2><div class="grp">${it.join('')}</div>${!s.aid && isE ? '<div class="hint">人选名片只能在私聊里发。群里所有中介都看得到，名片会暴露别家的人。</div>' : ''}`;
+  return `<h2>发送</h2><div class="grp">${it.join('')}</div>${!s.aid && isE ? '<div class="hint">人选名片只能在私聊里发。发在订单群里，别家中介也会看到。</div>' : ''}`;
 };
 const quickActs = (oid, aid) => {
   const L = [];

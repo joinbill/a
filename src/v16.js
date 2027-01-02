@@ -80,7 +80,7 @@ const qHTML = q => {
     if (can) rows.push(row('引用回复', 'msgQuote'));
     if (m.text) rows.push(row('复制', 'msgCopy'));
     rows.push(row(fav ? '取消收藏' : '收藏', 'msgFav'));
-    if (can) rows.push(row(pinned ? '取消置顶' : (aid ? '置顶这条消息' : '置顶（群里所有中介都能看到）'), 'msgPin'));
+    if (can) rows.push(row(pinned ? '取消置顶' : (aid ? '置顶这条消息' : '置顶（这个订单群里的中介能看到）'), 'msgPin'));
     rows.push(row('多选', 'msgSelStart'));
     const dl = msgDeletable(m);
     if (dl) rows.push(row('删除（只删我这边）', 'msgDelMine', true));
@@ -274,7 +274,7 @@ Object.assign(ACT, {
     await put('meta', pinId(oid, aid), { mid: id, text, name: myName(), role: sess.role, by: myId(), at: T(), oid, aid: aid || null });
     await say(oid, (sess.role === 'ent' ? '企业' : myName()) + ' 置顶了一条消息', 'm' + uid(), aid);
     ping(oid, aid, '置顶：' + text.slice(0, 40));
-    toast(aid ? '已置顶，对方也看得到' : '已置顶，群里所有中介都看得到');
+    toast(aid ? '已置顶，对方也看得到' : '已置顶，这个订单群里的中介看得到');
   },
   openPin: async a => {
     const [oid, aid] = String(a).split('|'), k = cvKey({ oid, aid: aid || null });

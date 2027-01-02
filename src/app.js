@@ -59,7 +59,7 @@ const COLS = ['agents', 'ents', 'orders', 'claims', 'signups', 'statements', 'no
 const D = {}; COLS.forEach(c => { D[c] = {}; });
 const got = {}, defin = {};
 let db = null, ready = false, dbState = 'loading';
-const vals = c => Object.values(D[c]);
+const vals = c => c === 'ents' ? Object.values(D.ents).filter(x => !x.merged) : Object.values(D[c]);   /* 并回主群的旧分群不再出现 */
 const byNew = (a, b) => (b.createdAt || 0) - (a.createdAt || 0);
 const ui = { toast: '', busy: '', sheet: null, form: {}, nav: { agent: [], ent: [], worker: [] }, tab: { agent: 'chats', ent: 'chats', worker: 'jobs', ops: 'overview' }, filter: 'all', seg: {}, lastKey: '', lastSk: '' };
 let sess = { role: 'agent', agent: null, ent: null, worker: null, wAgent: null };
@@ -260,7 +260,7 @@ function render(bg) {
 const acctName = r => r === 'agent' ? (A() ? A().name : '未登录') : r === 'ent' ? (E() ? E().name : '未登录') : r === 'worker' ? (sess.worker ? sess.worker.name : '未登录') : '平台运营';
 const ROUTE = [
   ['ent', '企业群：在群里发招聘', '选「恒安保安服务公司」，底部点“群”，点“发招聘”，把招聘话术整段贴进去发布；也可以直接在群里贴，系统会问“发成招聘吗”。默认只发在群里，点“推广到群外”才会进单子市场。'],
-  ['agent', '中介在群里直接接单', '选「老周劳务」，消息里点“恒安保安服务公司 的招聘群”，每条招聘上都有“接这单”和“问企业”。没有邀请码的企业，接了推广的单会自动进群；也可以用邀请码 HA2026 加入。'],
+  ['agent', '中介在群里直接接单', '选「老周劳务」，消息里点带“招聘群”小标签的“恒安保安服务公司”，每条招聘上都有“接这单”和“问企业”。没有邀请码的企业，接了推广的单会自动进群；也可以用邀请码 HA2026 加入。'],
   ['agent', '中介先录人选', '另开窗口选「老周劳务」，底部点“人选”，点“粘贴一段话”，贴进“张三 13800000011，李四 13800000012”，识别后加入。录一次，以后每张单都能直接用。'],
   ['agent', '接单，从人选里勾人', '“单子”里点“接这单”，勾好你手里合适的人，一键接单并报给企业。没填名字的人，报给企业前会提醒补上。'],
   ['ent', '改价格或到岗时间 → 群里点同意', '企业窗口：订单里点“修改订单”，改工资、返费或到岗时间保存。已接单的中介会在订单群里看到一张卡，各自点“同意 / 不同意 / 不接这单了”，互相看不到。企业能看到汇总和名单，还能“催一下”。'],
@@ -632,20 +632,21 @@ function claimPage(cid) {
   const pr = vals('priceReqs').filter(r => r.claimId === cid && r.status === 'pending');
   const sts = vals('statements').filter(x => x.claimId === cid).sort(byNew);
   const canAdd = c.status === 'active' && (s.filled < c.qty || s.spare < spareCap(c));
-  const f = c.lockedFee;
+  const f = c.lockedFee, freed = claimFreed(c), again = freed && canRejoin(o, a);
   const grpRows = (title, list) => list.length ? `${sech(title, list.length + ' 人')}<div class="grp">${list.map(g => sigRow(g, c)).join('')}</div>` : '';
   const by = k => s.all.filter(g => g.status === k && !g.spare).sort(byNew);
   const spl = s.all.filter(g => g.spare && g.status === 'signup').sort((x, y) => x.createdAt - y.createdAt);
   const flt = ui.seg[segKey('c', cid)] || '';
   const open = sts.some(x => x.status === 'draft' || x.status === 'sent' || x.status === 'dispute');
   const canStmt = s.arr > 0 && !open && (f.mode !== 'once' || !sts.length) && (f.mode !== 'month' || sts.length < (f.months || 6));
-  return `${navbar(o.title, c.status === 'active' ? chip('报名中', 'g') : chip('已结束'))}
+  return `${navbar(o.title, c.status === 'active' ? chip('报名中', 'g') : freed ? chip('名额已释放', 'w') : chip('已结束'))}
+  ${freed ? `<div class="alert">${ic('alert', 18)}<div><b>名额已释放</b><br>接单后 24 小时内没有报人，${c.releasedQty} 个名额已经还给企业。${again ? '企业还在招，可以重新接。' : '企业现在不招新人了，这里只能看记录。'}</div></div>${again ? btn('重新接这单', 'peekClaim', o.id, 'block') : ''}` : ''}
   <div class="card stack">
     <div class="rowx"><div class="oi">${ic(orderIcon(o.title), 24)}</div><div class="sp"><div class="ot">${esc(o.title)}</div><div class="meta">${esc(o.entName)} · ${esc(o.area)}</div></div></div>
-    <div class="kp four">${kpTile('c', cid, 'q', c.qty, '接了')}${kpTile('c', cid, 'live', s.filled, '报名', flt === 'live')}${kpTile('c', cid, 'arr', s.arr, '到岗', flt === 'arr')}${kpTile('c', cid, 'sp', s.spare, '超报', flt === 'sp')}</div>
-    ${prog(s.filled, c.qty)}
+    ${freed ? '' : `<div class="kp four">${kpTile('c', cid, 'q', c.qty, '接了')}${kpTile('c', cid, 'live', s.filled, '报名', flt === 'live')}${kpTile('c', cid, 'arr', s.arr, '到岗', flt === 'arr')}${kpTile('c', cid, 'sp', s.spare, '超报', flt === 'sp')}</div>
+    ${prog(s.filled, c.qty)}`}
     ${c.status === 'active' ? `<div class="spare-bar">${ic('fire', 16)}<span>超报 <b>${s.spare}</b>/${spareCap(c)}　<i>名额满了也能多报几个人（建议超报 ${spareHint(c)} 人${spareWhy(c) ? '，' + spareWhy(c) : ''}）：有人没到，超报的自动顶上。企业只看到“火爆”，看不到名单；没用上不算爽约。</i>${spareNudge(c, s)}</span></div>` : ''}
-    <div class="meta">${c.status === 'active' ? (s.filled >= c.qty ? '已报满，去报给企业。' : `还剩 ${fmtLeft(c.deadline - t)} 报满，超时没报满的名额自动释放。`) : (c.releasedQty ? `报名期已结束，释放了 ${c.releasedQty} 个名额。` : '报名期已结束。')}</div>
+    <div class="meta">${freed ? '' : c.status === 'active' ? (s.filled >= c.qty ? '已报满，去报给企业。' : `还剩 ${fmtLeft(c.deadline - t)} 报满，超时没报满的名额自动释放。`) : (c.releasedQty ? `报名期已结束，释放了 ${c.releasedQty} 个名额。` : '报名期已结束。')}</div>
   </div>
   ${chatLink(c.orderId)}
   ${photoStrip(o)}
@@ -653,19 +654,23 @@ function claimPage(cid) {
   ${pr.map(r => { const lb = r.kind === 'pay' ? '工资' : '返费'; return `<div class="alert"><div>${ic('alert', 18)}</div><div><b>企业申请调整${lb}</b><br>${lb} ${r.from} → ${r.to} ${esc(r.unit)}。同意才按新条件，不同意仍按原条件。<div class="btns" style="margin-top:10px">${btn('不同意', 'priceAns', r.id + '|0', 'sec sm')}${btn('同意', 'priceAns', r.id + '|1', 'sm dark')}</div></div></div>`; }).join('')}
   ${s.signup > 1 ? btn(`全部报给企业（${s.signup} 人）`, 'sigRecAll', cid, 'dark block') : ''}
   ${kpBar('c', cid, flt === 'sp' ? '超报的人' : flt === 'arr' ? '已到岗的人' : '报了名的人')}
-  ${s.all.length ? '' : empty('还没有求职者报名', '点“从人选里加人”，或者把海报发到微信群让求职者自己报')}
+  ${s.all.length || c.status !== 'active' ? '' : empty('还没有求职者报名', '点“从人选里加人”，或者把海报发到微信群让求职者自己报')}
   ${flt && s.all.length && !(flt === 'arr' ? s.arr : s.signup + s.rec + s.arr) ? empty(flt === 'arr' ? '还没有人到岗' : '还没有人报名', '求职者到岗后，企业确认了就会出现在这里') : ''}
   ${flt === 'sp' ? grpRows('超报名单（有人没来，自动顶上）', spl) : flt === 'arr' ? grpRows('已到岗', by('arrived')) : flt === 'live' ? grpRows('待报给企业', by('signup')) + grpRows('待企业确认', by('recommended')) + grpRows('已到岗', by('arrived')) + grpRows('超报（有空位自动顶上）', spl) : grpRows('待报给企业', by('signup')) + grpRows('待企业确认', by('recommended')) + grpRows('已到岗', by('arrived')) + grpRows('超报（有空位自动顶上）', spl) + grpRows('重复报名', by('dup')) + grpRows('没来 / 不合适 / 退出', [...by('noshow'), ...by('declined'), ...by('withdrawn')])}
   ${sech('对账', sts.length ? sts.length + ' 张' : '')}
   ${sts.length ? `<div class="grp">${sts.map(x => `<button class="li" data-a="goStmt" data-arg="${esc(x.id)}"><span class="t"><b>${esc(x.period)}</b><span>${money(x.total)} · ${x.rows.length} 人</span></span>${stmtChip(x)}${ic('chevR', 18)}</button>`).join('')}</div>` : ''}
   ${canStmt ? btn(ic('file', 18) + '生成对账单', 'stmtNew', cid, 'block') : (s.arr ? `<div class="hint">${open ? '有一张对账单还没走完，处理后才能生成下一张。' : f.mode === 'once' ? '一次性返费，对账单已生成。' : '这一单的对账期数已经生成完。'}</div>` : `<div class="hint">求职者到岗后才能对账。</div>`)}
-  ${!s.arr && c.status !== 'cancelled' && c.status !== 'withdrawn' ? `<button class="lnk" style="color:var(--bad-ink)" data-a="openWd" data-arg="${esc(cid)}">不接这单了</button>` : ''}`;
+  ${!s.arr && !freed && c.status !== 'cancelled' && c.status !== 'withdrawn' ? `<button class="lnk" style="color:var(--bad-ink)" data-a="openWd" data-arg="${esc(cid)}">不接这单了</button>` : ''}`;
 }
 function claimBar(cid) {
   const c = D.claims[cid], me = A(); if (!c || !me) return '';
   const s = cstat(cid), canAdd = c.status === 'active' && (s.filled < c.qty || s.spare < spareCap(c)), un = unreadIn(c.orderId, me.id);
+  if (c.status !== 'active') return `<div class="bbar">${btn(ic('msg', 18) + '私聊企业' + (un ? ' ' + un : ''), 'openDm', c.orderId, 'sec')}</div>`;   /* 报名期结束：不再摆点不动的按钮 */
   return `<div class="bbar">${btn(ic('msg', 18) + '私聊企业' + (un ? ' ' + un : ''), 'openDm', c.orderId, 'sec sm')}${btn(ic('image', 18) + '海报', 'openPoster', cid, 'sec sm')}${btn(ic('users', 18) + '从人选里加人', 'openPick', cid, canAdd ? 'sm' : 'sec sm', canAdd ? '' : 'disabled')}</div>`;
 }
+/* 名额被系统收回、一个人都没报上的接单 */
+const claimFreed = c => !!c && c.status === 'closed' && !!c.releasedQty && !sigsOf(c.id).some(g => LIVE.includes(g.status));
+const canRejoin = (o, a) => !!o && !!a && o.status === 'open' && !isExpired(o) && !o.stopNew && orderLeft(o) > 0 && !isBlocked(o.id, a.id) && !blocksEnt(a.id, o.entId);
 const stmtChip = x => ({ draft: chip('草稿'), sent: chip('待企业确认', 'i'), dispute: chip('有异议', 'w'), confirmed: chip('已确认', 'g'), paid: chip('已收款', 'g') })[x.status] || '';
 
 /* ---------- 对账单页（中介和企业共用） ---------- */
@@ -1213,6 +1218,7 @@ function entPublish(e) {
     <div class="two"><div class="${miss('fee').trim()}">${fld('返费金额（' + feeLab + '）', 'fee', { type: 'number', im: 'decimal', ph: '数字', r: 1 })}</div>${mode === 'month' ? fld('连续几个月', 'months', { type: 'number', im: 'numeric', def: '6', r: 1 }) : '<div></div>'}</div>${lastFeeHint()}</div>`;
   const moreBox = `<button type="button" class="lnk" data-a="pubMore">${more ? '收起更多设置' : '更多设置（选填）：地址、福利、照片、要求、有效期…'} ›</button>` + (more ? `<div class="card stack">
     ${fld('地区（选填）', 'area', { ph: '例如：东莞长安，写在招聘原文里也行', r: 1 })}
+    ${fld('标签（选填）', 'ptag', { ph: '例如：深圳站、餐饮线', max: 8, r: 1 })}
     ${tagField('tag_')}
     ${photoField()}
     ${fld('视频链接（选填）', 'video', { ph: '视频号 / 抖音 / 腾讯视频的分享链接' })}
@@ -1282,6 +1288,7 @@ async function doPublish(f, e, src) {
   const fee = { mode: f.mode, amount: f.fee }; if (f.mode === 'month') fee.months = f.months;
   const doc = { entId: e.id, entName: e.name, title: f.title, area: f.area || AREA_NONE, qty: f.qty, pay: { amount: f.pay, unit: f.payUnit }, fee, tags: f.tags, urgent: f.urgent, firstHand: true, desc: f.desc, when: f.when || '', slot: f.slot !== undefined ? f.slot : whenSlot(f.when || '', T()), minTier: f.minTier || 'any', tiers: f.tiers || null, needCands: !!f.needCands, need: f.need || [], req: f.req || {}, status: verified ? 'open' : 'review', createdAt: T(), repriceCount: 0 };
   if (vid) doc.video = vid;
+  { const tg = String(F('ptag', '')).trim().slice(0, 8); if (tg && !bannedHit(tg)) doc.tag = tg; }
   doc.expireAt = T() + Math.max(1, +F('exp', '7') || 7) * DAY;
   if (src) { const sk = srcKeyOf(src); if (sk) doc.srcKey = sk; }   /* 原文指纹：同一段话再贴一遍时能认出来 */
   { const want = gOpen(e) && F('pubOut', grpMembers(e.id).length === 0); doc.pub = !!want && (!!e.vip || promoUsed(e.id) < GRP_FREE_PROMO); if (doc.pub) doc.pubAt = T(); ui.promoDenied = !!want && !doc.pub; }
@@ -1456,7 +1463,7 @@ function convs() {
   const out = [], last = ms => ms.length ? ms[ms.length - 1] : null;
   if (sess.role === 'ent' && E()) {
     /* 第七版：企业的“消息”= 自己的群（一行，置顶在前）+ 每家中介的私聊 */
-    /* 建了几个群，消息里就是几行，点哪个进哪个，不用进去再切换 */
+    /* 一家企业一个群（famOf 只会返回自己这一个） */
     const fam = typeof famOf === 'function' ? famOf(E()) : [E()];
     fam.forEach(g => { const ms = convMsgs('g-' + g.id, null); out.push({ oid: 'g-' + g.id, aid: null, grp: g.id, last: last(ms), un: g.id !== E().id && typeof sibBadge === 'function' ? sibBadge(g) : 0, top: 1 }); });
     fam.forEach(g => { const by = {}; vals('orders').filter(o => o.entId === g.id).forEach(o => dmAgents(o.id).forEach(aid => { if (D.agents[aid] && !isBlocked(o.id, aid)) by[aid] = 1; }));
@@ -1599,8 +1606,10 @@ function chatComposer(oid) {
   }
   if (!canPostPub(oid)) return `<div class="cmp"><div class="hint" style="flex:1;text-align:center">${orderLive(o) ? '' : '订单已结束，聊天已关闭'}</div></div>`;
   const Q = ['还缺几个人，尽快安排', '明早 8 点到岗', '今天紧急加人', '名额满了，谢谢', '工资按时发'];
+  const toN = members(oid).length;
   return `<div class="qr">${Q.map(t => `<button class="qc" data-a="chatQuick" data-arg="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-  <div class="cmp mlt"><button class="plus" data-a="openPlus" data-arg="pub" aria-label="更多">${ic('plus', 22)}</button><textarea class="in cta" id="f-cmsg" data-f="cmsg" rows="1" maxlength="${MSG_MAX}" placeholder="发群消息（所有中介都能看到）" autocomplete="off" enterkeyhint="send">${esc(F('cmsg'))}</textarea><button class="btn sm" data-a="chatSend">发送</button></div>`;
+  <div class="sendto">${toN ? `这里发的话，只有这一单的 ${toN} 家中介看得到` : '还没有中介接这单，现在发了没人看到'}</div>
+  <div class="cmp mlt"><button class="plus" data-a="openPlus" data-arg="pub" aria-label="更多">${ic('plus', 22)}</button><textarea class="in cta" id="f-cmsg" data-f="cmsg" rows="1" maxlength="${MSG_MAX}" placeholder="发订单群消息" autocomplete="off" enterkeyhint="send">${esc(F('cmsg'))}</textarea><button class="btn sm" data-a="chatSend">发送</button></div>`;
 }
 
 /* ---------- 私聊页（企业 ⇄ 一家中介） ---------- */
@@ -1647,7 +1656,7 @@ function chatsPage() {
     if (c.grp) {
       const e = D.ents[c.grp] || {}, live = vals('orders').filter(o => o.entId === c.grp && grpLive(o) && (isE || ordSeen(o, A()))).length;
       const pv = l ? (l.kind === 'sys' ? l.text : (isE && isMine(l) ? '我：' : '') + mpv(l)) : (isE ? '还没发招聘，点进来发第一条' : '企业还没发招聘');
-      return `<button class="cv" data-a="openChat" data-arg="${esc(c.oid)}">${avatar(e.name)}<span class="t"><b><span>${esc(isE ? gRowName(e) : e.name + ' 的招聘群')}</span><small>${l ? ago(l.createdAt) : ''}</small></b><span class="s">招聘中 ${live} 条${isE && greqPending(c.grp).length ? ` · <b class="rq">${greqPending(c.grp).length} 家中介申请进群</b>` : ''}</span><span class="s">${esc(pv)}</span></span>${c.un ? `<span class="n">${c.un}</span>` : ''}</button>`;
+      return `<button class="cv" data-a="openChat" data-arg="${esc(c.oid)}">${avatar(e.name)}<span class="t"><b><span>${esc(isE ? gRowName(e) : e.name)}${e.gdis ? '（已解散）' : ''}${isE ? '' : ' <i class="gtag">招聘群</i>'}</span><small>${l ? ago(l.createdAt) : ''}</small></b><span class="s">招聘中 ${live} 条${isE && greqPending(c.grp).length ? ` · <b class="rq">${greqPending(c.grp).length} 家中介申请进群</b>` : ''}</span><span class="s">${esc(pv)}</span></span>${c.un ? `<span class="n">${c.un}</span>` : ''}</button>`;
     }
     if (c.pair) {
       const e = D.ents[c.pair] || {}, title = isE ? (D.agents[c.aid] || {}).name : e.name, os = pairOrders(c.pair, c.aid), lo = l && D.orders[l.oid] || os[0] || {};

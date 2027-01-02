@@ -3,9 +3,7 @@
    一、到岗确认、对账：不用跳到订单页，在聊天里就办完
       - 企业群 / 中介的群页顶上一条“N 件事等你办”，点开是一张清单，每行直接点“到岗了 / 没来 / 确认无误 / 有异议 / 已收到”
       - 私聊底部的待办条，多于一件时多一个“共 N 件”入口
-   二、一家企业可以建多个群（VIP）：按品牌 / 城市 / 工种分开
-      - 每个群有自己的邀请码、成员、招聘；企业核验、守信率共用（守信率取各群里最低的，不能靠新建群洗掉）
-      - 企业在群页标题处切换群，别的群有新动静会有红点
+   二、一家企业只有一个群（第二十一轮取消了多群）。rootOf / famOf 留着，用来认旧数据里的分群。
    ============================================================ */
 
 /* ---------- 一、聊天里办事 ---------- */
@@ -56,7 +54,6 @@ todoStrip = function (oid, aid) {
 };
 
 /* ---------- 二、企业多群（VIP） ---------- */
-const GRP_MAX = 5;
 const rootOf = e => (e && e.parentId && D.ents[e.parentId]) || e;
 const famOf = e => { const r = rootOf(e); return r ? [r].concat(vals('ents').filter(x => x.parentId === r.id).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))) : []; };
 const grpLabel = e => e.parentId ? (e.groupName || e.name) : (famOf(e).length > 1 ? '主群' : e.name);
@@ -88,59 +85,25 @@ function sibBadge(x) {
   });
 })();
 
-SHEETS.grpSwitch = () => {
-  const e = E(); if (!e) return '';
-  const fam = famOf(e), r = rootOf(e);
-  const rows = fam.map(x => {
-    const bd = x.id === e.id ? 0 : sibBadge(x);
-    return `<button class="li" data-a="switchGrp" data-arg="${esc(x.id)}"><span class="t"><b>${esc(grpLabel(x))} ${x.id === e.id ? chip('当前', 'g') : ''}</b><span>${grpMembers(x.id).length} 家中介 · 在招 ${liveOf(x.id).length} 条 · 邀请码 ${esc(entCode(x))}</span></span>${bd ? `<i class="rbadge">${bd}</i>` : ''}${ic('chevR', 18)}</button>`;
-  }).join('');
-  const more = r.vip
-    ? (fam.length < GRP_MAX ? btn('新建一个群', 'openGrpNew', null, 'block') : `<div class="hint">VIP 最多建 ${GRP_MAX} 个群。</div>`)
-    : `<div class="alert">${ic('crown', 18)}<div><b>免费版只有 1 个群</b><br>想按品牌、城市、工种分开建群，要升级 VIP，最多 ${GRP_MAX} 个。</div></div>${btn('了解 VIP', 'openEntVip', null, 'block')}`;
-  return `<h2>我的群</h2><div class="hint">每个群有自己的邀请码、中介和招聘，互不影响。企业核验和守信率是共用的。</div><div class="grp">${rows}</div>${more}`;
-};
-SHEETS.grpNew = () => `<h2>新建一个群</h2><div class="hint">起个名字，比如“深圳站”“餐饮线”“夜班”。新群是空的，有自己的邀请码，要重新邀请中介。</div>${fld('群名（2–12 个字）', 'gname', { ph: '例如：深圳站' })}${btn('建群', 'grpNewGo', null, 'block')}`;
 SHEETS.entVip = () => {
   const r = rootOf(E()); if (!r) return '';
   return `<h2>企业 VIP</h2><div class="hint">演示站不收费，点一下就能试。</div>
-  <div class="grp">${li('群', `最多 ${GRP_MAX} 个（免费版 1 个）`)}${li('在招条数', `每个群 ${GRP_LIVE_CAP * CAP_VIP_X} 条（免费版 ${GRP_LIVE_CAP} 条）`)}${li('推广到群外', `不限条数（免费版每月 ${GRP_FREE_PROMO} 条）`)}</div>
-  ${r.vip ? btn('取消 VIP（测试）', 'entVipGo', '0', 'sec block') + '<div class="hint">取消后已建的群还在，只是不能再建新的。</div>' : btn('开通 VIP（测试）', 'entVipGo', '1', 'gold block')}`;
+  <div class="grp">${li('在招条数', `${GRP_LIVE_CAP * CAP_VIP_X} 条（免费版 ${GRP_LIVE_CAP} 条）`)}${li('推广到群外', `不限条数（免费版每月 ${GRP_FREE_PROMO} 条）`)}</div>
+  ${r.vip ? btn('取消 VIP（测试）', 'entVipGo', '0', 'sec block') : btn('开通 VIP（测试）', 'entVipGo', '1', 'gold block')}`;
 };
 Object.assign(ACT, {
-  openGrpSwitch: () => openSheet('grpSwitch', {}),
-  openGrpNew: () => { const r = rootOf(E()); if (!r) return; if (!r.vip) return openSheet('entVip', {}); openSheet('grpNew', {}); },
   openEntVip: () => openSheet('entVip', {}),
   grpVipInfo: () => openSheet('entVip', {}),
-  entVipGo: async a => { const e = E(); if (!e) return; for (const x of famOf(e)) await patch('ents', x.id, { vip: a === '1' }); toast(a === '1' ? 'VIP 已开通（测试）' : '已取消 VIP'); closeSheet(); },
-  switchGrp: a => { if (!D.ents[a] || rootOf(D.ents[a]).id !== rootOf(E()).id) return; sess.ent = a; saveSess(); ui.gLive = false; ACT.openGrp(a); },
-  grpNewGo: async () => {
-    const e = E(), r = rootOf(e); if (!r) return;
-    const name = F('gname').trim();
-    if (!r.vip) return openSheet('entVip', {});
-    if (r.verify !== 'verified') return toast('先完成企业核验，才能建新群', 3500);
-    if (famOf(r).length >= GRP_MAX) return toast(`最多 ${GRP_MAX} 个群`);
-    if (name.length < 2 || name.length > 12) return toast('群名 2–12 个字');
-    if (famOf(r).some(x => grpLabel(x) === name || (x.groupName || '') === name)) return toast('已经有这个名字的群了');
-    const id = 'e' + uid();
-    const doc = { name: r.name + '·' + name, groupName: name, parentId: r.id, contact: r.contact, phone: r.phone || '', verify: 'verified', verifiedAt: r.verifiedAt || T(), docs: r.docs, hist: { done: 0, cancel: 0, reprice: 0, honor: 100 }, vip: true, inviteCode: newCode(), codeVer: 0, createdAt: T() };
-    await put('ents', id, doc);
-    for (let i = 0; i < 40 && !D.ents[id]; i++) await new Promise(res => setTimeout(res, 50));   /* 数据回来了再切过去，免得切到一个还不存在的群 */
-    sess.ent = id; saveSess(); ui.gLive = false; ACT.openGrp(id); toast(`「${name}」建好了，邀请码 ${doc.inviteCode}`, 4200);
-  }
+  entVipGo: async a => { const e = E(); if (!e) return; for (const x of famOf(e)) await patch('ents', x.id, { vip: a === '1' }); toast(a === '1' ? 'VIP 已开通（测试）' : '已取消 VIP'); closeSheet(); }
 });
-guardAct(['grpNewGo', 'entVipGo', 'arrive', 'stmtOk']);
+guardAct(['entVipGo', 'arrive', 'stmtOk']);
 
-/* ---------- 群页：标题处切换群 + 顶上待办条 ---------- */
+/* ---------- 群页：顶上待办条 ---------- */
 (function () {
   const g0 = grpPage;
   grpPage = function (eid) {
     let h = g0.apply(this, arguments); const e = D.ents[eid];
     if (typeof h !== 'string' || !e) return h;
-    if (sess.role === 'ent' && famOf(e).length > 1) {
-      const other = famOf(e).filter(x => x.id !== e.id).reduce((n, x) => n + sibBadge(x), 0);
-      h = h.replace('<div class="nt">我的招聘群', `<div class="nt"><button class="gsw" data-a="openGrpSwitch">${esc(grpLabel(e))} ▾${other ? `<i class="rbadge">${other}</i>` : ''}</button>`);
-    }
     const me = sess.role === 'agent' ? (A() || {}).id : '';
     if (sess.role === 'agent' && !me) return h;
     const bar = todoBar(eid, me); if (!bar) return h;
@@ -148,12 +111,12 @@ guardAct(['grpNewGo', 'entVipGo', 'arrive', 'stmtOk']);
   };
 })();
 
-/* ---------- 我的：群和 VIP ---------- */
+/* ---------- 我的：VIP ---------- */
 (function () {
   const m0 = entMe;
   entMe = function (e) {
-    const h = m0.apply(this, arguments), r = rootOf(e), fam = famOf(e);
-    const rows = `<button class="li" data-a="openGrpSwitch"><span class="t"><b>我的群</b><span>${fam.length} 个群${r.vip ? '' : ' · 免费版只能建 1 个'}</span></span>${ic('chevR', 18)}</button><button class="li" data-a="openEntVip"><span class="t"><b>企业 VIP</b><span>多建群、在招条数更多、推广不限</span></span>${r.vip ? chip('已开通', 'g') : chip('未开通')}${ic('chevR', 18)}</button>`;
+    const h = m0.apply(this, arguments), r = rootOf(e);
+    const rows = `<button class="li" data-a="openEntVip"><span class="t"><b>企业 VIP</b><span>在招条数更多、推广不限</span></span>${r.vip ? chip('已开通', 'g') : chip('未开通')}${ic('chevR', 18)}</button>`;
     return h.replace('<div class="grp"><button class="li" data-a="openFavs">', '<div class="grp">' + rows + '<button class="li" data-a="openFavs">');
   };
 })();

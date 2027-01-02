@@ -23,6 +23,7 @@ SHEETS.postSet = s => {
     ${row('推广到群外', o.pub ? '已推广：群外的中介能在“单子”里看到（看不到联系方式）' : off ? '这个群不是“开放”的，不能推广' : '现在只有群里的中介看得到', btn(o.pub ? '取消推广' : '推广', 'grpPromote', o.id, 'sm sec', off ? 'aria-disabled="true"' : ''))}
     ${row('海报', '做成带二维码的图，发到微信群、朋友圈', btn('做海报', 'openPoster', o.id, 'sm sec'))}
     ${canPostPub(o.id) ? row('招聘内容', '改工资、人数、说明', btn('改', 'openEdit', o.id, 'sm sec')) : ''}
+    ${row('标签', o.tag ? '现在是“' + esc(o.tag) + '”' : '用城市或品牌区分招聘，比如“深圳站”', btn(o.tag ? '改' : '加', 'openTag', o.id, 'sm sec'))}
     ${grpLive(o) && !o.stopNew ? row('刷新', refreshWait(o) ? '刚发（或刚刷新）不久，' + leftTxt(T() + refreshWait(o)) + '后才能再刷新' : '推到群里最新，再招 7 天；不会新增一条', btn('刷新', 'postRefresh', o.id, 'sm sec', refreshWait(o) ? 'aria-disabled="true"' : '')) : ''}
     ${canPostPub(o.id) && grpLive(o) ? (o.stopNew ? row('重新招', '现在不再招新人，已接的照常做', btn('重新招', 'openEndPost', o.id, 'sm sec')) : row('下架', liveClaims(o.id).length ? '不再招新人，已接的照常做。不算撤单' : '这条不再招人，收起来。不算撤单', btn('下架', 'openEndPost', o.id, 'sm sec'))) : ''}
   </div>`;

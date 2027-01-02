@@ -529,7 +529,7 @@ function stepBar(c) {
 }
 (function () {
   const cp1 = claimPage;
-  claimPage = function (cid) { const h = cp1.apply(this, arguments), c = D.claims[cid]; return c && D.orders[c.orderId] ? h.replace('<div class="card stack">', stepBar(c) + '<div class="card stack">') : h; };
+  claimPage = function (cid) { const h = cp1.apply(this, arguments), c = D.claims[cid]; return c && D.orders[c.orderId] && !claimFreed(c) ? h.replace('<div class="card stack">', stepBar(c) + '<div class="card stack">') : h; };
 
   /* 私聊底部也放撤回条（从私聊报给企业的，就在私聊里撤） */
   const dc1 = dmComposer;

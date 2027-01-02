@@ -310,7 +310,7 @@ th{font-size:calc(12px*var(--fs));color:var(--ink2);font-weight:500;border-top:0
 .qr{flex:none;display:flex;gap:8px;overflow-x:auto;padding:8px 10px 0;background:var(--bg);scrollbar-width:none}
 .qr::-webkit-scrollbar{display:none}
 .qc{flex:none;min-height:36px;padding:0 12px;border:0;border-radius:6px;background:var(--card);color:var(--ink);font-size:calc(14px*var(--fs))}
-.cmp{flex:none;display:flex;gap:8px;align-items:center;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
+.cmp{flex:none;display:flex;gap:8px;align-items:center;padding:8px 10px 8px;background:var(--bg);border-top:1px solid var(--line)}
 .cmp .in{flex:1;min-width:0;background:var(--card)}
 .cmp.mlt{align-items:flex-end}
 .cmp.mlt .plus,.cmp.mlt>.btn{margin-bottom:3px}
@@ -336,7 +336,7 @@ button.nt-i{display:block;width:100%;border:0;text-align:left;color:inherit;font
 .poster{width:100%;max-width:340px;margin:0 auto;border-radius:8px;overflow:hidden;border:1px solid var(--line);line-height:0}
 .poster svg{width:100%;height:auto;display:block}
 
-.bbar{flex:none;display:flex;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line)}
+.bbar{flex:none;display:flex;gap:8px;padding:8px 10px 8px;background:var(--card);border-top:1px solid var(--line)}
 .bbar .btn{flex:1;min-width:0;padding:0 6px;font-size:calc(15px*var(--fs));white-space:nowrap}
 .bbar .btn:last-child{flex:1.7}
 .glink{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:8px 12px;border:0;border-radius:8px;background:var(--card);color:inherit;text-align:left}
@@ -551,7 +551,7 @@ a.btn{text-decoration:none}
 .ckx{flex:none;width:22px;height:22px;border-radius:11px;border:1.5px solid var(--ink3);display:flex;align-items:center;justify-content:center;color:#fff;background:var(--card)}
 .ckx.on{background:var(--accent);border-color:var(--accent)}
 .ckx.off{opacity:.35}
-.selbar{flex:none;display:flex;align-items:center;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line)}
+.selbar{flex:none;display:flex;align-items:center;gap:8px;padding:8px 10px 8px;background:var(--card);border-top:1px solid var(--line)}
 .selbar .n{flex:1;min-width:0;font-size:calc(14px*var(--fs));color:var(--ink2)}
 .selbar .n b{color:var(--ink)}
 .selbar .btn{min-height:44px;padding:0 16px;font-size:calc(15px*var(--fs));white-space:nowrap}
@@ -841,34 +841,10 @@ html.big{--fs:1.22}
 .tdo .tdb{flex:none;display:flex;gap:6px}
 .tdo .tdb .btn{min-height:36px;padding:0 12px;font-size:calc(14px*var(--fs));white-space:nowrap}
 
-/* 自己发出的招聘信息：像微信一样是绿色气泡，在右边 */
-.cm.me .mc.fpc{background:var(--bub-me);border-color:transparent;color:var(--bub-me-ink)}
-.cm.me .fpc .fpx,.cm.me .fpc .fph b,.cm.me .fpc .fpe b,.cm.me .fpc .mny .v{color:var(--bub-me-ink)}
-.cm.me .fpc .fpe,.cm.me .fpc .mny>div+div{border-color:var(--bub-me-line)}
-.cm.me .fpc .fpe,.cm.me .fpc .fpe span,.cm.me .fpc .mny .k,.cm.me .fpc .mny .s{color:var(--bub-me-ink);opacity:.72}
-.cm.me .fpc .mny{background:var(--bub-me-soft)}
-.cm.me .fpc .mny .v.g{color:var(--bub-me-ink)}
-.cm.me .fpc .ntf{background:transparent;color:var(--bub-me-ink);border-top-color:var(--bub-me-line)}
-.cm.me .fpc .ntf .meta{color:var(--bub-me-ink);opacity:.72}
-/* 自己发的卡片（名片、通知单、订单卡、位置、要回复…）：和自己的文字气泡一样，是微信绿 */
-.cm.me .mc:not(.fpc),.cm.me .ocd{background:var(--bub-me);border-color:transparent;color:var(--bub-me-ink)}
-.cm.me .ocd:active{background:var(--bub-me)}
-.cm.me .ocd::before{background:var(--bub-me-line)}
-.cm.me .mc:not(.fpc).ntc{border-top:0}
-.cm.me .mc.ask .mh{color:var(--bub-me-ink)}
-.cm.me .mc:not(.fpc) .meta,.cm.me .mc:not(.fpc) .hint,.cm.me .mc .cr .k,.cm.me .ocd .ot2 span,.cm.me .ocd .mny .k,.cm.me .ocd .mny .s,.cm.me .mc .ntr>svg,.cm.me .mc .ntr .v small,.cm.me .ocd .meta,.cm.me .ocd .hint{color:var(--bub-me-ink);opacity:.72}
-.cm.me .mc .cr,.cm.me .mc .nf,.cm.me .mc .wk,.cm.me .mc .pcd,.cm.me .mc .ntf,.cm.me .ocd .mny>div+div,.cm.me .ocd .ofoot{border-color:var(--bub-me-line)}
-.cm.me .mc .bub2,.cm.me .mc .ntw,.cm.me .ocd .mny{background:var(--bub-me-soft);color:var(--bub-me-ink)}
-.cm.me .mc .ntw svg,.cm.me .mc .ntr .tel,.cm.me .mc .ntr .v,.cm.me .ocd .mny .v,.cm.me .ocd .ot2 b,.cm.me .ocd .mny .u,.cm.me .ocd .mny .num{color:var(--bub-me-ink)}
-.cm.me .ocd .oi2{background:var(--bub-me-soft);color:var(--bub-me-ink)}
-.cm.me .mc .ntf{background:transparent;color:var(--bub-me-ink)}
-.cm.me .mc .ntf .meta{color:var(--bub-me-ink);opacity:.72}
-.cm.me .mc .btn,.cm.me .ocd .btn,.cm.me .mc .ntbtn{background:var(--bub-me-btn);color:var(--bub-me-btn-ink);border:0}
-.cm.me .mc .btn.sec,.cm.me .ocd .btn.sec{background:var(--bub-me-soft);color:var(--bub-me-ink)}
-.cm.me .mc .lnk,.cm.me .ocd .lnk{color:var(--bub-me-ink);text-decoration:underline}
-.cm.me .mc .chip,.cm.me .ocd .chip{background:var(--bub-me-soft);color:var(--bub-me-ink)}
-.cm.me .mc .pcd{color:var(--bub-me-ink)}
-.cm.me .mc .hint b{color:var(--bub-me-ink)!important;font-weight:600}
+/* 自己发的卡片和别人发的一样是白底（只有文字气泡是绿的）；靠右、左边一道绿线表示是我发的 */
+.cm.me .mc{border-left:3px solid var(--accent)}
+.ocd .btns .btn,.mc .btns .btn{white-space:nowrap}
+.ocd .btns .btn+.btn{flex:1.6}
 
 .lockr{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border:1px dashed var(--seg2);border-radius:8px;color:var(--ink2);font-size:calc(13px*var(--fs));line-height:1.55}
 .lockr>svg{flex:none;margin-top:3px}
@@ -921,10 +897,6 @@ html.big{--fs:1.22}
 .gpf{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);flex-wrap:wrap}
 .gpf .btn{flex:1 1 auto;min-width:0;white-space:nowrap}
 .gpf .btn.sec{flex:none}
-.cm.me .gps,.cm.me .gpf{border-color:var(--bub-me-line)}
-.cm.me .gps{color:var(--bub-me-ink)}
-.cm.me .gps b{color:var(--bub-me-ink)}
-.cm.me .gpf .btn{background:var(--bub-me-btn);color:var(--bub-me-btn-ink);border-color:transparent}
 .gtag{align-self:flex-start;font-size:calc(12px*var(--fs));color:var(--ink2);padding:0 2px;margin:2px 0 -6px;max-width:100%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .qrbox{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 12px;margin:10px 0;border-radius:10px;background:var(--card);border:1px solid var(--line)}
 .qrbox img{width:200px;height:200px;max-width:100%;border-radius:6px;background:#fff;image-rendering:pixelated}
@@ -1034,14 +1006,22 @@ button[data-a]:not(.cv):not(.cvb):active{opacity:.72}
 
 /* v38 */
 .fpc .fpa{font-size:calc(12px*var(--fs));color:var(--ink2);margin-top:-4px}
-.cm.me .fpc .fpa{color:var(--bub-me-ink);opacity:.8}
 .fpc .fpx.clamp{display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden}
 .fpc .fpm{align-self:flex-start;font-size:calc(13px*var(--fs));padding:2px 0;margin-top:-4px}
 .fpc .fph .chips{display:flex;align-items:center;gap:6px}
 .fpc .fpedit{font-size:calc(12px*var(--fs));padding:3px 10px;min-height:0;height:auto;line-height:1.3;border-radius:10px;background:rgba(0,0,0,.06);text-decoration:none}
-.cm.me .fpc .fpedit,.cm.me .fpc .fpm{color:var(--bub-me-ink)}
-.cm.me .fpc .fpedit{background:rgba(255,255,255,.18)}
-.fpc .gstop.in{margin:0;border-radius:0;padding:8px 12px;background:rgba(0,0,0,.14);box-shadow:none}
-.cm.me .fpc .gstop.in,.cm.me .fpc .gstop.in .gs1,.cm.me .fpc .gstop.in i,.cm.me .fpc .gstop.in .gst span{color:var(--bub-me-ink)}
-.cm.me .fpc .gstop.in .lnk{color:var(--bub-me-ink);text-decoration:underline}
+.fpc .gstop.in{margin:0;border-radius:0;padding:8px 12px;background:var(--seg);box-shadow:none}
+/* 手机底部横条那一条空白，用底栏的颜色补上，看起来底栏一直铺到底 */
+html{background:var(--bg)}
+html:has(.tabbar),html:has(.bbar),html:has(.selbar){background:var(--card)}
+/* 发给谁：输入框上面的一行小字 */
+.sendto{flex:none;padding:5px 12px 0;background:var(--bg);border-top:1px solid var(--line);font-size:calc(12px*var(--fs));color:var(--ink2);text-align:center}
+.sendto+.cmp{border-top:0;padding-top:4px}
+.nsub{display:block;font-weight:400;font-size:calc(12px*var(--fs));color:var(--ink2);line-height:1.3;overflow:hidden;text-overflow:ellipsis}
+.gtag{font-style:normal;font-weight:500;font-size:calc(11px*var(--fs));padding:0 5px;border-radius:4px;background:var(--mint);color:var(--mint-ink);margin-left:4px;vertical-align:1px}
+.tellto{display:flex;flex-direction:column;gap:2px;margin:4px 0 10px}
+.tellto b{font-size:calc(16px*var(--fs));overflow-wrap:anywhere}
+.tellto span{font-size:calc(13px*var(--fs));color:var(--ink2)}
+.telll{max-height:240px;overflow-y:auto}
+.tellpv{white-space:pre-wrap;overflow-wrap:anywhere;font-size:calc(14px*var(--fs));line-height:1.6;margin-top:4px;max-height:160px;overflow-y:auto}
 </style>

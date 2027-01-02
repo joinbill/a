@@ -72,7 +72,6 @@ SHEETS.grpDis = () => {
   const cp0 = chatsPage;
   chatsPage = function () {
     let h = cp0.apply(this, arguments);
-    vals('ents').filter(gDis).forEach(e => { h = h.split(esc(e.name) + ' 的招聘群').join(esc(e.name) + ' 的招聘群（已解散）'); if (sess.role === 'ent' && E() && E().id === e.id) h = h.replace('我的招聘群', '我的招聘群（已解散）'); });
     return h;
   };
   const pg0 = ACT.publishGo;
